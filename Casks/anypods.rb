@@ -16,7 +16,7 @@ cask "anypods" do
 
   app "AnyPods.app"
 
-  # The app is signed ad hoc and not notarized yet. Clear the quarantine flag so it opens without the right-click step.
+  # Ad-hoc signed, not notarized yet: clear the quarantine flag so it opens without the right-click step.
   postflight do
     system_command "/usr/bin/xattr",
                    args: ["-dr", "com.apple.quarantine", "#{appdir}/AnyPods.app"]
