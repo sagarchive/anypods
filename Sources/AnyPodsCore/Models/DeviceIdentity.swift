@@ -2,7 +2,7 @@ import Foundation
 
 public enum HeadphoneBrand: String, Codable, CaseIterable, Sendable {
     case sony, nothing, cmf, bose, bowersWilkins, apple, jbl, sennheiser
-    case jabra, soundcore, beats, shokz, realme, other, unknown
+    case jabra, soundcore, beats, shokz, realme, samsung, other, unknown
 
     public var displayName: String {
         switch self {
@@ -19,6 +19,7 @@ public enum HeadphoneBrand: String, Codable, CaseIterable, Sendable {
         case .beats: "Beats"
         case .shokz: "Shokz"
         case .realme: "realme"
+        case .samsung: "Samsung"
         case .other: "Audio"
         case .unknown: "Bluetooth"
         }
@@ -39,6 +40,7 @@ public enum HeadphoneBrand: String, Codable, CaseIterable, Sendable {
         if n.contains("soundcore") || n.contains("space one") || n.contains("liberty") { return .soundcore }
         if n.contains("shokz") || n.contains("openrun") || n.contains("openfit") { return .shokz }
         if n.contains("realme") { return .realme }
+        if n.contains("galaxy buds") || n.contains("gear iconx") || n.contains("samsung") { return .samsung }
         return .unknown
     }
 }

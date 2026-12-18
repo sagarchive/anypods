@@ -13,6 +13,31 @@ public actor NothingNTLinkDriver: HeadphoneDriver {
     public nonisolated let id = "nothing.ntlink"
     public nonisolated let displayName = "Nothing / CMF (NT Link)"
 
+    public static let bleEndpoint = BLEEndpointDescriptor(
+        serviceUUID: "0000FD90-0000-1000-8000-00805F9B34FB",
+        writeCharacteristicUUID: "68745353-1810-4B13-83A2-C1B21B652C9B",
+        notifyCharacteristicUUID: "CA235943-1810-45E6-8326-FC8CA3BC45CE"
+    )
+
+    public static let driverDescriptor = DriverDescriptor(
+        id: "nothing.ntlink",
+        displayName: "Nothing / CMF (NT Link)",
+        brand: .nothing,
+        brands: [.nothing, .cmf],
+        transportRequirements: [
+            .rfcomm(serviceUUIDs: [NothingFrameCodec.serviceUUID]),
+            .bleGatt(bleEndpoint),
+        ]
+    )
+
+    public nonisolated var descriptor: DriverDescriptor { Self.driverDescriptor }
+
+    public static func registration() -> DriverRegistration {
+        DriverRegistration(descriptor: driverDescriptor, confidence: .protocolKnown) { transport, callbacks in
+            NothingNTLinkDriver(onTrace: callbacks.trace, onUnsolicited: callbacks.onUnsolicitedSnapshot) { _ in transport }
+        }
+    }
+
     private struct Waiter {
         let expectedCommand: UInt16
         let continuation: CheckedContinuation<NothingFrameCodec.Frame, Error>
@@ -89,6 +114,7 @@ public actor NothingNTLinkDriver: HeadphoneDriver {
     private func linkDropped(session reader: Int) {
         guard reader == session else { return }
         dropLink()
+        if let id = identity { onUnsolicited?(HeadphoneSnapshot(identity: id, connected: false)) }
     }
 
     private func dropLink() {

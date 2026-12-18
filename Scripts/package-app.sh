@@ -19,6 +19,10 @@ cp "$BIN" "$APP/Contents/MacOS/AnyPods"
 cp "$ROOT/Scripts/Info.plist" "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
 cp "$ROOT/Scripts/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+RES_BUNDLE="$(dirname "$BIN")/AnyPods_AnyPodsCore.bundle"
+if [[ -d "$RES_BUNDLE" ]]; then
+  cp -R "$RES_BUNDLE" "$APP/Contents/Resources/"
+fi
 codesign --force --sign - "$APP"
 echo "Created $APP (ad-hoc signed; not notarized)."
 

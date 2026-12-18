@@ -1,0 +1,47 @@
+{
+  "brand": "sony",
+  "source": "docs/re/sony.md",
+  "protocolName": "Sony MDR v2",
+  "runtimeDiscovery": true,
+  "transports": [
+    {
+      "kind": "rfcomm",
+      "serviceUUID": "956C7B26-D49A-4BA8-B03F-B17D393CB6E2",
+      "priority": 1
+    }
+  ],
+  "models": [
+    {
+      "id": "WH-ULT900N",
+      "name": "ULT WEAR (WH-ULT900N)",
+      "formFactor": "overEar",
+      "productIDs": ["0x11"],
+      "fastPairIDs": [],
+      "equalizer": {
+        "kind": "graphic",
+        "bandLabels": ["Clear Bass", "400 Hz", "1 kHz", "2.5 kHz", "6.3 kHz", "16 kHz"],
+        "gainMin": -10,
+        "gainMax": 10,
+        "step": 1
+      },
+      "gestures": [],
+      "notes": "Confirmed hardware capture (2026-12-18): FunctionType 0x53 (PRESET_EQ_AND_ULT_MODE), no 0x58 (ULT button assign silent); 6 bands with Clear Bass first (5A 03), 21 level steps (offset +10, 50 03), 10-200ms late write apply."
+    },
+    {
+      "id": "WH-1000XM5",
+      "name": "Sony WH-1000XM5",
+      "formFactor": "overEar",
+      "productIDs": [],
+      "fastPairIDs": [],
+      "equalizer": {
+        "kind": "graphic",
+        "bandLabels": ["Clear Bass", "400 Hz", "1 kHz", "2.5 kHz", "6.3 kHz", "16 kHz"],
+        "gainMin": -10,
+        "gainMax": 10,
+        "step": 1
+      },
+      "gestures": [],
+      "notes": "Runtime capability discovery via [T1]/[T2] 06 00; allowed button presets reported via F1 03."
+    }
+  ]
+}

@@ -172,6 +172,9 @@ private struct PreferencesStage: View {
                         SwitchRow(title: "Switch output on connect",
                                   detail: "Sends Mac audio to a headphone as soon as it connects.",
                                   isOn: flag(\.autoSwitchAudioOutput))
+                        SwitchRow(title: "Pause media when removed",
+                                  detail: "Pauses Mac playback when wearing detection reports the headset was taken off, and resumes when put back on.",
+                                  isOn: flag(\.autoPauseOnHeadsetRemoved))
                     }
                 }
 
@@ -255,7 +258,7 @@ private struct DiagnosticsStage: View {
                         LabeledRow(label: "Headset", value: store.name.isEmpty ? "None" : store.name)
                         LabeledRow(label: "Phase", value: String(describing: store.phase))
                         LabeledRow(label: "Driver", value: store.activeDriverName ?? "None (Audio Only)")
-                        LabeledRow(label: "RFCOMM Channel", value: store.activeRFCOMMChannel.map { "Channel \($0)" } ?? "—")
+                        LabeledRow(label: "Transport", value: store.activeTransportKind == .bleGatt ? "BLE GATT" : (store.activeRFCOMMChannel.map { "RFCOMM Channel \($0)" } ?? "—"))
                         LabeledRow(label: "Active Audio Output", value: store.audio.defaultOutput?.name ?? "—")
                         LabeledRow(label: "Active Audio Input", value: store.audio.defaultInput?.name ?? "—")
                     }

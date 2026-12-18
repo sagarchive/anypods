@@ -200,11 +200,9 @@ struct MenuBarPanel: View {
         }
     }
 
-    /// Works for every headphone: volume, stereo lock, and where the audio goes.
+    /// Works for every headphone: stereo lock and where the audio goes.
     private func output(for active: PairedAudioDevice) -> some View {
         VStack(alignment: .leading, spacing: Space.sm) {
-            VolumeStrip(audio: store.audio)
-
             SwitchRow(title: "Stereo audio lock", symbol: "lock.shield",
                       isOn: Binding(get: { store.settings.preserveStereoAudio }, set: { _ in store.toggleStereoProtection() }))
                 .help("Uses your Mac's microphone so sound stays full stereo instead of call quality.")

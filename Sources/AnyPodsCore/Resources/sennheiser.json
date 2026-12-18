@@ -1,0 +1,38 @@
+{
+  "brand": "sennheiser",
+  "source": "docs/re/sennheiser.md",
+  "protocolName": "Sennheiser GAIA v3",
+  "runtimeDiscovery": true,
+  "transports": [
+    {
+      "kind": "rfcomm",
+      "serviceUUID": "A2129FF3-081B-4C45-8AFE-469D9C4842EC",
+      "priority": 1
+    },
+    {
+      "kind": "bleGatt",
+      "serviceUUID": "0000FDCE-0000-1000-8000-00805F9B34FB",
+      "writeCharacteristicUUID": "6333133B-23C1-11E5-B696-FEFF819CDC9F",
+      "notifyCharacteristicUUID": "6333133C-23C1-11E5-B696-FEFF819CDC9F",
+      "priority": 2
+    },
+    {
+      "kind": "bleGatt",
+      "serviceUUID": "0000FCFE-0000-1000-8000-00805F9B34FB",
+      "writeCharacteristicUUID": "6333133B-23C1-11E5-B696-FEFF819CDC9F",
+      "notifyCharacteristicUUID": "6333133C-23C1-11E5-B696-FEFF819CDC9F",
+      "priority": 3
+    }
+  ],
+  "models": [
+    { "id": "509266", "name": "MOMENTUM 4", "formFactor": "overEar", "productIDs": ["509266"], "fastPairIDs": [], "equalizer": { "kind": "graphic", "bandLabels": ["63 Hz", "250 Hz", "1 kHz", "4 kHz", "8 kHz"], "gainMin": -6, "gainMax": 6, "step": 0.1 }, "gestures": [] },
+    { "id": "700365", "name": "MOMENTUM True Wireless 4", "formFactor": "earbuds", "productIDs": ["700365"], "fastPairIDs": [], "equalizer": { "kind": "graphic", "bandLabels": ["63 Hz", "250 Hz", "1 kHz", "4 kHz", "8 kHz"], "gainMin": -6, "gainMax": 6, "step": 0.1 }, "gestures": [] },
+    { "id": "509180", "name": "MOMENTUM True Wireless 3", "formFactor": "earbuds", "productIDs": ["509180"], "fastPairIDs": [], "equalizer": { "kind": "graphic", "bandLabels": ["63 Hz", "250 Hz", "1 kHz", "4 kHz", "8 kHz"], "gainMin": -6, "gainMax": 6, "step": 0.1 }, "gestures": [] },
+    { "id": "700304", "name": "MOMENTUM Sport", "formFactor": "earbuds", "productIDs": ["700304"], "fastPairIDs": [], "equalizer": { "kind": "graphic", "bandLabels": ["63 Hz", "250 Hz", "1 kHz", "4 kHz", "8 kHz"], "gainMin": -6, "gainMax": 6, "step": 0.1 }, "gestures": [] },
+    { "id": "700174", "name": "ACCENTUM", "formFactor": "overEar", "productIDs": ["700174"], "fastPairIDs": [], "equalizer": { "kind": "graphic", "bandLabels": ["63 Hz", "250 Hz", "1 kHz", "4 kHz", "8 kHz"], "gainMin": -6, "gainMax": 6, "step": 0.1 }, "gestures": [] },
+    { "id": "700176", "name": "ACCENTUM Plus", "formFactor": "overEar", "productIDs": ["700176"], "fastPairIDs": [], "equalizer": { "kind": "graphic", "bandLabels": ["63 Hz", "250 Hz", "1 kHz", "4 kHz", "8 kHz"], "gainMin": -6, "gainMax": 6, "step": 0.1 }, "gestures": [] },
+    { "id": "700262", "name": "ACCENTUM True Wireless", "formFactor": "earbuds", "productIDs": ["700262"], "fastPairIDs": [], "equalizer": { "kind": "graphic", "bandLabels": ["63 Hz", "250 Hz", "1 kHz", "4 kHz", "8 kHz"], "gainMin": -6, "gainMax": 6, "step": 0.1 }, "gestures": [] },
+    { "id": "508973", "name": "CX True Wireless", "formFactor": "earbuds", "productIDs": ["508973", "509299"], "fastPairIDs": [], "equalizer": { "kind": "graphic", "bandLabels": ["63 Hz", "250 Hz", "1 kHz", "4 kHz", "8 kHz"], "gainMin": -6, "gainMax": 6, "step": 0.1 }, "gestures": [] },
+    { "id": "509188", "name": "CX Plus True Wireless", "formFactor": "earbuds", "productIDs": ["509188", "700271"], "fastPairIDs": [], "equalizer": { "kind": "graphic", "bandLabels": ["63 Hz", "250 Hz", "1 kHz", "4 kHz", "8 kHz"], "gainMin": -6, "gainMax": 6, "step": 0.1 }, "gestures": [] }
+  ]
+}

@@ -46,7 +46,7 @@ final class StatusItemController: NSObject {
         NSApp.activate(ignoringOtherApps: true) // a transient popover only stays open while its app is active
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
-        DispatchQueue.main.async { self.store.refreshDeviceList() }
+        DispatchQueue.main.async { self.store.refreshDeviceList(); self.store.refreshIfStale() }
     }
 
     func close() { if popover.isShown { popover.performClose(nil) } }
@@ -117,6 +117,7 @@ enum ControlCentre {
         fit()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        store.refreshIfStale()
     }
 
     private static func makeWindow(store: HeadphoneStore) -> NSWindow {
@@ -178,6 +179,9 @@ enum ControlCentre {
             _ = store?.noiseModes.isEmpty
             _ = store?.phase
             _ = store?.activeSidebarTab
+            _ = store?.deviceControls.activeSection
+            _ = store?.deviceControls.buttonCapabilities.count
+            _ = store?.deviceControls.multipointState?.devices.count
             _ = store?.selectedDeviceID
             _ = store?.supportsLowLatency
         } onChange: {

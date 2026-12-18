@@ -23,7 +23,13 @@ enum SnapshotRunner {
             save(DashboardView().environment(store), "state-\(mode.rawValue)", .light, CGSize(width: 880, height: 612), dir)
         }
         for scheme in [ColorScheme.light, .dark] {
-            save(DashboardView().environment(store), "control-centre", scheme, CGSize(width: 880, height: 612), dir)
+            store.deviceControls.activeSection = "sound"
+            save(DashboardView().environment(store), "control-centre", scheme, CGSize(width: 880, height: 660), dir)
+            store.deviceControls.activeSection = "buttons"
+            save(DashboardView().environment(store), "buttons", scheme, CGSize(width: 880, height: 640), dir)
+            store.deviceControls.activeSection = "multipoint"
+            save(DashboardView().environment(store), "multipoint", scheme, CGSize(width: 880, height: 560), dir)
+            store.deviceControls.activeSection = "sound"
             UserDefaults.standard.set(false, forKey: "hh.panel.controlsExpanded")
             UserDefaults.standard.set(false, forKey: "hh.panel.othersExpanded")
             save(MenuBarPanel().environment(store), "panel-collapsed", scheme, CGSize(width: 336, height: 330), dir)

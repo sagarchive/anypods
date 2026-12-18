@@ -1,6 +1,7 @@
 #if os(macOS)
+import AppKit
 import Foundation
-import IOBluetooth
+@preconcurrency import IOBluetooth
 import Observation
 import AnyPodsCore
 
@@ -48,6 +49,7 @@ final class HeadphoneStore {
     private(set) var name = ""
     private(set) var activeAddress: String?
     private(set) var activeDriverName: String?
+    private(set) var activeTransportKind: TransportKind?
     private(set) var activeRFCOMMChannel: UInt8?
     private(set) var discoveredServices: [DiscoveredSDPService] = []
     private(set) var battery: BatterySnapshot?
@@ -56,6 +58,7 @@ final class HeadphoneStore {
     private(set) var noiseModes: [NoiseControlMode] = []
     private(set) var ambientRange = 0...20
     private(set) var voiceFocus: Bool = false
+    private(set) var supportsAmbientLevel = false
     private(set) var supportsVoiceFocus: Bool = false
     private(set) var lowLatency: Bool = false
     private(set) var supportsLowLatency: Bool = false
@@ -68,16 +71,19 @@ final class HeadphoneStore {
     var eqBands: [Int] = []
     /// Band currently being dragged (UI state; kept here because this toolchain can't expand SwiftUI's @State macro).
     var eqActiveBand: Int?
-    var supportsEqualizer: Bool { !eqPresets.isEmpty }
+    var supportsEqualizer: Bool { deviceControls.equalizerConfiguration != nil || !eqPresets.isEmpty }
 
-    // ULT Power Sound (Sony ULT-class headphones): mode, and the sound effects the ULT button cycles through.
+    // ULT Power Sound (Sony ULT-class headphones).
     private(set) var ultMode: UltMode?
     private(set) var ultSlots: [SoundEffectSlot] = []
     private(set) var supportsUltMode = false
     private(set) var supportsUltButton = false
+
     private(set) var notice: String?
     private(set) var verifiedOnThisModel = true
     var ambientLevel = 10
+
+    let deviceControls = DeviceControlsState()
 
     let audio = AudioRouteManager.shared
     let settings = AppSettings.shared
@@ -101,8 +107,16 @@ final class HeadphoneStore {
     var disconnectedDevices: [PairedAudioDevice] { devices.filter { !$0.isConnected } }
 
     @ObservationIgnored private var activeDriver: (any HeadphoneDriver)?
+    @ObservationIgnored private let driverCoordinator = DriverCoordinator()
     @ObservationIgnored private var skipAddress: String?
-    @ObservationIgnored private var loop: Task<Void, Never>?
+    @ObservationIgnored private var started = false
+    /// One-shot reconnect timer. There is no repeating timer anywhere: nothing runs while nothing is happening.
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
+    @ObservationIgnored private var retryDelay: Double = 3
+    @ObservationIgnored private var lastPoll = Date.distantPast
+    @ObservationIgnored private var asleep = false
+    @ObservationIgnored private var screenAsleep = false
+    @ObservationIgnored private var lastCaps: HeadphoneCapabilities?
     @ObservationIgnored private var ambientTask: Task<Void, Never>?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
     @ObservationIgnored private var inflight = 0
@@ -120,6 +134,7 @@ final class HeadphoneStore {
     @ObservationIgnored private var eqTask: Task<Void, Never>?
     private var busy: Bool { inflight > 0 }
     @ObservationIgnored private var demo = false
+    var isDemoMode: Bool { demo }
     @ObservationIgnored private var connectToken: IOBluetoothUserNotification?
     @ObservationIgnored private var disconnectTokens: [String: IOBluetoothUserNotification] = [:]
     @ObservationIgnored private var lowBatteryNotifiedAddresses: Set<String> = []
@@ -128,7 +143,8 @@ final class HeadphoneStore {
     let nearby = NearbyPairing()
 
     func start() {
-        guard loop == nil else { return }
+        guard !started else { return }
+        started = true
         audio.start()
         audio.onInputChanged = { [weak self] _ in
             guard let self else { return }
@@ -142,7 +158,7 @@ final class HeadphoneStore {
         setupHotkeys()
 
         if ProcessInfo.processInfo.environment["ANYPODS_DEMO"] != nil {
-            loadDemo()
+            loadDemo(DemoFixtures.make())
             return
         }
 
@@ -157,14 +173,9 @@ final class HeadphoneStore {
             self?.selectedDeviceID = Self.normalize(device.addressString ?? "")
             self?.show("Paired with \(device.name ?? "your headphones")")
         }
-        nearby.start()
-
-        loop = Task { [weak self] in
-            while !Task.isCancelled {
-                await self?.tick()
-                try? await Task.sleep(for: .seconds(4))
-            }
-        }
+        observeSleepAndWake()
+        updateNearbyScanning()
+        tickSoon(after: 0)   // first attach; from here on, only events wake this up
     }
 
     // MARK: Global Hotkeys
@@ -195,55 +206,29 @@ final class HeadphoneStore {
         ConnectionMonitor.shared.showHUD(store: self, reason: .modeChanged(next))
     }
 
-    // MARK: Demo Mode (ANYPODS_DEMO=1)
-
-    private func loadDemo() {
+    private func loadDemo(_ fixture: DemoFixtures.State) {
         demo = true
-        let ultID = "aa-bb-cc-dd-ee-01"
-        let podsID = "aa-bb-cc-dd-ee-02"
-        let nothingID = "aa-bb-cc-dd-ee-03"
-        let speakerID = "aa-bb-cc-dd-ee-04"
-
-        let ultBattery = BatterySnapshot(device: 78, isCharging: false)
-        let podsBattery = BatterySnapshot(left: 92, right: 88, caseLevel: 64, isCaseCharging: true)
-
-        devices = [
-            PairedAudioDevice(id: ultID, name: "ULT WEAR", address: ultID, brand: .sony, formFactor: .overEar,
-                              isConnected: true, rssi: -52, battery: ultBattery, batterySource: "Sony MDR v2",
-                              isActiveOutput: true, audioSampleRate: 48_000),
-            PairedAudioDevice(id: podsID, name: "AirPods Pro", address: podsID, brand: .apple, formFactor: .earbuds,
-                              isConnected: false, battery: podsBattery, batterySource: "macOS Bluetooth"),
-            PairedAudioDevice(id: nothingID, name: "Nothing Ear (a)", address: nothingID, brand: .nothing, formFactor: .earbuds,
-                              isConnected: false),
-            PairedAudioDevice(id: speakerID, name: "Xiaomi Sound Outdoor", address: speakerID, brand: .other, formFactor: .speaker,
-                              isConnected: false),
-        ]
-        supportsUltMode = true; supportsUltButton = true
-        ultMode = .ult1
-        ultSlots = [SoundEffectSlot(id: "ult", title: "ULT", enabled: true), SoundEffectSlot(id: "ult1", title: "ULT 1", enabled: true),
-                    SoundEffectSlot(id: "ult2", title: "ULT 2", enabled: false), SoundEffectSlot(id: "flat", title: "Flat", enabled: true)]
-        eqPresets = SonyV2.eqPresetTable.filter { !SonyV2.eqHiddenPresetIds.contains($0.id) }.map { EqualizerPreset(id: $0.id, title: $0.title) }
-        eqBandLabels = SonyV2.eqBandLabels
-        eqPreset = "custom"
-        eqBands = [5, 3, 0, -2, 1, 4]
-        selectedDeviceID = ultID
-        activeAddress = ultID
-        name = "ULT WEAR"
-        activeDriverName = "Sony (MDR v2)"
-        activeRFCOMMChannel = 18
-        battery = ultBattery
-        batterySource = "Sony MDR v2"
-        noiseModes = [.off, .noiseCancellation, .transparency]
+        devices = fixture.devices
+        applyCapabilities(fixture.capabilities)
+        ultMode = fixture.ultMode
+        ultSlots = fixture.ultSlots
+        eqPreset = fixture.eqPreset
+        eqBands = fixture.eqBands
+        deviceControls.setDemoData(bindings: fixture.buttonBindings, multipoint: fixture.multipoint, bassBoost: fixture.bassBoost)
+        deviceControls.setNoiseState(.anc(level: nil, adaptive: false, windReduction: false))
+        selectedDeviceID = fixture.activeID
+        activeAddress = fixture.activeID
+        name = fixture.activeName
+        activeDriverName = fixture.driverName
+        activeTransportKind = .rfcomm
+        activeRFCOMMChannel = fixture.rfcommChannel
+        battery = fixture.battery
+        batterySource = fixture.driverName
         noiseMode = .noiseCancellation
         ambientLevel = 12
-        supportsVoiceFocus = true
         voiceFocus = false
         verifiedOnThisModel = false
-        discoveredServices = [
-            DiscoveredSDPService(name: "Sony MDR v2 Control", uuids: [SonyFrameCodec.serviceUUIDv2], rfcommChannel: 18, l2capPSM: nil),
-            DiscoveredSDPService(name: "Advanced Audio Distribution", uuids: ["0000110b-0000-1000-8000-00805f9b34fb"], rfcommChannel: nil, l2capPSM: 0x19),
-            DiscoveredSDPService(name: "Hands-Free Audio", uuids: ["0000111e-0000-1000-8000-00805f9b34fb"], rfcommChannel: 2, l2capPSM: nil),
-        ]
+        discoveredServices = fixture.services
         phase = .ready
     }
 
@@ -397,6 +382,7 @@ final class HeadphoneStore {
             return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
         devices = list
+        updateNearbyScanning()
 
         // Keep active headset's fallback battery updated even for audio-only devices (AirPods/Beats/realme).
         if let active = activeDevice, phase == .audioOnly || battery == nil, let sysBat = active.battery {
@@ -525,7 +511,81 @@ final class HeadphoneStore {
         }
     }
 
-    // MARK: Driver Supervision Loop
+    // MARK: Event-driven supervision (no polling)
+    //
+    // What wakes this up: the OS connect/disconnect notifications, a driver reporting its link dropped, wake from sleep,
+    // the user opening the panel or window, and a one-shot exponential-backoff retry after a failed connect.
+    // What never does: a repeating timer. A timer that polls keeps the CPU and the Bluetooth radio busy for nothing.
+
+    func tickSoon(after seconds: Double) {
+        guard !asleep else { return }
+        retryTask?.cancel()
+        retryTask = Task { [weak self] in
+            // Tolerance lets macOS coalesce this wake-up with others instead of waking the CPU just for us.
+            try? await Task.sleep(for: .seconds(seconds), tolerance: .seconds(max(0.2, seconds / 4)))
+            guard !Task.isCancelled else { return }
+            await self?.tick()
+        }
+    }
+
+    private func scheduleRetry() {
+        tickSoon(after: retryDelay)
+        retryDelay = min(retryDelay * 2, 60)
+    }
+
+    /// The user looked: refresh once if the data is old. Replaces polling in the background.
+    func refreshIfStale() {
+        guard !demo, !asleep, Date().timeIntervalSince(lastPoll) > 60 else { return }
+        Task { await tick() }
+    }
+
+    private func observeSleepAndWake() {
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.asleep = true
+                self.retryTask?.cancel()
+                self.updateNearbyScanning()
+            }
+        }
+        center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.asleep = false
+                self.screenAsleep = false
+                self.updateNearbyScanning()
+                self.tickSoon(after: 2)   // the radio needs a moment after wake; the OS connect event usually beats this
+            }
+        }
+        center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.screenAsleep = true
+                self.updateNearbyScanning()
+            }
+        }
+        center.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.screenAsleep = false
+                self.updateNearbyScanning()
+            }
+        }
+        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.updateNearbyScanning()
+            }
+        }
+    }
+
+    /// Listen for a headset in pairing mode only while nothing is connected, the screen is awake, and Low Power Mode is off.
+    func updateNearbyScanning() {
+        let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        nearby.setActive(!asleep && !screenAsleep && !lowPower && !demo && !devices.contains { $0.isConnected })
+    }
+
+    // MARK: Driver Supervision
 
     private func tick() async {
         guard !busy, !demo, !ticking else { return }
@@ -557,14 +617,7 @@ final class HeadphoneStore {
             return
         }
 
-        let driverConnected: Bool
-        if let drv = activeDriver as? SonyMDRDriver {
-            driverConnected = await drv.isConnected
-        } else if let drv = activeDriver as? NothingNTLinkDriver {
-            driverConnected = await drv.isConnected
-        } else {
-            driverConnected = false
-        }
+        let driverConnected = await activeDriver?.isConnected ?? false
 
         if !driverConnected {
             phase = .connecting
@@ -583,103 +636,75 @@ final class HeadphoneStore {
                 refreshDeviceList()
                 return
             } catch {
-                trace("connect failed (will retry): \(error)")
+                trace("connect failed (retry in \(Int(retryDelay))s): \(error)")
                 // Show macOS battery if available while retrying control channel.
                 if let sysBat = SystemBatteryReader.readBattery(forAddress: newAddress, name: devName) {
                     battery = sysBat
                     batterySource = "macOS Bluetooth"
                 }
+                scheduleRetry()
                 return
             }
         }
-        await refreshSnapshot()
+        retryDelay = 3
+        // Changes arrive as notifications; reading again is only for a first look or after a long gap.
+        if phase != .ready || Date().timeIntervalSince(lastPoll) > 60 { await refreshSnapshot() }
     }
 
     private func attachMatchingDriver(for device: IOBluetoothDevice, address: String, name: String) async throws {
         driverGeneration += 1
         let generation = driverGeneration
-        let services = try await RFCOMMTransport.discoverServices(address: address)
-        guard driverGeneration == generation else { throw CancellationError() } // headset went away while we were looking
-        discoveredServices = services
-        let allUUIDs = Set(services.flatMap(\.uuids).map { $0.lowercased() })
+        MediaPlaybackController.shared.reset()
 
-        trace("SDP discovered \(services.count) service(s) for \(name)")
-        for svc in services {
-            let chDesc = svc.rfcommChannel.map { "RFCOMM ch \($0)" } ?? (svc.l2capPSM.map { "L2CAP 0x\(String($0, radix: 16))" } ?? "no channel")
-            trace("  service '\(svc.name)' (\(chDesc)): \(svc.uuids.joined(separator: ", "))")
-        }
-
-        let identity = DeviceIdentity(
-            displayName: name,
-            bluetoothAddress: address,
-            formFactor: DeviceFormFactor.infer(name: name, minorClass: UInt32(device.deviceClassMinor))
+        let callbacks = DriverCallbacks(
+            trace: { msg in trace("driver: \(msg)") },
+            onUnsolicitedSnapshot: { [weak self] snap in
+                Task { @MainActor [weak self] in
+                    if let self, self.driverGeneration == generation { self.applyUnsolicitedSnapshot(snap) }
+                }
+            }
         )
 
-        let driver: any HeadphoneDriver
-        let matchedChannel: UInt8?
-
-        if allUUIDs.contains(SonyFrameCodec.serviceUUIDv2) {
-            matchedChannel = services.first(where: { $0.rfcommChannel != nil && $0.uuids.contains(SonyFrameCodec.serviceUUIDv2) })?.rfcommChannel
-            driver = SonyMDRDriver(
-                onTrace: { msg in trace("sony: \(msg)") },
-                onUnsolicited: { [weak self] snap in
-                    Task { @MainActor [weak self] in
-                        if let self, self.driverGeneration == generation { self.applyUnsolicitedSnapshot(snap) }
-                    }
-                },
-                transportFactory: { id in
-                    guard let addr = id.bluetoothAddress else { throw DriverError.transportUnavailable("no address") }
-                    return try await RFCOMMTransport.open(address: addr, serviceUUID: SonyFrameCodec.serviceUUIDv2, prediscovered: services)
-                }
-            )
-        } else if allUUIDs.contains(NothingFrameCodec.serviceUUID) {
-            matchedChannel = services.first(where: { $0.rfcommChannel != nil && $0.uuids.contains(NothingFrameCodec.serviceUUID) })?.rfcommChannel
-            driver = NothingNTLinkDriver(
-                onTrace: { msg in trace("nothing: \(msg)") },
-                onUnsolicited: { [weak self] snap in
-                    Task { @MainActor [weak self] in
-                        if let self, self.driverGeneration == generation { self.applyUnsolicitedSnapshot(snap) }
-                    }
-                },
-                transportFactory: { id in
-                    guard let addr = id.bluetoothAddress else { throw DriverError.transportUnavailable("no address") }
-                    return try await RFCOMMTransport.open(address: addr, serviceUUID: NothingFrameCodec.serviceUUID, prediscovered: services)
-                }
-            )
-        } else {
-            throw LinkError.noControlService
-        }
-
-        let caps: HeadphoneCapabilities
-        do {
-            try await driver.connect(to: identity)
-            caps = try await driver.readCapabilities()
-        } catch {
-            await driver.disconnect() // never leave a half-open control channel behind
-            throw error
-        }
+        let attached = try await driverCoordinator.attach(
+            device: device,
+            address: address,
+            name: name,
+            callbacks: callbacks
+        )
         guard driverGeneration == generation else {
-            await driver.disconnect() // disconnected while connecting: don't resurrect it
+            await attached.driver.disconnect()
             throw CancellationError()
         }
-        activeDriver = driver
-        activeDriverName = driver.displayName
-        activeRFCOMMChannel = matchedChannel
+
+        discoveredServices = attached.services
+        activeDriver = attached.driver
+        activeDriverName = attached.driver.displayName
+        activeTransportKind = attached.transportKind
+        activeRFCOMMChannel = attached.rfcommChannel
+        applyCapabilities(attached.capabilities)
+        trace("driver attached via \(attached.transportKind.rawValue): \(attached.driver.displayName), modes=\(noiseModes.map(\.rawValue))")
+    }
+
+    private func applyCapabilities(_ caps: HeadphoneCapabilities) {
+        lastCaps = caps
+        deviceControls.apply(capabilities: caps)
+        let visible = Set(caps.userVisibleFeatures)
         noiseModes = caps.noiseModes
         ambientRange = (caps.ambientLevelRange?.minimum ?? 0)...(caps.ambientLevelRange?.maximum ?? 20)
-        supportsVoiceFocus = caps.support(for: .ambientVoiceFocus) != nil
-        supportsLowLatency = caps.support(for: .lowLatencyMode) != nil
-        supportsUltMode = caps.support(for: .ultMode) != nil
-        supportsUltButton = caps.support(for: .buttonSoundEffects) != nil
+        supportsAmbientLevel = visible.contains(.ambientLevel)
+        supportsVoiceFocus = visible.contains(.ambientVoiceFocus)
+        supportsLowLatency = visible.contains(.lowLatencyMode)
+        supportsUltMode = visible.contains(.ultMode)
+        supportsUltButton = visible.contains(.buttonSoundEffects)
         eqPresets = caps.equalizerPresets
         eqBandLabels = caps.equalizerBandLabels
         eqRange = (caps.equalizerRange?.minimum ?? -10)...(caps.equalizerRange?.maximum ?? 10)
         verifiedOnThisModel = !caps.features.contains { $0.confidence == .protocolKnown }
-        trace("driver attached: \(driver.displayName), modes=\(noiseModes.map(\.rawValue))")
     }
 
     private func refreshSnapshot() async {
         guard let activeDriver else { return }
+        lastPoll = Date()
         do {
             let snapshot = try await activeDriver.readSnapshot()
             applySnapshot(snapshot)
@@ -690,6 +715,7 @@ final class HeadphoneStore {
             await activeDriver.disconnect()
             self.activeDriver = nil
             phase = .connecting
+            scheduleRetry()
         }
     }
 
@@ -701,7 +727,8 @@ final class HeadphoneStore {
             battery = sysBat
             batterySource = "macOS Bluetooth"
         }
-        if acceptsReported(snapshot.noiseMode) {
+        let acceptedNoise = acceptsReported(snapshot.noiseMode)
+        if acceptedNoise {
             noiseMode = snapshot.noiseMode
             if snapshot.noiseMode == .transparency, let level = snapshot.ambientLevel, ambientTask == nil, ambientHold.accepts(level) {
                 ambientLevel = level
@@ -711,6 +738,7 @@ final class HeadphoneStore {
             if eqPresetHold.accepts(eq.preset) { eqPreset = eq.preset }
             if !eqEditing, eqTask == nil, eqBandsHold.accepts(eq.bands) { eqBands = eq.bands }
         }
+        deviceControls.apply(snapshot: snapshot, acceptNoise: acceptedNoise)
         if let ult = snapshot.ultMode, ultHold.accepts(ult) {
             // Changed on the headset itself (its button), not by this app: tell the user, as for a noise-mode change.
             let changedOnHeadset = ultMode != nil && ultMode != ult
@@ -724,6 +752,16 @@ final class HeadphoneStore {
     }
 
     private func applyUnsolicitedSnapshot(_ snapshot: HeadphoneSnapshot) {
+        guard snapshot.connected else {   // the control link dropped: reconnect now, no timer needed to notice
+            tickSoon(after: 0.3)
+            return
+        }
+        if let driver = activeDriver {    // background discovery may have added features since attach
+            Task { @MainActor [weak self] in
+                guard let self, let caps = try? await driver.readCapabilities(), caps != self.lastCaps else { return }
+                self.applyCapabilities(caps)
+            }
+        }
         let prevMode = noiseMode
         applySnapshot(snapshot)
         refreshDeviceList()
@@ -748,6 +786,7 @@ final class HeadphoneStore {
         await activeDriver?.disconnect()
         activeDriver = nil
         activeDriverName = nil
+        activeTransportKind = nil
         activeRFCOMMChannel = nil
         discoveredServices = []
         activeAddress = nil
@@ -760,6 +799,7 @@ final class HeadphoneStore {
         supportsLowLatency = false
         eqPresets = []; eqBandLabels = []; eqPreset = nil; eqBands = []
         ultMode = nil; ultSlots = []; supportsUltMode = false; supportsUltButton = false
+        deviceControls.reset()
         phase = .none
     }
 
@@ -796,6 +836,8 @@ final class HeadphoneStore {
 
     @ObservationIgnored private var heldMode: NoiseControlMode?
     @ObservationIgnored private var holdExpires = Date.distantPast
+    @ObservationIgnored private var noiseCommandTask: Task<Void, Never>?
+    @ObservationIgnored private var noiseCommandSerial = 0
 
     private func hold(_ mode: NoiseControlMode?, for seconds: TimeInterval) {
         heldMode = mode
@@ -817,8 +859,27 @@ final class HeadphoneStore {
         noiseMode = mode
         hold(mode, for: 4)
         if demo { return }
-        run(rollback: { self.heldMode = nil; self.noiseMode = previous }, settled: { self.hold(mode, for: 0.8) }) { driver in
-            try await driver.perform(.setNoiseMode(mode))
+        guard let driver = activeDriver else { heldMode = nil; noiseMode = previous; return }
+        noiseCommandTask?.cancel()
+        noiseCommandSerial += 1
+        let serial = noiseCommandSerial
+        noiseCommandTask = Task { [weak self] in
+            guard let self else { return }
+            self.inflight += 1
+            defer { self.inflight -= 1 }
+            do {
+                try await driver.perform(.setNoiseMode(mode))
+                guard !Task.isCancelled, self.noiseCommandSerial == serial else { return }
+                self.heldMode = nil // confirmed by headset read-back; let physical button pushes update immediately
+                await self.refreshSnapshot()
+            } catch is CancellationError {
+                return // superseded by a newer click or cycle
+            } catch {
+                guard self.noiseCommandSerial == serial else { return }
+                self.heldMode = nil
+                self.noiseMode = previous
+                self.show(error.localizedDescription)
+            }
         }
     }
 
@@ -928,6 +989,33 @@ final class HeadphoneStore {
         lowLatencyHold.set(enabled, for: 4)
         run(rollback: { self.lowLatencyHold.clear(); self.lowLatency = previous }, settled: { self.lowLatencyHold.set(enabled, for: 0.8) }) { driver in
             try await driver.perform(.setLowLatency(enabled))
+        }
+    }
+
+    func runCommand(
+        onSuccess: @escaping () -> Void,
+        onFailure: @escaping (String) -> Void,
+        _ work: @escaping (any HeadphoneDriver) async throws -> Void
+    ) {
+        guard !demo else { onSuccess(); return }
+        guard let driver = activeDriver else {
+            onFailure(DriverError.notConnected.localizedDescription)
+            return
+        }
+        commandSerial += 1
+        let serial = commandSerial
+        Task {
+            inflight += 1
+            defer { inflight -= 1 }
+            do {
+                try await work(driver)
+                onSuccess()
+                await refreshSnapshot()
+            } catch {
+                // Always notify the caller so per-row applying states never stay stuck when rapid writes overlap.
+                onFailure(error.localizedDescription)
+                if serial == commandSerial { show(error.localizedDescription) }
+            }
         }
     }
 

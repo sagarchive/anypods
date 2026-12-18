@@ -33,6 +33,24 @@ public enum HeadphoneFeature: String, Codable, CaseIterable, Sendable {
     case deviceVolume
     case ultMode
     case buttonSoundEffects
+    case autoPause
+    case touchLock
+    case touchSensitivity
+    case voicePromptLanguage
+    case safeListening
+    case codecPriority
+    case upscaling
+    case sidetone
+    case bassBoost
+    case deviceName
+    case parametricEqualizer
+    case earTipFitTest
+    case factoryReset
+
+    /// Destructive operations (OTA flashing, factory reset) must never be auto-exposed in normal UI.
+    public var isDestructive: Bool {
+        self == .firmwareUpdate || self == .factoryReset
+    }
 }
 
 public enum SupportConfidence: String, Codable, Sendable {
@@ -99,44 +117,96 @@ public struct EqualizerPreset: Codable, Hashable, Sendable, Identifiable {
 public struct EqualizerState: Codable, Hashable, Sendable {
     public let preset: String
     public let bands: [Int]
-    public init(preset: String, bands: [Int]) { self.preset = preset; self.bands = bands }
+    public let parametricBands: [PEQBand]?
+
+    public init(
+        preset: String,
+        bands: [Int],
+        parametricBands: [PEQBand]? = nil
+    ) {
+        self.preset = preset
+        self.bands = bands
+        self.parametricBands = parametricBands
+    }
 }
 
 public struct HeadphoneCapabilities: Codable, Hashable, Sendable {
     public let features: [FeatureSupport]
     public let noiseModes: [NoiseControlMode]
     public let ambientLevelRange: IntegerRange?
+    public let ancLevelRange: IntegerRange?
+    public let supportsAdaptiveAnc: Bool
+    public let supportsWindReduction: Bool
     public let equalizerBandCount: Int?
     public let equalizerPresets: [EqualizerPreset]
     public let equalizerBandLabels: [String]
     public let equalizerRange: IntegerRange?
+    public let equalizerConfiguration: EqualizerConfiguration?
+    public let buttonCapabilities: [ButtonCapability]
+    public let supportsMultipointList: Bool
+    public let bassBoostRange: IntegerRange?
+    public let sidetoneLevels: [String]
+    public let autoPowerOffOptions: [Int]
+    public let voicePromptLanguages: [String]
 
     public init(
         features: [FeatureSupport],
         noiseModes: [NoiseControlMode] = [],
         ambientLevelRange: IntegerRange? = nil,
+        ancLevelRange: IntegerRange? = nil,
+        supportsAdaptiveAnc: Bool = false,
+        supportsWindReduction: Bool = false,
         equalizerBandCount: Int? = nil,
         equalizerPresets: [EqualizerPreset] = [],
         equalizerBandLabels: [String] = [],
-        equalizerRange: IntegerRange? = nil
+        equalizerRange: IntegerRange? = nil,
+        equalizerConfiguration: EqualizerConfiguration? = nil,
+        buttonCapabilities: [ButtonCapability] = [],
+        supportsMultipointList: Bool = false,
+        bassBoostRange: IntegerRange? = nil,
+        sidetoneLevels: [String] = [],
+        autoPowerOffOptions: [Int] = [],
+        voicePromptLanguages: [String] = []
     ) {
-        self.equalizerPresets = equalizerPresets
-        self.equalizerBandLabels = equalizerBandLabels
-        self.equalizerRange = equalizerRange
         self.features = features
         self.noiseModes = noiseModes
         self.ambientLevelRange = ambientLevelRange
+        self.ancLevelRange = ancLevelRange
+        self.supportsAdaptiveAnc = supportsAdaptiveAnc
+        self.supportsWindReduction = supportsWindReduction
         self.equalizerBandCount = equalizerBandCount
+        self.equalizerPresets = equalizerPresets
+        self.equalizerBandLabels = equalizerBandLabels
+        self.equalizerRange = equalizerRange
+        self.equalizerConfiguration = equalizerConfiguration
+        self.buttonCapabilities = buttonCapabilities
+        self.supportsMultipointList = supportsMultipointList
+        self.bassBoostRange = bassBoostRange
+        self.sidetoneLevels = sidetoneLevels
+        self.autoPowerOffOptions = autoPowerOffOptions
+        self.voicePromptLanguages = voicePromptLanguages
+    }
+
+    /// Resolves the typed `EqualizerConfiguration`, falling back to legacy graphic/preset fields for existing drivers.
+    public var resolvedEqualizerConfiguration: EqualizerConfiguration? {
+        if let equalizerConfiguration { return equalizerConfiguration }
+        if !equalizerBandLabels.isEmpty, let range = equalizerRange {
+            return .graphic(bandLabels: equalizerBandLabels, range: range, step: 1.0, presets: equalizerPresets)
+        }
+        if !equalizerPresets.isEmpty {
+            return .presetOnly(presets: equalizerPresets)
+        }
+        return nil
     }
 
     public func support(for feature: HeadphoneFeature) -> FeatureSupport? {
         features.first { $0.feature == feature }
     }
 
-    /// Only verified or protocol-known controls appear in the normal UI.
+    /// Only verified or protocol-known non-destructive controls appear in the normal UI.
     public var userVisibleFeatures: [HeadphoneFeature] {
         features
-            .filter { $0.confidence == .hardwareVerified || $0.confidence == .protocolKnown }
+            .filter { !$0.feature.isDestructive && ($0.confidence == .hardwareVerified || $0.confidence == .protocolKnown) }
             .map(\.feature)
     }
 }

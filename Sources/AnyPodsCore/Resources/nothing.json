@@ -1,0 +1,212 @@
+{
+  "brand": "nothing",
+  "source": "docs/re/nothing.md",
+  "protocolName": "Nothing XConnector (0x55 + CRC-16/MODBUS)",
+  "runtimeDiscovery": true,
+  "transports": [
+    {
+      "kind": "rfcomm",
+      "serviceUUID": "AEAC4A03-DFF5-498F-843A-34487CF133EB",
+      "priority": 1
+    },
+    {
+      "kind": "bleGatt",
+      "serviceUUID": "0000FD90-0000-1000-8000-00805F9B34FB",
+      "writeCharacteristicUUID": "68745353-1810-4B13-83A2-C1B21B652C9B",
+      "notifyCharacteristicUUID": "CA235943-1810-45E6-8326-FC8CA3BC45CE",
+      "priority": 2
+    }
+  ],
+  "models": [
+    {
+      "id": "B181",
+      "name": "Nothing Ear (1)",
+      "formFactor": "earbuds",
+      "productIDs": ["B181", "201"],
+      "fastPairIDs": ["31D53D", "624011"],
+      "equalizer": { "kind": "presetOnly", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 1 },
+      "gestures": [
+        { "side": "left", "input": "touchSurface", "gesture": "tripleTap", "defaultActionID": "previousTrack", "allowedActionIDs": ["none", "nextTrack", "previousTrack", "voiceAssistant"] },
+        { "side": "right", "input": "touchSurface", "gesture": "tripleTap", "defaultActionID": "nextTrack", "allowedActionIDs": ["none", "nextTrack", "previousTrack", "voiceAssistant"] },
+        { "side": "left", "input": "touchSurface", "gesture": "hold", "defaultActionID": "noiseControlCycle", "allowedActionIDs": ["none", "noiseControlCycle", "voiceAssistant"] },
+        { "side": "right", "input": "touchSurface", "gesture": "hold", "defaultActionID": "noiseControlCycle", "allowedActionIDs": ["none", "noiseControlCycle", "voiceAssistant"] }
+      ]
+    },
+    {
+      "id": "B157",
+      "name": "Nothing Ear (stick)",
+      "formFactor": "earbuds",
+      "productIDs": ["B157", "211"],
+      "fastPairIDs": ["1016DD"],
+      "equalizer": { "kind": "parametric", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 8 },
+      "gestures": []
+    },
+    {
+      "id": "B155",
+      "name": "Nothing Ear (2)",
+      "formFactor": "earbuds",
+      "productIDs": ["B155", "212"],
+      "fastPairIDs": ["ACC520", "DEE8C0"],
+      "equalizer": { "kind": "parametric", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 8 },
+      "gestures": []
+    },
+    {
+      "id": "B162",
+      "name": "Nothing Ear (a)",
+      "formFactor": "earbuds",
+      "productIDs": ["B162", "221"],
+      "fastPairIDs": ["5E3FBC", "03464E", "8B6380", "C34F3B"],
+      "equalizer": { "kind": "graphic", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 1 },
+      "gestures": []
+    },
+    {
+      "id": "B171",
+      "name": "Nothing Ear (2024)",
+      "formFactor": "earbuds",
+      "productIDs": ["B171", "231"],
+      "fastPairIDs": ["FEB1C7", "A20444"],
+      "equalizer": { "kind": "parametric", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 8 },
+      "gestures": [
+        { "side": "left", "input": "pinchStem", "gesture": "doubleTap", "defaultActionID": "nextTrack", "allowedActionIDs": ["none", "playPause", "nextTrack", "previousTrack", "voiceAssistant"] },
+        { "side": "right", "input": "pinchStem", "gesture": "doubleTap", "defaultActionID": "nextTrack", "allowedActionIDs": ["none", "playPause", "nextTrack", "previousTrack", "voiceAssistant"] },
+        { "side": "left", "input": "pinchStem", "gesture": "hold", "defaultActionID": "noiseControlCycle", "allowedActionIDs": ["none", "noiseControlCycle", "voiceAssistant", "volumeDown"] },
+        { "side": "right", "input": "pinchStem", "gesture": "hold", "defaultActionID": "noiseControlCycle", "allowedActionIDs": ["none", "noiseControlCycle", "voiceAssistant", "volumeUp"] }
+      ]
+    },
+    {
+      "id": "B163",
+      "name": "CMF Buds Pro",
+      "formFactor": "earbuds",
+      "productIDs": ["B163", "222"],
+      "fastPairIDs": ["5F8F82", "2EB1CA", "ADD2C4"],
+      "equalizer": { "kind": "graphic", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 1 },
+      "gestures": []
+    },
+    {
+      "id": "B164",
+      "name": "CMF Neckband Pro",
+      "formFactor": "headset",
+      "productIDs": ["B164", "223"],
+      "fastPairIDs": ["4DFC4A", "26C190", "AE35FD"],
+      "equalizer": { "kind": "graphic", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 1 },
+      "gestures": []
+    },
+    {
+      "id": "B168",
+      "name": "CMF Buds",
+      "formFactor": "earbuds",
+      "productIDs": ["B168", "232"],
+      "fastPairIDs": ["D35E18", "ACCE54", "150A27"],
+      "equalizer": { "kind": "graphic", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 1 },
+      "gestures": []
+    },
+    {
+      "id": "B172",
+      "name": "CMF Buds Pro 2",
+      "formFactor": "earbuds",
+      "productIDs": ["B172", "233"],
+      "fastPairIDs": ["F29566", "CA36A6", "A7B220", "2B353E"],
+      "equalizer": { "kind": "graphic", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 1 },
+      "gestures": []
+    },
+    {
+      "id": "B174",
+      "name": "Nothing Ear (open)",
+      "formFactor": "earbuds",
+      "productIDs": ["B174", "234"],
+      "fastPairIDs": ["FC3AAF", "CC3444"],
+      "equalizer": { "kind": "parametric", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 8 },
+      "gestures": []
+    },
+    {
+      "id": "B170",
+      "name": "Nothing Headphone (1)",
+      "formFactor": "overEar",
+      "productIDs": ["B170", "235"],
+      "fastPairIDs": ["C19ECD", "2D6FDA"],
+      "equalizer": { "kind": "parametric", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 8 },
+      "gestures": []
+    },
+    {
+      "id": "B175",
+      "name": "CMF Headphone Pro",
+      "formFactor": "overEar",
+      "productIDs": ["B175", "246"],
+      "fastPairIDs": ["563DA5", "73C9EB", "1EFB39"],
+      "equalizer": { "kind": "graphic", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 1 },
+      "gestures": []
+    },
+    {
+      "id": "B179",
+      "name": "CMF Buds 2",
+      "formFactor": "earbuds",
+      "productIDs": ["B179", "241"],
+      "fastPairIDs": ["19EF24", "FF2AB0", "D9AB5D"],
+      "equalizer": { "kind": "graphic", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 1 },
+      "gestures": []
+    },
+    {
+      "id": "B184",
+      "name": "CMF Buds 2 Plus",
+      "formFactor": "earbuds",
+      "productIDs": ["B184", "242"],
+      "fastPairIDs": ["5C587F", "4AEB6E"],
+      "equalizer": { "kind": "graphic", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 1 },
+      "gestures": []
+    },
+    {
+      "id": "B185",
+      "name": "CMF Buds 2a",
+      "formFactor": "earbuds",
+      "productIDs": ["B185", "243"],
+      "fastPairIDs": ["70F8E3", "ED5412", "509CAE"],
+      "equalizer": { "kind": "graphic", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 1 },
+      "gestures": []
+    },
+    {
+      "id": "B186",
+      "name": "Nothing Headphone (a)",
+      "formFactor": "overEar",
+      "productIDs": ["B186", "B198", "247", "248"],
+      "fastPairIDs": ["BFD53B", "DE8953", "97EF75", "98D02B"],
+      "equalizer": { "kind": "parametric", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 8 },
+      "gestures": []
+    },
+    {
+      "id": "B192",
+      "name": "Nothing Headphone (1) Pro",
+      "formFactor": "overEar",
+      "productIDs": ["B192", "255"],
+      "fastPairIDs": ["CDFDEC", "086485"],
+      "equalizer": { "kind": "parametric", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 8 },
+      "gestures": []
+    },
+    {
+      "id": "B201",
+      "name": "Nothing Ear (3)",
+      "formFactor": "earbuds",
+      "productIDs": ["B201", "236"],
+      "fastPairIDs": ["7D46E5", "C1EBFD"],
+      "equalizer": { "kind": "parametric", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 8 },
+      "gestures": []
+    },
+    {
+      "id": "B173",
+      "name": "Nothing Ear (3a)",
+      "formFactor": "earbuds",
+      "productIDs": ["B173"],
+      "fastPairIDs": ["7B2328", "E9C3BE", "148887", "DB45D3"],
+      "equalizer": { "kind": "parametric", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 8 },
+      "gestures": []
+    },
+    {
+      "id": "B190",
+      "name": "Nothing Ear Note",
+      "formFactor": "earbuds",
+      "productIDs": ["B190", "253"],
+      "fastPairIDs": ["F5C1ED", "3824DB"],
+      "equalizer": { "kind": "parametric", "bandLabels": ["Bass", "Mid", "Treble"], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 8 },
+      "gestures": []
+    }
+  ]
+}

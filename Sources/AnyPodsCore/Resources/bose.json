@@ -1,0 +1,43 @@
+{
+  "brand": "bose",
+  "source": "docs/re/bose.md",
+  "protocolName": "Bose BMAP",
+  "runtimeDiscovery": true,
+  "transports": [
+    {
+      "kind": "rfcomm",
+      "serviceUUID": "00001101-0000-1000-8000-00805F9B34FB",
+      "priority": 1
+    },
+    {
+      "kind": "bleGatt",
+      "serviceUUID": "0000FEBE-0000-0000-0000-000000000000",
+      "writeCharacteristicUUID": "C65B8F2F-AEE2-4C89-B758-BC4892D6F2D8",
+      "notifyCharacteristicUUID": "C65B8F2F-AEE2-4C89-B758-BC4892D6F2D8",
+      "priority": 2
+    }
+  ],
+  "models": [
+    { "id": "0x400A", "name": "Bose AE2 SoundLink", "formFactor": "overEar", "productIDs": ["0x400A", "0x00"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x400C", "name": "Bose QuietComfort 35", "formFactor": "overEar", "productIDs": ["0x400C", "0x01"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4012", "name": "Bose SoundSport", "formFactor": "earbuds", "productIDs": ["0x4012", "0x02"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4013", "name": "Bose SoundSport Pulse", "formFactor": "earbuds", "productIDs": ["0x4013", "0x03"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4014", "name": "Bose QuietControl 30", "formFactor": "headset", "productIDs": ["0x4014", "0x04"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4018", "name": "Bose SoundSport Free", "formFactor": "earbuds", "productIDs": ["0x4018", "0x4019", "0x0A", "0x0B"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4020", "name": "Bose QuietComfort 35 Series 2", "formFactor": "overEar", "productIDs": ["0x4020", "0x09"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4024", "name": "Bose NC 700 Headphones", "formFactor": "overEar", "productIDs": ["0x4024", "0x0F"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x402D", "name": "Bose Sport Earbuds", "formFactor": "earbuds", "productIDs": ["0x402D", "0x402E", "0x1A", "0x19", "0x1B"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x402F", "name": "Bose QuietComfort Earbuds (Gen 1)", "formFactor": "earbuds", "productIDs": ["0x402F", "0x4030", "0x1D", "0x1C", "0x1E"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4039", "name": "Bose QuietComfort 45", "formFactor": "overEar", "productIDs": ["0x4039", "0x37"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4064", "name": "Bose QC Earbuds II", "formFactor": "earbuds", "productIDs": ["0x4064", "0x4065", "0x65"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4066", "name": "Bose QC Ultra Headphones", "formFactor": "overEar", "productIDs": ["0x4066", "0x67"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4068", "name": "Bose Ultra Open Earbuds", "formFactor": "earbuds", "productIDs": ["0x4068", "0x4067", "0x66"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4072", "name": "Bose QC Ultra Earbuds", "formFactor": "earbuds", "productIDs": ["0x4072", "0x4073", "0x68"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4075", "name": "Bose QuietComfort Headphones (2023)", "formFactor": "overEar", "productIDs": ["0x4075", "0x47"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4062", "name": "Bose QC Ultra 2 Earbuds", "formFactor": "earbuds", "productIDs": ["0x4062", "0x4063", "0x6C"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4082", "name": "Bose QC Ultra 2 Headphones", "formFactor": "overEar", "productIDs": ["0x4082", "0x70"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4083", "name": "Bose QC 2 Headphones", "formFactor": "overEar", "productIDs": ["0x4083", "0x71"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x4089", "name": "Bose Ultra Open 2 Earbuds", "formFactor": "earbuds", "productIDs": ["0x4089", "0x4090", "0x72"], "fastPairIDs": [], "gestures": [] },
+    { "id": "0x0023", "name": "Bose QuietComfort Earbuds (2024)", "formFactor": "earbuds", "productIDs": ["0x0023", "0xDF"], "fastPairIDs": [], "gestures": [] }
+  ]
+}

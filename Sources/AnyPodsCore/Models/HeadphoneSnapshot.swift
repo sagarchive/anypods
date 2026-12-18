@@ -51,30 +51,96 @@ public struct HeadphoneSnapshot: Codable, Hashable, Sendable {
     public let connected: Bool
     public let battery: BatterySnapshot?
     public let noiseMode: NoiseControlMode?
+    public let noiseState: NoiseControlState?
     public let ambientLevel: Int?
     public let voiceFocus: Bool?
     public let lowLatency: Bool?
     public let equalizer: EqualizerState?
     public let ultMode: UltMode?
     public let ultButton: [SoundEffectSlot]?
+    public let buttonBindings: [ButtonBinding]?
+    /// Active key -> preset ID map for preset-per-key headsets (e.g., Sony `F7/F9 03`).
+    public let buttonPresets: [String: String]?
+    public let multipoint: MultipointState?
+    public let wearStatus: WearStatus?
+    public let autoPause: Bool?
+    public let touchLocked: Bool?
+    public let touchSensitivity: Int?
+    public let autoPowerOffMinutes: Int?
+    public let voicePromptLanguage: String?
+    public let speakToChat: Bool?
+    public let safeListening: SafeListeningState?
+    public let codecInfo: CodecInfo?
+    public let upscalingEnabled: Bool?
+    public let sidetoneLevel: Int?
+    public let spatialAudio: SpatialAudioMode?
+    public let bassBoostLevel: Int?
+    public let deviceName: String?
     public let firmwareVersion: String?
     public let updatedAt: Date
 
-    public init(identity: DeviceIdentity, connected: Bool, battery: BatterySnapshot? = nil,
-                noiseMode: NoiseControlMode? = nil, ambientLevel: Int? = nil,
-                voiceFocus: Bool? = nil, lowLatency: Bool? = nil, equalizer: EqualizerState? = nil,
-                ultMode: UltMode? = nil, ultButton: [SoundEffectSlot]? = nil,
-                firmwareVersion: String? = nil, updatedAt: Date = .now) {
-        self.equalizer = equalizer
-        self.ultMode = ultMode
-        self.ultButton = ultButton
+    public init(
+        identity: DeviceIdentity,
+        connected: Bool,
+        battery: BatterySnapshot? = nil,
+        noiseMode: NoiseControlMode? = nil,
+        noiseState: NoiseControlState? = nil,
+        ambientLevel: Int? = nil,
+        voiceFocus: Bool? = nil,
+        lowLatency: Bool? = nil,
+        equalizer: EqualizerState? = nil,
+        ultMode: UltMode? = nil,
+        ultButton: [SoundEffectSlot]? = nil,
+        buttonBindings: [ButtonBinding]? = nil,
+        buttonPresets: [String: String]? = nil,
+        multipoint: MultipointState? = nil,
+        wearStatus: WearStatus? = nil,
+        autoPause: Bool? = nil,
+        touchLocked: Bool? = nil,
+        touchSensitivity: Int? = nil,
+        autoPowerOffMinutes: Int? = nil,
+        voicePromptLanguage: String? = nil,
+        speakToChat: Bool? = nil,
+        safeListening: SafeListeningState? = nil,
+        codecInfo: CodecInfo? = nil,
+        upscalingEnabled: Bool? = nil,
+        sidetoneLevel: Int? = nil,
+        spatialAudio: SpatialAudioMode? = nil,
+        bassBoostLevel: Int? = nil,
+        deviceName: String? = nil,
+        firmwareVersion: String? = nil,
+        updatedAt: Date = .now
+    ) {
         self.identity = identity
         self.connected = connected
         self.battery = battery
-        self.noiseMode = noiseMode
+        self.noiseMode = noiseMode ?? noiseState?.primaryMode
+        self.noiseState = noiseState ?? noiseMode.map {
+            NoiseControlState(mode: $0, ambientLevel: ambientLevel, voiceFocus: voiceFocus)
+        }
         self.ambientLevel = ambientLevel
         self.voiceFocus = voiceFocus
         self.lowLatency = lowLatency
+        self.equalizer = equalizer
+        self.ultMode = ultMode
+        self.ultButton = ultButton
+        self.buttonBindings = buttonBindings
+        self.buttonPresets = buttonPresets
+        self.multipoint = multipoint
+        self.wearStatus = wearStatus
+        self.autoPause = autoPause
+        self.touchLocked = touchLocked
+        self.touchSensitivity = touchSensitivity
+        self.autoPowerOffMinutes = autoPowerOffMinutes
+        self.voicePromptLanguage = voicePromptLanguage
+        self.speakToChat = speakToChat
+        self.safeListening = safeListening
+        self.codecInfo = codecInfo
+        self.upscalingEnabled = upscalingEnabled
+        self.sidetoneLevel = sidetoneLevel
+        self.spatialAudio = spatialAudio
+        self.bassBoostLevel = bassBoostLevel
+        self.deviceName = deviceName
         self.firmwareVersion = firmwareVersion
         self.updatedAt = updatedAt
     }

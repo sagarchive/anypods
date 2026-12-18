@@ -110,20 +110,25 @@ final class RFCOMMTransport: NSObject, ByteTransport, IOBluetoothRFCOMMChannelDe
     }
 
     @MainActor
-    static func discoverServices(address: String, forceRefresh: Bool = false) async throws -> [DiscoveredSDPService] {
+    static func discoverServices(
+        address: String,
+        forceRefresh: Bool = false,
+        knownControlUUIDs: Set<String> = DriverRegistry.defaultRegistry().knownRFCOMMServiceUUIDs
+    ) async throws -> [DiscoveredSDPService] {
         guard let device = pairedDevice(forAddress: address) else {
             throw DriverError.transportUnavailable("paired device not found")
         }
-        var services = parseServices(from: device)
+        let normalizedKnown = Set(knownControlUUIDs.map { $0.lowercased() })
+        var services = parseServices(from: device, knownControlUUIDs: normalizedKnown)
         trace("cached SDP records: \(services.count)")
 
         let hasKnownControl = services.contains { svc in
-            svc.rfcommChannel != nil && svc.uuids.contains { knownControlUUIDs.contains($0) }
+            svc.rfcommChannel != nil && svc.uuids.contains { normalizedKnown.contains($0) }
         }
         if forceRefresh || services.isEmpty || !hasKnownControl {
             do {
                 try await SDPQuery().run(device)
-                services = parseServices(from: device)
+                services = parseServices(from: device, knownControlUUIDs: normalizedKnown)
                 trace("after SDP query: \(services.count) record(s)")
             } catch {
                 // Retry once with a freshly resolved device handle (macOS sometimes drops the first SDP callback after reconnect).
@@ -131,7 +136,7 @@ final class RFCOMMTransport: NSObject, ByteTransport, IOBluetoothRFCOMMChannelDe
                 try? await Task.sleep(for: .milliseconds(400))
                 let fresh = IOBluetoothDevice(addressString: address) ?? device
                 try await SDPQuery().run(fresh)
-                services = parseServices(from: fresh)
+                services = parseServices(from: fresh, knownControlUUIDs: normalizedKnown)
                 trace("after retry SDP query: \(services.count) record(s)")
             }
         }
@@ -200,7 +205,10 @@ final class RFCOMMTransport: NSObject, ByteTransport, IOBluetoothRFCOMMChannelDe
     }
 
     @MainActor
-    private static func parseServices(from device: IOBluetoothDevice) -> [DiscoveredSDPService] {
+    private static func parseServices(
+        from device: IOBluetoothDevice,
+        knownControlUUIDs: Set<String> = Set(DriverRegistry.defaultRegistry().knownRFCOMMServiceUUIDs.map { $0.lowercased() })
+    ) -> [DiscoveredSDPService] {
         let records = (device.services as? [IOBluetoothSDPServiceRecord]) ?? []
 
         // Walking record attributes yields no UUIDs on some headsets (seen on a Sony WH-ULT900N), while macOS's own
@@ -226,12 +234,6 @@ final class RFCOMMTransport: NSObject, ByteTransport, IOBluetoothRFCOMMChannelDe
             )
         }
     }
-
-    private static let knownControlUUIDs: Set<String> = [
-        SonyFrameCodec.serviceUUIDv2,
-        SonyFrameCodec.serviceUUIDv1,
-        NothingFrameCodec.serviceUUID,
-    ]
 
     private static func normalizeAddress(_ address: String) -> String {
         address.lowercased().replacingOccurrences(of: ":", with: "-")

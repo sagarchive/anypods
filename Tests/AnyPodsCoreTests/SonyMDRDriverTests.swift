@@ -69,12 +69,39 @@ actor FakeSonyHeadset: ByteTransport {
 
     private func respond(to p: [UInt8]) -> [UInt8]? {
         switch p.first {
-        case 0x00: return [0x01, 0, 0, 0, 0, 0, 0, 0]
+        case 0x00: return [0x01, 0x00, 0x02, 0x00, 0x01, 0x00]
+        case 0x02: return [0x03, 0x00, 0x00]
+        case 0x04 where p.count > 1 && p[1] == 0x01:
+            let bytes = Array("ULT WEAR".utf8)
+            return [0x05, 0x01, UInt8(bytes.count)] + bytes
+        case 0x04 where p.count > 1 && p[1] == 0x02:
+            let bytes = Array("1.1.0".utf8)
+            return [0x05, 0x02, UInt8(bytes.count)] + bytes
+        case 0x06 where p.count > 1 && p[1] == 0x00:
+            // Advertise Table 1 FunctionTypes matching this fake's mode (`plainEq` vs full ULT + ULT button).
+            var fns: [UInt8] = [0x20, 0x61]
+            if plainEq {
+                fns += [0x50, 0x55]
+            } else {
+                fns += [0x53, 0x58]
+            }
+            return [0x07, 0x00, UInt8(fns.count)] + fns.flatMap { [$0, 0x00] }
         case 0x22: return [0x23, 0x00, UInt8(battery), 0x00]
         case 0x50 where p.count > 1 && p[1] == 0x03:
             // Captured from a WH-ULT900N: 6 bands, 21 steps, 12 presets (Off, Bright...Speech, A0-A2), no names.
             return [0x51, 0x03, 0x06, 0x15, 0x0a, 0x0c, 0x00, 0x00, 0x10, 0x00, 0x11, 0x00, 0x12, 0x00, 0x13, 0x00, 0x14, 0x00,
                     0x15, 0x00, 0x16, 0x00, 0x17, 0x00, 0xa0, 0x00, 0xa1, 0x00, 0xa2, 0x00]
+        case 0x50 where p.count > 1 && p[1] == 0x40:
+            return [0x51, 0x40, 0x01, 0x04]
+        case 0x5A where p.count > 1 && (p[1] == 0x03 || p[1] == 0x00):
+            // Captured WH-ULT900N extended info: Clear Bass, 400, 1000, 2500, 6300, 16000 Hz.
+            return [0x5B, p[1], 0x06,
+                    0x10, 0x00, 0x01,
+                    0x01, 0x01, 0x90,
+                    0x01, 0x03, 0xE8,
+                    0x01, 0x09, 0xC4,
+                    0x01, 0x18, 0x9C,
+                    0x01, 0x3E, 0x80]
         case 0x56 where p.count > 1 && p[1] == 0x03:
             return plainEq ? nil : [0x57, 0x03, ultPreset, ultMode, UInt8(ultBands.count)] + ultBands
         case 0x56 where p.count > 1 && p[1] == 0x40:
@@ -124,8 +151,9 @@ struct SonyMDRDriverTests {
     @Test func connectProbesAndReportsOnlyWhatTheHeadsetAnswered() async throws {
         let d = driver(FakeSonyHeadset())
         try await d.connect(to: identity)
+        await d.waitForCompleteDiscovery()
         let caps = try await d.readCapabilities()
-        #expect(Set(caps.userVisibleFeatures) == [.battery, .noiseControl, .transparency, .ambientLevel, .ambientVoiceFocus, .equalizerPresets, .customEqualizer, .ultMode, .buttonSoundEffects])
+        #expect(Set(caps.userVisibleFeatures) == [.firmwareInformation, .battery, .noiseControl, .transparency, .ambientLevel, .ambientVoiceFocus, .equalizerPresets, .customEqualizer, .ultMode, .buttonSoundEffects])
         #expect(caps.noiseModes == [.off, .noiseCancellation, .transparency])
         #expect(caps.ambientLevelRange == IntegerRange(minimum: 0, maximum: 20))
     }
@@ -144,7 +172,11 @@ struct SonyMDRDriverTests {
         let fake = FakeSonyHeadset()
         try await driver(fake).connect(to: identity)
         let sent = await fake.commands.map { $0[0] }
-        #expect(sent == [0x00, 0x22, 0x66, 0x56, 0x50, 0x56]) // init + five read-only inquiries (battery, noise, EQ/ULT, EQ presets, ULT button)
+        // Only read-only handshake, 06 00 discovery, capability, and state GET opcodes — never any SET (x4/x8/xC).
+        let readOnlyOps: Set<UInt8> = [0x00, 0x02, 0x04, 0x06, 0x22, 0x50, 0x56, 0x5A, 0x66]
+        #expect(!sent.isEmpty)
+        #expect(sent.allSatisfy { readOnlyOps.contains($0) })
+        #expect(sent.contains(0x06))
     }
 
     @Test func snapshotReflectsDeviceState() async throws {
@@ -212,14 +244,18 @@ struct SonyMDRDriverTests {
     @Test func sequenceNumbersFollowTheDevicesAcks() async throws {
         let fake = FakeSonyHeadset()
         try await driver(fake).connect(to: identity)
-        #expect(await fake.hostSequences == [0, 1, 0, 1, 0, 1]) // device ACK of seq s says "use 1-s next"
+        let seqs = await fake.hostSequences
+        #expect(seqs.count >= 6)
+        #expect(seqs == seqs.indices.map { UInt8($0 % 2) }) // device ACK of seq s says "use 1-s next"
     }
 
     @Test func everyDeviceDataFrameIsAckedWithTheToggledSequence() async throws {
         let fake = FakeSonyHeadset()
         try await driver(fake).connect(to: identity)
         try await Task.sleep(for: .milliseconds(50))
-        #expect(await fake.hostAcks == [1, 0, 1, 0, 1, 0]) // device data seq 0,1,0,1,0,1
+        let acks = await fake.hostAcks
+        #expect(acks.count >= 6)
+        #expect(acks == acks.indices.map { UInt8(1 - ($0 % 2)) })
     }
 
     @Test func aSilentHeadsetTimesOutAndLeavesTheDriverDisconnected() async {
@@ -253,7 +289,7 @@ struct SonyMDRDriverTests {
         let caps = try await d.readCapabilities()
         #expect(caps.equalizerBandCount == 6)
         #expect(caps.equalizerPresets.map(\.id).contains("bass"))
-        #expect(caps.equalizerBandLabels.first == "Bass")
+        #expect(caps.equalizerBandLabels.first == "Clear Bass")
         #expect(caps.equalizerRange == IntegerRange(minimum: -10, maximum: 10))
     }
 
@@ -382,7 +418,8 @@ struct SonyMDRDriverTests {
         try await d.connect(to: identity)
         try await d.perform(.setUltMode(.ult2))
         let write = await fake.commands.last { $0.count > 1 && $0[0] == 0x58 && $0[1] == 0x03 }
-        #expect(write == [0x58, 0x03, 0x10, 0x02, 0x06, 10, 10, 10, 10, 10, 10])
+        // Per docs/re/sony.md (Lj20/h;->s) & Stage 1 Section 4.3: ULT change sends count = 0 so bands stay untouched.
+        #expect(write == [0x58, 0x03, 0x10, 0x02, 0x00])
         #expect(try await d.readSnapshot().ultMode == .ult2)
     }
 

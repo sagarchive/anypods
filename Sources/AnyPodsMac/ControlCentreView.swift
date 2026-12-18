@@ -180,40 +180,61 @@ struct DeviceDetailStage: View {
         return HeadphoneStore.normalize(address) == device.id
     }
     private var controls: Bool { isActive && store.phase == .ready }
-    private var hasNoise: Bool { controls && !store.noiseModes.isEmpty }
-    private var hasUlt: Bool { controls && (store.supportsUltMode || store.supportsUltButton) }
-    private var hasEq: Bool { controls && store.supportsEqualizer }
+    private var availableSections: [String] {
+        var sections = ["sound"]
+        if controls && store.deviceControls.supportsButtons { sections.append("buttons") }
+        if controls && store.deviceControls.supportsMultipoint { sections.append("multipoint") }
+        return sections
+    }
+    private var activeSection: String {
+        availableSections.contains(store.deviceControls.activeSection) ? store.deviceControls.activeSection : "sound"
+    }
 
     var body: some View {
         if !device.isConnected {
             placeholder(symbol: DeviceGlyph.symbol(for: device), title: device.isConnecting ? "Connecting…" : "Not connected",
                         detail: "Connect \(device.name) to control it from here.")
         } else {
-            // No scrolling when it fits (it should, at the default size); a scroll view only as a fallback.
-            content // never scrolls: the window is sized to this (see ControlCentre.fit)
+            content
         }
     }
 
     private var content: some View {
         VStack(spacing: Space.lg) {
-            HStack(alignment: .top, spacing: Space.lg) {
-                VStack(spacing: Space.lg) {
-                    if hasNoise { NoiseTile() }
-                    if hasUlt { Card(padding: 16) { UltCard() } }
-                    OutputTile()
-                }
-                .frame(width: hasEq ? 404 : nil)
-                .frame(maxWidth: hasEq ? 404 : .infinity)
-
-                if hasEq { Card(padding: 16, stretch: true) { EqualizerCard(graphHeight: 236) } }
+            if availableSections.count > 1 {
+                SegmentedChoice(
+                    values: availableSections,
+                    selection: activeSection,
+                    compact: true,
+                    title: sectionTitle
+                ) { store.deviceControls.activeSection = $0 }
+                .frame(maxWidth: 320)
             }
-            .fixedSize(horizontal: false, vertical: true)
+
+            switch activeSection {
+            case "buttons":
+                ButtonsConfigView()
+            case "multipoint":
+                MultipointView()
+            default:
+                SoundControlsView(controlsReady: controls)
+            }
 
             if isActive && store.phase == .audioOnly { audioOnlyNote }
         }
-        .padding(16)
+        .padding(Space.lg)
         .frame(maxHeight: .infinity, alignment: .top)
         .animation(.smooth(duration: 0.3), value: controls)
+        .animation(.smooth(duration: 0.2), value: activeSection)
+    }
+
+    private func sectionTitle(_ id: String) -> String {
+        switch id {
+        case "sound": "Sound"
+        case "buttons": "Buttons"
+        case "multipoint": "Multipoint"
+        default: id.capitalized
+        }
     }
 
     private func placeholder(symbol: String, title: String, detail: String) -> some View {
@@ -226,7 +247,7 @@ struct DeviceDetailStage: View {
     }
 
     private var audioOnlyNote: some View {
-        Card(padding: 16) {
+        Card(padding: Space.lg) {
             HStack(alignment: .top, spacing: Space.md) {
                 Image(systemName: "waveform").font(.system(size: 18, weight: .light)).foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: Space.xs) {
@@ -236,68 +257,6 @@ struct DeviceDetailStage: View {
                 }
                 Spacer()
                 Button("Scan again") { store.retryControlChannel() }.buttonStyle(NeutralPillStyle(compact: true))
-            }
-        }
-    }
-}
-
-// MARK: - Tiles
-
-private struct NoiseTile: View {
-    @Environment(HeadphoneStore.self) private var store
-
-    var body: some View {
-        Card(padding: 16) {
-            VStack(alignment: .leading, spacing: Space.md) {
-                TileTitle(text: "Noise control")
-
-                ModePicker(modes: store.noiseModes, selection: store.noiseMode) { store.select($0) }
-                    .help("Cycle modes from anywhere with ⌃⌥N")
-
-                do {
-                    let applies = store.noiseMode == .transparency
-                    // Its own inset block: it reads as "settings of the Transparency mode", live only in that mode.
-                    VStack(alignment: .leading, spacing: Space.sm) {
-                        HStack {
-                            Text("Transparency level").font(.hhBody)
-                            Spacer()
-                            Text("\(store.ambientLevel) of \(store.ambientRange.upperBound)")
-                                .font(.hhCaption).monospacedDigit().foregroundStyle(.secondary)
-                        }
-                        DotSlider(
-                            value: Binding(get: { Double(store.ambientLevel) }, set: { store.ambientLevel = Int($0.rounded()) }),
-                            range: Double(store.ambientRange.lowerBound)...Double(store.ambientRange.upperBound),
-                            label: "Transparency level",
-                            onCommit: { store.commitAmbientLevel() }
-                        )
-                        if store.supportsVoiceFocus {
-                            SwitchRow(title: "Focus on voice", isOn: Binding(get: { store.voiceFocus }, set: { store.setVoiceFocus($0) }))
-                        }
-                    }
-                    .groupSurface()
-                    // Always laid out, so the window never changes height when you change mode; dimmed when it doesn't apply.
-                    .opacity(applies ? 1 : 0.45)
-                    .disabled(!applies)
-                    .animation(.smooth(duration: 0.2), value: applies)
-                }
-
-                if store.supportsLowLatency {
-                    SwitchRow(title: "Low latency", isOn: Binding(get: { store.lowLatency }, set: { store.setLowLatency($0) }))
-                }
-            }
-        }
-    }
-}
-
-private struct OutputTile: View {
-    @Environment(HeadphoneStore.self) private var store
-
-    var body: some View {
-        Card(padding: 16) {
-            VStack(alignment: .leading, spacing: Space.md) {
-                VolumeStrip(audio: store.audio)
-                SwitchRow(title: "Stereo audio lock", detail: "Keeps full stereo while your Mac's microphone is in use.",
-                          isOn: Binding(get: { store.settings.preserveStereoAudio }, set: { _ in store.toggleStereoProtection() }))
             }
         }
     }

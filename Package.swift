@@ -10,7 +10,10 @@ let package = Package(
         .executable(name: "anypods-sdpdump", targets: ["AnyPodsSDPDump"])
     ],
     targets: [
-        .target(name: "AnyPodsCore"),
+        .target(
+            name: "AnyPodsCore",
+            resources: [.process("Resources")]
+        ),
         // ponytail: Swift 5 mode for the app target only; IOBluetooth delegates are not Sendable. Core stays Swift 6.
         .executableTarget(name: "AnyPodsMac", dependencies: ["AnyPodsCore"],
                           swiftSettings: [.swiftLanguageMode(.v5)]),

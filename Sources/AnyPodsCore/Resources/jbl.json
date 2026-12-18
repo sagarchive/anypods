@@ -1,0 +1,37 @@
+{
+  "brand": "jbl",
+  "source": "docs/re/jbl.md",
+  "protocolName": "Harman Protocol 4 & Protocol 3",
+  "runtimeDiscovery": true,
+  "transports": [
+    {
+      "kind": "bleGatt",
+      "serviceUUID": "65786365-6C70-6F69-6E74-2E636F6D0000",
+      "writeCharacteristicUUID": "65786365-6C70-6F69-6E74-2E636F6D0002",
+      "notifyCharacteristicUUID": "65786365-6C70-6F69-6E74-2E636F6D0001",
+      "priority": 1
+    },
+    {
+      "kind": "rfcomm",
+      "serviceUUID": "00001101-0000-1000-8000-00805F9B34FB",
+      "priority": 2
+    }
+  ],
+  "models": [
+    { "id": "21AE", "name": "JBL Tour Pro 4", "formFactor": "earbuds", "productIDs": ["21AE"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "2193", "name": "JBL Tour One M4", "formFactor": "overEar", "productIDs": ["2193"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "2101", "name": "JBL Tour One M3", "formFactor": "overEar", "productIDs": ["2101"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "20F2", "name": "JBL Tour Pro 3", "formFactor": "earbuds", "productIDs": ["20F2"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "2093", "name": "JBL Tour Pro 2", "formFactor": "earbuds", "productIDs": ["2093", "2094", "20E8"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -7, "gainMax": 7, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "2085", "name": "JBL Tour One M2", "formFactor": "overEar", "productIDs": ["2085", "2086"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "2179", "name": "JBL Live Beam 4", "formFactor": "earbuds", "productIDs": ["2179"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "217B", "name": "JBL Live Buds 4", "formFactor": "earbuds", "productIDs": ["217B"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "217D", "name": "JBL Live Flex 4", "formFactor": "earbuds", "productIDs": ["217D"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "2160", "name": "JBL Live 680NC", "formFactor": "overEar", "productIDs": ["2160"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "2161", "name": "JBL Live 780NC", "formFactor": "overEar", "productIDs": ["2161"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "215E", "name": "JBL Tune 680NC", "formFactor": "overEar", "productIDs": ["215E"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "215F", "name": "JBL Tune 780NC", "formFactor": "overEar", "productIDs": ["215F", "21A4"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "21B7", "name": "JBL Tune Buds 3", "formFactor": "earbuds", "productIDs": ["21B7"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] },
+    { "id": "21AB", "name": "JBL Wave Buds 3", "formFactor": "earbuds", "productIDs": ["21AB", "21AC", "21AD"], "fastPairIDs": [], "equalizer": { "kind": "parametric", "bandLabels": [], "gainMin": -6, "gainMax": 6, "step": 0.5, "parametricBandCount": 10 }, "gestures": [] }
+  ]
+}

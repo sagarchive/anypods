@@ -1,50 +1,107 @@
 import Foundation
 
 /// Sony MDR v2 driver (WH-ULT900N / ULT WEAR, WH-1000XM5 era and newer).
-/// Session rules, from the community clients: sequence numbers start at 0 and each device ACK carries the one to use
-/// next; every data frame the device sends must be ACKed with `1 - seq` or it retransmits forever.
-/// Nothing is written at connect time: init and read-only inquiries only. Writes happen on explicit `perform`.
+///
+/// Session rules:
+/// - Sequence numbers start at 0; each device ACK carries the next sequence to use.
+/// - Every incoming data frame (Table 1 `0x0C` or Table 2 `0x0E`) is ACKed immediately with `1 &- seq`.
+/// - Connect performs ONLY read-only inquiries (`00 00`, `02 00`, `04 01`, `04 02`, `[T1] 06 00`, `[T2] 06 00`,
+///   and capability/state reads gated strictly on the advertised FunctionType sets).
+/// - All writes are serialized, validated through `SonySafetyGuard`, and confirmed via polled read-back.
 public actor SonyMDRDriver: HeadphoneDriver {
     public typealias TransportFactory = @Sendable (DeviceIdentity) async throws -> any ByteTransport
 
     public nonisolated let id = "sony.mdr.v2"
     public nonisolated let displayName = "Sony (MDR v2)"
 
-    private enum Expectation { case ack, reply(UInt8, sub: UInt8?) }
+    public static let driverDescriptor = DriverDescriptor(
+        id: "sony.mdr.v2",
+        displayName: "Sony (MDR v2)",
+        brand: .sony,
+        transportRequirements: [
+            .rfcomm(serviceUUIDs: [SonyFrameCodec.serviceUUIDv2])
+        ]
+    )
+
+    public nonisolated var descriptor: DriverDescriptor { Self.driverDescriptor }
+
+    public static func registration() -> DriverRegistration {
+        DriverRegistration(descriptor: driverDescriptor, confidence: .protocolKnown) { transport, callbacks in
+            SonyMDRDriver(onTrace: callbacks.trace, onUnsolicited: callbacks.onUnsolicitedSnapshot) { _ in transport }
+        }
+    }
+
+    enum Expectation {
+        case ack
+        case reply(table: UInt8, opcode: UInt8, sub: UInt8?)
+    }
+
     private struct Waiter {
         let expectation: Expectation
         let continuation: CheckedContinuation<[UInt8], Error>
     }
 
     private let makeTransport: TransportFactory
-    private let timeout: Duration
+    let timeout: Duration
     private let onTrace: (@Sendable (String) -> Void)?
     private let onUnsolicited: (@Sendable (HeadphoneSnapshot) -> Void)?
-    private var transport: (any ByteTransport)?
-    private var identity: DeviceIdentity?
-    private var capabilities: HeadphoneCapabilities?
+
+    var transport: (any ByteTransport)?
+    var identity: DeviceIdentity?
+    var capabilities: HeadphoneCapabilities?
+    var discovery = SonyDiscoveryResult()
+    /// What the UI needs to appear. `completeDiscovery` adds the rest in the background after attach.
+    var draft = CapabilityDraft()
+    /// When state was last read in full. A refresh right after connect then costs nothing on the air.
+    var lastFullRead = Date.distantPast
+
     private var readerTask: Task<Void, Never>?
+    private var discoveryTask: Task<Void, Never>?
     private var session = 0
     private var reassembler = SonyFrameReassembler()
     private var nextSequence: UInt8 = 0
     private var waiters: [UUID: Waiter] = [:]
     private var busy = false
     private var queue: [CheckedContinuation<Void, Never>] = []
-    private var lastAmbientLevel = 10
-    private var lastVoiceFocus = false
-    private var cachedBattery: BatterySnapshot?
-    private var cachedNoise: SonyV2.NoiseState?
-    private var cachedEq: EqualizerState?
-    private var cachedUlt: SonyV2.UltState?
-    private var cachedUltButton: [SoundEffectSlot]?
-    /// ULT headsets keep EQ and ULT mode in one message (type 3); then every EQ read and write goes through it.
-    private var eqViaUlt = false
-    /// Preset id -> the byte the headset itself listed for it (covers presets this app has no name for).
-    private var eqPresetBytes: [String: UInt8] = [:]
-    /// Features a model may not have are probed with a short timeout: a real reply takes tens of milliseconds, and a
-    /// model that ignores the question must not hold up the connection (two silent probes used to cost 6 s).
-    private static let optionalProbe: Duration = .milliseconds(400)
-    private var ultAssignType: UInt8 = SonyV2.ultAssignTypes[0]
+
+    // Cached state updated on reads, confirmed writes, and unsolicited notifications.
+    var lastAmbientLevel = 10
+    var lastVoiceFocus = false
+    var cachedBattery: BatterySnapshot?
+    var cachedNoise: SonyV2.NoiseState?
+    var cachedEq: EqualizerState?
+    var cachedEqCap: SonyEqualizer.Capability?
+    var cachedBandLabels: [String] = []
+    var eqPresetBytes: [String: UInt8] = [:]
+    var eqViaUlt = false
+    var cachedUlt: SonyEqualizer.UltParamState?
+    var cachedUltButton: [SoundEffectSlot]?
+    var cachedUltButtonCap: SonyEqualizer.UltButtonCapability?
+
+    var buttonInquiredType: UInt8 = SonyButtons.typeStandard
+    var cachedButtonKeys: [SonyButtons.KeyCapability] = []
+    var cachedButtonPresetBytes: [UInt8] = []
+    var cachedButtonCustomOverrides: [SonyButtons.CustomGestureOverride] = []
+    var cachedNcAmbToggleByte: UInt8?
+
+    var multipointInquiredType: UInt8 = SonyMultipoint.typeClassicWithCoD
+    var multipointGeneralSettingSlot: UInt8?
+    var cachedMultipointEnabled: Bool = true
+    var cachedMultipointMaxConnected: Int?
+    var cachedMultipointDevices: [MultipointDevice] = []
+
+    var cachedWearStatus: WearStatus?
+    var speakToChatType: UInt8 = 0x02
+    var cachedSpeakToChat: Bool?
+    var autoPowerOffType: UInt8 = SonySystemAndAudio.autoPowerOffTypeTimer
+    var cachedAutoPowerOffMinutes: Int?
+    var cachedAutoPowerOffLastByte: UInt8 = 0x00
+    var cachedPrioritizeQuality: Bool?
+    var cachedUpscaling: Bool?
+    var safeListeningExposureType: UInt8?
+    var cachedSafeListening: SafeListeningState?
+
+    static let optionalReadTimeout: Duration = .milliseconds(350)
 
     public init(
         timeout: Duration = .seconds(3),
@@ -64,7 +121,7 @@ public actor SonyMDRDriver: HeadphoneDriver {
 
     public var isConnected: Bool { transport != nil }
 
-    // MARK: Lifecycle
+    // MARK: - Lifecycle
 
     public func connect(to identity: DeviceIdentity) async throws {
         await disconnect()
@@ -80,16 +137,23 @@ public actor SonyMDRDriver: HeadphoneDriver {
             await self?.linkDropped(session: mine)
         }
         do {
-            _ = try await exchange(SonyV2.initRequest, expect: .reply(SonyV2.initReply, sub: nil))
-            capabilities = await probeCapabilities()
+            try await runHandshakeAndDiscovery()
         } catch {
             await disconnect()
             throw error
         }
+        discoveryTask = Task { [weak self] in await self?.completeDiscovery(session: mine) }
+    }
+
+    /// Awaits completion of background Tier-2 discovery (model/firmware, buttons, multipoint, wear, safe listening).
+    public func waitForCompleteDiscovery() async {
+        await discoveryTask?.value
     }
 
     public func disconnect() async {
-        session += 1 // any reader still running belongs to the old link and must not touch the next one
+        session += 1
+        discoveryTask?.cancel()
+        discoveryTask = nil
         readerTask?.cancel()
         readerTask = nil
         let link = transport
@@ -97,10 +161,11 @@ public actor SonyMDRDriver: HeadphoneDriver {
         await link?.close()
     }
 
-    /// The reader's stream ended: only act if it is still the current link's reader.
     private func linkDropped(session reader: Int) {
         guard reader == session else { return }
         dropLink()
+        // Say so, so the app can reconnect right now instead of finding out on a timer.
+        if let id = identity { onUnsolicited?(HeadphoneSnapshot(identity: id, connected: false)) }
     }
 
     private func dropLink() {
@@ -109,7 +174,357 @@ public actor SonyMDRDriver: HeadphoneDriver {
         for id in Array(waiters.keys) { finish(id, .failure(DriverError.notConnected)) }
     }
 
-    // MARK: HeadphoneDriver
+    // MARK: - Read-only Handshake & Runtime Capability Discovery
+
+    private func runHandshakeAndDiscovery() async throws {
+        let protoReply = try await exchangeT1(SonyDiscovery.getProtocolInfo, expect: .reply(table: SonyTable1.frameType, opcode: 0x01, sub: nil))
+        let protoInfo = SonyDiscovery.parseProtocolInfo(protoReply)
+
+        // Each command costs one Bluetooth round trip (~50 ms: the headset ACKs before it answers), so only what decides
+        // which controls exist is asked here. Model name, firmware and the optional features load in `completeDiscovery`.
+        var t1Functions: Set<UInt8> = []
+        if let reply = try? await exchangeT1(SonyDiscovery.getTable1SupportFunctions, expect: .reply(table: SonyTable1.frameType, opcode: 0x07, sub: 0x00), timeout: Self.optionalReadTimeout),
+           let parsed = SonyDiscovery.parseSupportFunctions(reply) {
+            t1Functions = parsed
+        }
+
+        var t2Functions: Set<UInt8> = []
+        if protoInfo?.supportsTable2 != false {
+            if let reply = try? await exchangeT2(SonyDiscovery.getTable2SupportFunctions, expect: .reply(table: SonyTable2.frameType, opcode: 0x07, sub: 0x00), timeout: Self.optionalReadTimeout),
+               let parsed = SonyDiscovery.parseSupportFunctions(reply) {
+                t2Functions = parsed
+            }
+        }
+
+        discovery = SonyDiscoveryResult(
+            protocolVersion: protoInfo?.version ?? 0x0200,
+            supportsTable1: protoInfo?.supportsTable1 ?? true,
+            supportsTable2: !t2Functions.isEmpty || (protoInfo?.supportsTable2 ?? false),
+            modelName: nil,
+            firmwareVersion: nil,
+            table1Functions: t1Functions,
+            table2Functions: t2Functions
+        )
+        capabilities = await buildCapabilitiesFromDiscovery()
+    }
+
+    /// Background tier: model/firmware, buttons, multipoint, audio, safe listening. Runs after the UI is already up.
+    private func completeDiscovery(session mine: Int) async {
+        guard session == mine, transport != nil else { return }
+        let started = Date()
+        let note = "Sony MDR v2 protocol-known (not yet hardware-verified on this exact model/firmware)."
+        var modelName: String?
+        if let reply = try? await exchangeT1(SonyDiscovery.getModelName, expect: .reply(table: SonyTable1.frameType, opcode: 0x05, sub: 0x01), timeout: Self.optionalReadTimeout) {
+            modelName = SonyDiscovery.parseDeviceInfoString(reply, expectedType: 0x01)
+        }
+        var fwVersion: String?
+        if let reply = try? await exchangeT1(SonyDiscovery.getFirmwareVersion, expect: .reply(table: SonyTable1.frameType, opcode: 0x05, sub: 0x02), timeout: Self.optionalReadTimeout) {
+            fwVersion = SonyDiscovery.parseDeviceInfoString(reply, expectedType: 0x02)
+        }
+        guard session == mine else { return }
+        discovery = SonyDiscoveryResult(
+            protocolVersion: discovery.protocolVersion, supportsTable1: discovery.supportsTable1, supportsTable2: discovery.supportsTable2,
+            modelName: modelName, firmwareVersion: fwVersion,
+            table1Functions: discovery.table1Functions, table2Functions: discovery.table2Functions)
+        if let id = identity, modelName != nil || fwVersion != nil {
+            identity = DeviceIdentity(displayName: id.displayName, manufacturer: "Sony", model: modelName ?? id.model,
+                                      bluetoothAddress: id.bluetoothAddress, firmwareVersion: fwVersion ?? id.firmwareVersion,
+                                      brand: .sony, formFactor: id.formFactor)
+        }
+        var features = draft.features
+        if fwVersion != nil { features.append(FeatureSupport(.firmwareInformation, confidence: .protocolKnown, notes: note)) }
+        // Touch & Button Assignment — gated on T1 0xF3 or 0xFE.
+        var buttonCaps: [ButtonCapability] = []
+        if discovery.hasT1(.assignableSettings) || discovery.hasT1(.assignableSettingsWithLimitation) {
+            let type: UInt8 = discovery.hasT1(.assignableSettings) ? SonyButtons.typeStandard : SonyButtons.typeLimited
+            buttonInquiredType = type
+            if let reply = try? await exchangeT1(SonyButtons.getCapability(type: type), expect: .reply(table: SonyTable1.frameType, opcode: 0xF1, sub: type)),
+               let keys = SonyButtons.parseCapability(reply), !keys.isEmpty {
+                cachedButtonKeys = keys
+                buttonCaps = SonyButtons.toButtonCapabilities(keys)
+                if let pReply = try? await exchangeT1(SonyButtons.getPresets(type: type), expect: .reply(table: SonyTable1.frameType, opcode: 0xF7, sub: type)),
+                   let presets = SonyButtons.parseAssignedPresets(pReply) {
+                    cachedButtonPresetBytes = presets
+                }
+                if keys.contains(where: { $0.presets.contains(where: { SonyButtons.isCustomPreset($0.presetByte) }) }),
+                   let cReply = try? await exchangeT1(SonyButtons.getCustomActions(type: type), expect: .reply(table: SonyTable1.frameType, opcode: 0xFB, sub: type), timeout: Self.optionalReadTimeout),
+                   let overrides = SonyButtons.parseCustomActions(cReply) {
+                    cachedButtonCustomOverrides = overrides
+                }
+                features.append(FeatureSupport(.gestureConfiguration, confidence: .protocolKnown, notes: note))
+            }
+        }
+
+        // Physical NC/AMB button cycle (`FunctionType 0x69` -> `[T1] 66 30` / `68 30`).
+        // Confirmed in Sony Sound Connect (`Ltn0/g1$b`, `Lvn0/j;->b`); lets models like WH-ULT900N include Off in the button cycle.
+        if discovery.hasT1(.ncAsm69),
+           let reply = try? await exchangeT1(SonyButtons.getNcAmbToggle, expect: .reply(table: SonyTable1.frameType, opcode: 0x67, sub: SonyButtons.typeNcAmbToggle), timeout: Self.optionalReadTimeout),
+           let fnByte = SonyButtons.parseNcAmbToggle(reply) {
+            cachedNcAmbToggleByte = fnByte
+            buttonCaps.append(SonyButtons.ncAmbToggleCapability)
+            if !features.contains(where: { $0.feature == .gestureConfiguration }) {
+                features.append(FeatureSupport(.gestureConfiguration, confidence: .protocolKnown, notes: note))
+            }
+        }
+
+        // Speak-to-Chat — gated on T1 0xF2 / 0xFC.
+        if discovery.hasT1(.speakToChat) || discovery.hasT1(.speakToChatAlt) {
+            speakToChatType = discovery.hasT1(.speakToChat) ? 0x02 : 0x0C
+            if let reply = try? await exchangeT1(SonySystemAndAudio.getSpeakToChat(type: speakToChatType), expect: .reply(table: SonyTable1.frameType, opcode: 0xF7, sub: speakToChatType)),
+               let val = SonySystemAndAudio.parseSpeakToChat(reply) {
+                cachedSpeakToChat = val
+                features.append(FeatureSupport(.speakToChat, confidence: .protocolKnown, notes: note))
+            }
+        }
+
+        // Voice Assistant — Likely only, marked .experimental (hidden from normal UI).
+        if discovery.hasT1(.voiceAssistant) {
+            features.append(FeatureSupport(.voicePromptLanguage, confidence: .experimental, notes: "Voice assistant is Likely in docs/re/sony.md; hidden."))
+        }
+
+        // Auto Power-Off — gated on T1 0x24 / 0x25.
+        var autoPowerOffOptions: [Int] = []
+        if discovery.hasT1(.autoPowerOff) || discovery.hasT1(.autoPowerOffWear) {
+            autoPowerOffType = discovery.hasT1(.autoPowerOff) ? SonySystemAndAudio.autoPowerOffTypeTimer : SonySystemAndAudio.autoPowerOffTypeWear
+            if let reply = try? await exchangeT1(SonySystemAndAudio.getAutoPowerOff(type: autoPowerOffType), expect: .reply(table: SonyTable1.frameType, opcode: 0x27, sub: autoPowerOffType)),
+               let parsed = SonySystemAndAudio.parseAutoPowerOff(reply) {
+                cachedAutoPowerOffMinutes = parsed.minutes
+                cachedAutoPowerOffLastByte = parsed.lastSelectedByte
+                autoPowerOffOptions = [5, 15, 30, 60, 180]
+                features.append(FeatureSupport(.automaticPowerOff, confidence: .protocolKnown, notes: note))
+            }
+        }
+
+        // Audio: Connection priority (`0xE1`) and DSEE upscaling (`0xE2`).
+        if discovery.hasT1(.connectionMode),
+           let reply = try? await exchangeT1(SonySystemAndAudio.getConnectionPriority, expect: .reply(table: SonyTable1.frameType, opcode: 0xE7, sub: 0x00)),
+           let prio = SonySystemAndAudio.parseConnectionPriority(reply) {
+            cachedPrioritizeQuality = prio
+            features.append(FeatureSupport(.codecPriority, confidence: .protocolKnown, notes: note))
+        }
+        if discovery.hasT1(.upscalingDsee),
+           let reply = try? await exchangeT1(SonySystemAndAudio.getUpscaling, expect: .reply(table: SonyTable1.frameType, opcode: 0xE7, sub: 0x01)),
+           let on = SonySystemAndAudio.parseUpscaling(reply) {
+            cachedUpscaling = on
+            features.append(FeatureSupport(.upscaling, confidence: .protocolKnown, notes: note))
+        }
+
+        // General Settings (`0xD1..0xD4`) — discover Multipoint ON/OFF slot by title.
+        for slot in SonyTable1Function.generalSettingAll where discovery.table1Functions.contains(slot) {
+            if let infoReply = try? await exchangeT1(SonyMultipoint.getGeneralSettingInfo(slot: slot), expect: .reply(table: SonyTable1.frameType, opcode: 0xD1, sub: slot), timeout: Self.optionalReadTimeout),
+               let parsed = SonyMultipoint.parseGeneralSettingTitle(infoReply), parsed.isMultipoint {
+                multipointGeneralSettingSlot = slot
+                if let valReply = try? await exchangeT1(SonyMultipoint.getGeneralSetting(slot: slot), expect: .reply(table: SonyTable1.frameType, opcode: 0xD7, sub: slot), timeout: Self.optionalReadTimeout),
+                   let boolVal = SonyMultipoint.parseGeneralSettingBool(valReply) {
+                    cachedMultipointEnabled = boolVal.enabled
+                }
+                break
+            }
+        }
+
+        // Table 2 Multipoint (`0x30` / `0x32`).
+        var supportsMultipointList = false
+        if let mpType = discovery.multipointInquiredType {
+            multipointInquiredType = mpType
+            if let capReply = try? await exchangeT2(SonyMultipoint.getCapability(type: mpType), expect: .reply(table: SonyTable2.frameType, opcode: 0x31, sub: mpType), timeout: Self.optionalReadTimeout),
+               let cap = SonyMultipoint.parseCapability(capReply) {
+                cachedMultipointMaxConnected = cap.maxConnected
+            }
+            if let listReply = try? await exchangeT2(SonyMultipoint.getDeviceList(type: mpType), expect: .reply(table: SonyTable2.frameType, opcode: 0x37, sub: mpType)),
+               let list = SonyMultipoint.parseDeviceList(listReply) {
+                cachedMultipointDevices = list.devices
+                supportsMultipointList = true
+                features.append(FeatureSupport(.multipoint, confidence: .protocolKnown, notes: note))
+            }
+        }
+
+        // Table 2 Wearing Status (`0xF0`).
+        if discovery.hasT2(.wearingStatusChecker),
+           let reply = try? await exchangeT2(SonySystemAndAudio.getWearingStatus, expect: .reply(table: SonyTable2.frameType, opcode: 0xF3, sub: 0x00)),
+           let wear = SonySystemAndAudio.parseWearingStatus(reply) {
+            cachedWearStatus = wear
+            features.append(FeatureSupport(.wearDetection, confidence: .protocolKnown, notes: note))
+        }
+
+        // Table 2 Safe Listening (`0x50..0x53` / `0x55`).
+        if let slType = discovery.safeListeningInquiredType {
+            safeListeningExposureType = slType
+            _ = try? await exchangeT2(SonySystemAndAudio.getSafeListeningCapability(type: slType), expect: .reply(table: SonyTable2.frameType, opcode: 0x51, sub: slType), timeout: Self.optionalReadTimeout)
+        }
+        if discovery.hasT2(.safeListeningMaxVolLimit) {
+            var enabled = false
+            var level: Int?
+            if let stReply = try? await exchangeT2(SonySystemAndAudio.getMaxVolumeLimitStatus(), expect: .reply(table: SonyTable2.frameType, opcode: 0x53, sub: SonySystemAndAudio.safeListeningMaxVolType), timeout: Self.optionalReadTimeout),
+               let parsed = SonySystemAndAudio.parseMaxVolumeLimitEnabled(stReply) {
+                enabled = parsed
+            }
+            if let lvReply = try? await exchangeT2(SonySystemAndAudio.getMaxVolumeLimitLevel(), expect: .reply(table: SonyTable2.frameType, opcode: 0x57, sub: SonySystemAndAudio.safeListeningMaxVolType), timeout: Self.optionalReadTimeout),
+               let parsed = SonySystemAndAudio.parseMaxVolumeLimitLevel(lvReply) {
+                level = parsed
+            }
+            cachedSafeListening = SafeListeningState(limitEnabled: enabled, limitDb: level, currentExposureDb: nil)
+            features.append(FeatureSupport(.safeListening, confidence: .protocolKnown, notes: note))
+        }
+
+        guard session == mine else { return }
+        draft.features = features
+        capabilities = makeCapabilities(buttonCaps: buttonCaps, autoPowerOffOptions: autoPowerOffOptions, supportsMultipointList: supportsMultipointList)
+        onTrace?("background discovery finished in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
+        onUnsolicited?(buildSnapshot())   // tells the app to pick up the new capabilities
+    }
+
+    private func makeCapabilities(buttonCaps: [ButtonCapability], autoPowerOffOptions: [Int], supportsMultipointList: Bool) -> HeadphoneCapabilities {
+        let eqConfig: EqualizerConfiguration? = (!draft.eqPresets.isEmpty && !draft.eqBandLabels.isEmpty && draft.eqRange != nil)
+            ? .graphic(bandLabels: draft.eqBandLabels, range: draft.eqRange!, step: 1.0, presets: draft.eqPresets)
+            : (!draft.eqPresets.isEmpty ? .presetOnly(presets: draft.eqPresets) : nil)
+        return HeadphoneCapabilities(
+            features: draft.features,
+            noiseModes: draft.modes,
+            ambientLevelRange: draft.modes.isEmpty ? nil : IntegerRange(minimum: 0, maximum: SonyV2.maxAmbientLevel),
+            equalizerBandCount: draft.eqBandCount,
+            equalizerPresets: draft.eqPresets,
+            equalizerBandLabels: draft.eqBandLabels,
+            equalizerRange: draft.eqRange,
+            equalizerConfiguration: eqConfig,
+            buttonCapabilities: buttonCaps,
+            supportsMultipointList: supportsMultipointList,
+            autoPowerOffOptions: autoPowerOffOptions
+        )
+    }
+
+    private func buildCapabilitiesFromDiscovery() async -> HeadphoneCapabilities {
+        let note = "Sony MDR v2 protocol-known (not yet hardware-verified on this exact model/firmware)."
+        var features: [FeatureSupport] = []
+        var modes: [NoiseControlMode] = []
+
+        // Battery (single / LR / cradle) — gated on T1 0x20 / 0x21 / 0x22.
+        if discovery.hasT1(.battery),
+           let reply = try? await exchangeT1(SonySystemAndAudio.getSingleBattery, expect: .reply(table: SonyTable1.frameType, opcode: 0x23, sub: 0x00)),
+           let bat = SonySystemAndAudio.parseBattery(reply, merging: cachedBattery) {
+            cachedBattery = bat
+            features.append(FeatureSupport(.battery, confidence: .protocolKnown, notes: note))
+        }
+        if discovery.hasT1(.lrBattery),
+           let reply = try? await exchangeT1(SonySystemAndAudio.getLRBattery, expect: .reply(table: SonyTable1.frameType, opcode: 0x23, sub: 0x01)),
+           let bat = SonySystemAndAudio.parseBattery(reply, merging: cachedBattery) {
+            cachedBattery = bat
+            features.append(FeatureSupport(.perEarbudBattery, confidence: .protocolKnown, notes: note))
+            if !features.contains(where: { $0.feature == .battery }) {
+                features.append(FeatureSupport(.battery, confidence: .protocolKnown, notes: note))
+            }
+        }
+        if discovery.hasT1(.cradleBattery),
+           let reply = try? await exchangeT1(SonySystemAndAudio.getCradleBattery, expect: .reply(table: SonyTable1.frameType, opcode: 0x23, sub: 0x02)),
+           let bat = SonySystemAndAudio.parseBattery(reply, merging: cachedBattery) {
+            cachedBattery = bat
+            features.append(FeatureSupport(.caseBattery, confidence: .protocolKnown, notes: note))
+        }
+
+        // Noise control — gated on T1 0x61..0x69.
+        if discovery.hasAnyNcAsm,
+           let reply = try? await exchangeT1(SonyCommand([0x66, SonyV2.noiseType]), expect: .reply(table: SonyTable1.frameType, opcode: 0x67, sub: SonyV2.noiseType)),
+           let noise = SonyV2.parseNoise(reply) {
+            cachedNoise = noise
+            if noise.level > 0 { lastAmbientLevel = noise.level }
+            if noise.mode == .transparency { lastVoiceFocus = noise.voiceFocus }
+            features += [.noiseControl, .transparency, .ambientLevel, .ambientVoiceFocus].map {
+                FeatureSupport($0, confidence: .protocolKnown, notes: note)
+            }
+            modes = [.off, .noiseCancellation, .transparency]
+        }
+
+        // EQ & ULT — gated on T1 0x53 (PRESET_EQ_AND_ULT_MODE) or 0x50/0x55 (PRESET_EQ / CUSTOM_EQ).
+        var eqPresets: [EqualizerPreset] = []
+        var eqBandCount: Int?
+        var eqBandLabels: [String] = []
+        var eqRange: IntegerRange?
+
+        if discovery.hasT1(.presetEqAndUltMode) {
+            eqViaUlt = true
+            await discoverEqualizer(type: SonyEqualizer.typePresetEqAndUlt, features: &features, presets: &eqPresets, bandCount: &eqBandCount, labels: &eqBandLabels, range: &eqRange, note: note)
+            if let reply = try? await exchangeT1(SonyEqualizer.getParam(type: SonyEqualizer.typePresetEqAndUlt), expect: .reply(table: SonyTable1.frameType, opcode: 0x57, sub: SonyEqualizer.typePresetEqAndUlt)),
+               let ult = SonyEqualizer.parseUltParam(reply) {
+                cachedUlt = ult
+                cachedEq = SonyEqualizer.equalizerState(from: ult, levelSteps: cachedEqCap?.levelSteps ?? 21)
+                if !features.contains(where: { $0.feature == .ultMode }) {
+                    features.append(FeatureSupport(.ultMode, confidence: .protocolKnown, notes: note))
+                }
+            }
+        } else if discovery.hasT1(.presetEq) || discovery.hasT1(.customEq) {
+            eqViaUlt = false
+            await discoverEqualizer(type: SonyEqualizer.typePresetEq, features: &features, presets: &eqPresets, bandCount: &eqBandCount, labels: &eqBandLabels, range: &eqRange, note: note)
+            if let reply = try? await exchangeT1(SonyEqualizer.getParam(type: SonyEqualizer.typePresetEq), expect: .reply(table: SonyTable1.frameType, opcode: 0x57, sub: SonyEqualizer.typePresetEq)),
+               let eq = SonyEqualizer.parsePlainParam(reply, levelSteps: cachedEqCap?.levelSteps ?? 21) {
+                cachedEq = eq
+            }
+        }
+
+        // ULT button cycle — gated STRICTLY on T1 FunctionType 0x58 (never probed on ULT900N).
+        if discovery.hasT1(.ultSoundEffectAssign) {
+            if let capReply = try? await exchangeT1(SonyEqualizer.getUltButtonCapability, expect: .reply(table: SonyTable1.frameType, opcode: 0x51, sub: SonyEqualizer.typeUltButtonAssign), timeout: Self.optionalReadTimeout) {
+                cachedUltButtonCap = SonyEqualizer.parseUltButtonCapability(capReply)
+            }
+            if let reply = try? await exchangeT1(SonyEqualizer.getUltButtonAssign, expect: .reply(table: SonyTable1.frameType, opcode: 0x57, sub: SonyEqualizer.typeUltButtonAssign)),
+               let slots = SonyEqualizer.parseUltButtonAssign(reply), !slots.isEmpty {
+                cachedUltButton = slots
+                features.append(FeatureSupport(.buttonSoundEffects, confidence: .protocolKnown, notes: note))
+            }
+        }
+
+        draft = CapabilityDraft(features: features, modes: modes, eqPresets: eqPresets, eqBandCount: eqBandCount,
+                                eqBandLabels: eqBandLabels, eqRange: eqRange)
+        lastFullRead = Date()   // battery, noise and EQ/ULT were just read: the first refresh can reuse them
+        return makeCapabilities(buttonCaps: [], autoPowerOffOptions: [], supportsMultipointList: false)
+    }
+
+    private func discoverEqualizer(
+        type: UInt8,
+        features: inout [FeatureSupport],
+        presets: inout [EqualizerPreset],
+        bandCount: inout Int?,
+        labels: inout [String],
+        range: inout IntegerRange?,
+        note: String
+    ) async {
+        if let capReply = try? await exchangeT1(SonyEqualizer.getCapability(type: type), expect: .reply(table: SonyTable1.frameType, opcode: 0x51, sub: type), timeout: Self.optionalReadTimeout),
+           let cap = SonyEqualizer.parseCapability(capReply) {
+            cachedEqCap = cap
+            bandCount = cap.bandCount
+            range = cap.gainRange
+            presets = cap.presets.map { entry in
+                let id = SonyEqualizer.presetIdentifier(for: entry.byte)
+                eqPresetBytes[id] = entry.byte
+                return EqualizerPreset(id: id, title: SonyEqualizer.presetTitle(for: entry))
+            }
+        } else {
+            bandCount = SonyV2.eqBandCount
+            range = IntegerRange(minimum: SonyV2.eqRange.lowerBound, maximum: SonyV2.eqRange.upperBound)
+            presets = SonyV2.eqPresetTable.map {
+                eqPresetBytes[$0.id] = $0.byte
+                return EqualizerPreset(id: $0.id, title: $0.title)
+            }
+        }
+        let activeCustomID = cachedEqCap?.customPresetByte.map(SonyEqualizer.presetIdentifier(for:))
+        presets.removeAll { SonyV2.eqHiddenPresetIds.contains($0.id) && $0.id != activeCustomID }
+
+        if let labelReply = try? await exchangeT1(SonyEqualizer.getBandLabels(type: type), expect: .reply(table: SonyTable1.frameType, opcode: 0x5B, sub: type), timeout: Self.optionalReadTimeout),
+           let parsedLabels = SonyEqualizer.parseBandLabels(labelReply) {
+            cachedBandLabels = parsedLabels
+            labels = parsedLabels
+            if bandCount == nil { bandCount = parsedLabels.count }
+        } else {
+            labels = Array(SonyV2.eqBandLabels.prefix(bandCount ?? SonyV2.eqBandCount))
+        }
+
+        if !presets.isEmpty {
+            features.append(FeatureSupport(.equalizerPresets, confidence: .protocolKnown, notes: note))
+            if cachedEqCap?.customPresetByte != nil || cachedEqCap == nil {
+                features.append(FeatureSupport(.customEqualizer, confidence: .protocolKnown, notes: note))
+            }
+        }
+    }
+
+    // MARK: - HeadphoneDriver Reads
 
     public func readCapabilities() async throws -> HeadphoneCapabilities {
         guard let capabilities else { throw DriverError.notConnected }
@@ -117,280 +532,122 @@ public actor SonyMDRDriver: HeadphoneDriver {
     }
 
     public func readSnapshot() async throws -> HeadphoneSnapshot {
-        guard let identity, let capabilities else { throw DriverError.notConnected }
-        var battery = cachedBattery
-        var noise = cachedNoise
-
-        if capabilities.support(for: .battery) != nil {
-            let reply = try await exchange(SonyV2.batteryGet, expect: .reply(SonyV2.batteryReply, sub: 0x00))
-            if let parsed = SonyV2.parseBattery(reply) {
-                battery = parsed
-                cachedBattery = parsed
-            }
+        guard let capabilities else { throw DriverError.notConnected }
+        // State is also pushed by the headset (0x25 / 0x59 / 0x69 / 0xF5 ...), so a read within the last 3 s adds nothing.
+        if Date().timeIntervalSince(lastFullRead) < 3 { return buildSnapshot() }
+        if discovery.hasT1(.battery),
+           let reply = try? await exchangeT1(SonySystemAndAudio.getSingleBattery, expect: .reply(table: SonyTable1.frameType, opcode: 0x23, sub: 0x00)),
+           let parsed = SonySystemAndAudio.parseBattery(reply, merging: cachedBattery) {
+            cachedBattery = parsed
         }
-        if capabilities.support(for: .noiseControl) != nil {
-            let reply = try await exchange(SonyV2.noiseGet, expect: .reply(SonyV2.noiseReply, sub: SonyV2.noiseType))
-            if let parsed = SonyV2.parseNoise(reply) {
-                noise = parsed
-                cachedNoise = parsed
-                if parsed.mode == .transparency {
-                    lastAmbientLevel = parsed.level
-                    lastVoiceFocus = parsed.voiceFocus
-                }
-            }
+        if discovery.hasT1(.lrBattery),
+           let reply = try? await exchangeT1(SonySystemAndAudio.getLRBattery, expect: .reply(table: SonyTable1.frameType, opcode: 0x23, sub: 0x01)),
+           let parsed = SonySystemAndAudio.parseBattery(reply, merging: cachedBattery) {
+            cachedBattery = parsed
         }
-        var equalizer = cachedEq
-        if capabilities.support(for: .equalizerPresets) != nil { equalizer = try await readEq() }
-        if capabilities.support(for: .ultMode) != nil, !eqViaUlt { _ = try? await readUlt() }
+        if discovery.hasT1(.cradleBattery),
+           let reply = try? await exchangeT1(SonySystemAndAudio.getCradleBattery, expect: .reply(table: SonyTable1.frameType, opcode: 0x23, sub: 0x02)),
+           let parsed = SonySystemAndAudio.parseBattery(reply, merging: cachedBattery) {
+            cachedBattery = parsed
+        }
+        if capabilities.support(for: .noiseControl) != nil,
+           let reply = try? await exchangeT1(SonyCommand([0x66, SonyV2.noiseType]), expect: .reply(table: SonyTable1.frameType, opcode: 0x67, sub: SonyV2.noiseType)),
+           let parsed = SonyV2.parseNoise(reply) {
+            cachedNoise = parsed
+            if parsed.level > 0 { lastAmbientLevel = parsed.level }
+            if parsed.mode == .transparency { lastVoiceFocus = parsed.voiceFocus }
+        }
+        if capabilities.support(for: .equalizerPresets) != nil { _ = try? await readEq() }
         if capabilities.support(for: .buttonSoundEffects) != nil { _ = try? await readUltButton() }
+        if capabilities.support(for: .multipoint) != nil { _ = try? await readMultipointList() }
+        lastFullRead = Date()
+        return buildSnapshot()
+    }
+
+    /// On-demand live sound pressure query (`[T2] 5A <00..03>`). Not called during background polling.
+    public func readLiveSoundPressureDb() async throws -> Int? {
+        guard transport != nil else { throw DriverError.notConnected }
+        guard let slType = safeListeningExposureType else {
+            throw DriverError.unsupportedCommand("safe listening live dB")
+        }
+        let reply = try await exchangeT2(
+            SonySystemAndAudio.getLiveSoundPressure(type: slType),
+            expect: .reply(table: SonyTable2.frameType, opcode: 0x5B, sub: slType)
+        )
+        return SonySystemAndAudio.parseLiveSoundPressure(reply)
+    }
+
+    func buildSnapshot() -> HeadphoneSnapshot {
+        let id = identity ?? DeviceIdentity(displayName: "Sony Headphones", brand: .sony)
+        let noiseState = cachedNoise.map {
+            NoiseControlState(mode: $0.mode, ambientLevel: $0.mode == .transparency ? $0.level : nil, voiceFocus: $0.voiceFocus)
+        }
+        var presetMap: [String: String]?
+        if !cachedButtonKeys.isEmpty, cachedButtonPresetBytes.count == cachedButtonKeys.count {
+            var map: [String: String] = [:]
+            for (key, byte) in zip(cachedButtonKeys, cachedButtonPresetBytes) {
+                map[key.keyID] = SonyButtons.presetIdentifier(for: byte)
+            }
+            presetMap = map
+        }
+        if let ncAmb = cachedNcAmbToggleByte {
+            var map = presetMap ?? [:]
+            map[SonyButtons.ncAmbToggleKeyID] = SonyButtons.ncAmbToggleIdentifier(for: ncAmb)
+            presetMap = map
+        }
+        let customBindings = buildButtonBindingsFromCache()
+        let mpState: MultipointState? = capabilities?.support(for: .multipoint) != nil
+            ? MultipointState(enabled: cachedMultipointEnabled, maxConnected: cachedMultipointMaxConnected, devices: cachedMultipointDevices)
+            : nil
+        let codecInfo: CodecInfo? = cachedPrioritizeQuality.map {
+            CodecInfo(codecName: $0 ? "LDAC / Quality" : "Stable Connection", sampleRateHz: nil, prioritizeQuality: $0)
+        }
+
         return HeadphoneSnapshot(
-            identity: identity,
-            connected: true,
-            battery: battery,
-            noiseMode: noise?.mode,
-            ambientLevel: noise.map { $0.mode == .transparency ? $0.level : 0 },
-            voiceFocus: noise?.voiceFocus,
-            equalizer: equalizer,
-            ultMode: cachedUlt?.mode,
-            ultButton: cachedUltButton
+            identity: id,
+            connected: transport != nil,
+            battery: cachedBattery,
+            noiseMode: cachedNoise?.mode,
+            noiseState: noiseState,
+            ambientLevel: cachedNoise.map { $0.mode == .transparency ? $0.level : 0 },
+            voiceFocus: cachedNoise?.voiceFocus,
+            equalizer: cachedEq,
+            ultMode: cachedUlt?.ultMode,
+            ultButton: cachedUltButton,
+            buttonBindings: customBindings.isEmpty ? nil : customBindings,
+            buttonPresets: presetMap,
+            multipoint: mpState,
+            wearStatus: cachedWearStatus,
+            autoPowerOffMinutes: cachedAutoPowerOffMinutes,
+            speakToChat: cachedSpeakToChat,
+            safeListening: cachedSafeListening,
+            codecInfo: codecInfo,
+            upscalingEnabled: cachedUpscaling,
+            firmwareVersion: discovery.firmwareVersion
         )
     }
 
-    public func perform(_ command: HeadphoneCommand) async throws {
-        guard transport != nil, let capabilities else { throw DriverError.notConnected }
-        func requireNoise() throws {
-            guard capabilities.support(for: .noiseControl) != nil else { throw DriverError.unsupportedCommand("noise control") }
-        }
-        func requireEq() throws {
-            guard capabilities.support(for: .equalizerPresets) != nil else { throw DriverError.unsupportedCommand("equalizer") }
-        }
-        switch command {
-        case .setNoiseMode(let mode) where capabilities.noiseModes.contains(mode):
-            try requireNoise()
-            try await applyNoise(mode, level: lastAmbientLevel, voiceFocus: mode == .transparency ? lastVoiceFocus : false)
-        case .setAmbientLevel(let level):
-            try requireNoise()
-            try await applyNoise(.transparency, level: level, voiceFocus: lastVoiceFocus)
-        case .setVoiceFocus(let enabled):
-            try requireNoise()
-            try await applyNoise(.transparency, level: lastAmbientLevel, voiceFocus: enabled)
-        case .setEqualizerPreset(let id):
-            try requireEq()
-            guard let byte = eqPresetBytes[id] ?? SonyV2.eqPresetTable.first(where: { $0.id == id })?.byte else {
-                throw DriverError.unsupportedCommand("preset \(id)")
-            }
-            if byte == SonyV2.eqCustomByte {
-                let current: EqualizerState
-                if let cached = cachedEq { current = cached } else { current = try await readEq() } // never overwrite with flat
-                try await applyEqBands(current.bands.map(Double.init))
-            } else {
-                try await applyEqPreset(id, byte: byte)
-            }
-        case .setEqualizerBands(let values):
-            try requireEq()
-            try await applyEqBands(values)
-        case .setUltMode(let mode):
-            guard capabilities.support(for: .ultMode) != nil else { throw DriverError.unsupportedCommand("ULT mode") }
-            try await applyUltMode(mode)
-        case .setButtonSoundEffect(let id, let enabled):
-            guard capabilities.support(for: .buttonSoundEffects) != nil else { throw DriverError.unsupportedCommand("ULT button") }
-            try await applyUltButton(id: id, enabled: enabled)
-        default:
-            throw DriverError.unsupportedCommand(String(describing: command))
-        }
-    }
-
-    // MARK: Noise control (write, then read back; success means the headset says so)
-
-    private func applyNoise(_ mode: NoiseControlMode, level: Int, voiceFocus: Bool) async throws {
-        let level = min(max(level, 0), SonyV2.maxAmbientLevel)
-        let effectiveVoice = mode == .transparency ? voiceFocus : false
-        _ = try await exchange(SonyV2.noiseSet(mode: mode, level: level, voiceFocus: effectiveVoice), expect: .ack)
-        let state = try await confirm({
-            let reply = try await self.exchange(SonyV2.noiseGet, expect: .reply(SonyV2.noiseReply, sub: SonyV2.noiseType))
-            guard let state = SonyV2.parseNoise(reply) else { throw DriverError.malformedResponse("noise state") }
-            return state
-        }, until: { $0.mode == mode && (mode != .transparency || ($0.level == level && $0.voiceFocus == effectiveVoice)) })
-        guard state.mode == mode, mode != .transparency || (state.level == level && state.voiceFocus == effectiveVoice) else {
-            throw DriverError.deviceRejected("asked for \(mode.rawValue), headset reports \(state.mode.rawValue)")
-        }
-        cachedNoise = state
-        if mode == .transparency {
-            lastAmbientLevel = level
-            lastVoiceFocus = effectiveVoice
-        }
-    }
-
-    // MARK: ULT mode and ULT button (write, then read back)
-
-    private func readUlt() async throws -> SonyV2.UltState {
-        let reply = try await exchange(SonyV2.ultGet, expect: .reply(SonyV2.ultReply, sub: 0x03))
-        guard let state = SonyV2.parseUlt(reply) else { throw DriverError.malformedResponse("ULT state") }
-        cachedUlt = state
-        return state
-    }
-
-    private func readUltButton() async throws -> [SoundEffectSlot] {
-        let reply = try await exchange(SonyV2.ultAssignGet(type: ultAssignType), expect: .reply(SonyV2.eqReply, sub: ultAssignType))
-        guard let slots = SonyV2.parseUltAssign(reply) else { throw DriverError.malformedResponse("ULT button") }
-        cachedUltButton = slots
-        return slots
-    }
-
-    /// Only the ULT value changes: the preset and bands are read fresh and sent back exactly as the headset reported them.
-    private func applyUltMode(_ mode: UltMode) async throws {
-        let current = try await readUlt()
-        _ = try await exchange(SonyV2.ultSet(preset: current.presetByte, mode: mode, bands: current.bands), expect: .ack)
-        let state = try await confirm({ try await self.readUlt() }, until: { $0.mode == mode })
-        guard state.mode == mode else { throw DriverError.deviceRejected("asked for \(mode.title), headset reports \(state.mode.title)") }
-    }
-
-    private func applyUltButton(id: String, enabled: Bool) async throws {
-        var slots = try await readUltButton()
-        guard let index = slots.firstIndex(where: { $0.id == id }) else { throw DriverError.unsupportedCommand("sound effect \(id)") }
-        slots[index].enabled = enabled
-        // The headset needs at least one effect left in the cycle, or the button would do nothing.
-        guard slots.contains(where: \.enabled) else { throw DriverError.unsupportedCommand("the ULT button needs at least one effect") }
-        _ = try await exchange(SonyV2.ultAssignSet(slots, type: ultAssignType), expect: .ack)
-        let after = try await confirm({ try await self.readUltButton() }, until: { $0.first(where: { $0.id == id })?.enabled == enabled })
-        guard after.first(where: { $0.id == id })?.enabled == enabled else {
-            throw DriverError.deviceRejected("the headset did not change the ULT button")
-        }
-    }
-
-    // MARK: Equalizer (write, then read back)
-
-    private func applyEqPreset(_ id: String, byte: UInt8) async throws {
-        let request: [UInt8]
-        if eqViaUlt {
-            let ult = try await readUlt()
-            request = SonyV2.ultSet(preset: byte, mode: ult.mode, bands: []) // the headset applies the preset's own curve
-        } else {
-            request = SonyV2.eqSetPreset(byte: byte)
-        }
-        _ = try await exchange(request, expect: .ack)
-        let state = try await confirm({ try await self.readEq() }, until: { $0.preset == id })
-        guard state.preset == id else { throw DriverError.deviceRejected("asked for \(id), headset reports \(state.preset)") }
-    }
-
-    private func applyEqBands(_ values: [Double]) async throws {
-        let bands = values.map { Int($0.rounded()) }
-        let wanted = (0..<SonyV2.eqBandCount).map { i in min(max(i < bands.count ? bands[i] : 0, SonyV2.eqRange.lowerBound), SonyV2.eqRange.upperBound) }
-        let request: [UInt8]
-        if eqViaUlt {
-            let ult = try await readUlt()
-            request = SonyV2.ultSet(preset: SonyV2.eqCustomByte, mode: ult.mode, bands: wanted.map { UInt8($0 + 10) })
-        } else {
-            request = SonyV2.eqSetCustom(bands: bands)
-        }
-        _ = try await exchange(request, expect: .ack)
-        let ok: (EqualizerState) -> Bool = { $0.preset == "custom" && Array($0.bands.prefix(SonyV2.eqBandCount)) == wanted }
-        let state = try await confirm({ try await self.readEq() }, until: ok)
-        guard ok(state) else { throw DriverError.deviceRejected("the headset did not keep the custom equalizer") }
-    }
-
-    private func readEq() async throws -> EqualizerState {
-        if eqViaUlt {
-            var state = SonyV2.equalizer(from: try await readUlt())
-            if state.bands.isEmpty, let previous = cachedEq { state = EqualizerState(preset: state.preset, bands: previous.bands) }
-            cachedEq = state
-            return state
-        }
-        let reply = try await exchange(SonyV2.eqGet, expect: .reply(SonyV2.eqReply, sub: 0x00))
-        guard let state = SonyV2.parseEq(reply) else { throw DriverError.malformedResponse("equalizer state") }
-        cachedEq = state
-        return state
-    }
-
-    /// The headset ACKs a write at once and applies it a moment later: on a WH-ULT900N the first read-back still shows
-    /// the old state and the new one arrives ~10-200 ms after. Poll until it agrees; only then is a write "rejected".
-    private func confirm<T>(_ read: () async throws -> T, until agrees: (T) -> Bool) async throws -> T {
-        var latest = try await read()
-        var attempts = 0
-        while !agrees(latest), attempts < 12 {
-            try await Task.sleep(for: .milliseconds(attempts == 0 ? 50 : 120)) // most headsets settle within ~100 ms
-            latest = try await read()
-            attempts += 1
-        }
-        return latest
-    }
-
-    private func probeCapabilities() async -> HeadphoneCapabilities {
-        let note = "Layout documented for Sony v2 models; not yet verified on this exact model."
-        var features: [FeatureSupport] = []
-        var modes: [NoiseControlMode] = []
-
-        if let reply = try? await exchange(SonyV2.batteryGet, expect: .reply(SonyV2.batteryReply, sub: 0x00)),
-           let bat = SonyV2.parseBattery(reply) {
-            cachedBattery = bat
-            features.append(FeatureSupport(.battery, confidence: .protocolKnown, notes: note))
-        }
-        if let reply = try? await exchange(SonyV2.noiseGet, expect: .reply(SonyV2.noiseReply, sub: SonyV2.noiseType)),
-           let noise = SonyV2.parseNoise(reply) {
-            cachedNoise = noise
-            if noise.mode == .transparency {
-                lastAmbientLevel = noise.level
-                lastVoiceFocus = noise.voiceFocus
-            }
-            features += [.noiseControl, .transparency, .ambientLevel, .ambientVoiceFocus].map {
-                FeatureSupport($0, confidence: .protocolKnown, notes: note)
-            }
-            modes = [.off, .noiseCancellation, .transparency]
-        }
-        var eqPresets: [EqualizerPreset] = []
-        // Type 3 first: it carries preset, ULT mode and bands together. If the headset answers it, use it for EQ too.
-        if let reply = try? await exchange(SonyV2.ultGet, expect: .reply(SonyV2.ultReply, sub: 0x03), timeout: Self.optionalProbe),
-           let ult = SonyV2.parseUlt(reply) {
-            cachedUlt = ult
-            cachedEq = SonyV2.equalizer(from: ult)
-            eqViaUlt = true
-            features += [.equalizerPresets, .customEqualizer, .ultMode].map { FeatureSupport($0, confidence: .protocolKnown, notes: note) }
-            eqPresets = SonyV2.eqPresetTable.map { EqualizerPreset(id: $0.id, title: $0.title) }
-            // The headset knows its own preset list: ask, so the app shows exactly those, in the headset's order.
-            if let reply = try? await exchange(SonyV2.eqCapabilityGet, expect: .reply(SonyV2.eqCapabilityReply, sub: 0x03), timeout: Self.optionalProbe),
-               let capability = SonyV2.parseEqCapability(reply), !capability.presets.isEmpty {
-                eqPresets = capability.presets.map { entry in
-                    let known = SonyV2.eqPresetTable.first { $0.byte == entry.byte }
-                    let id = known?.id ?? String(format: "0x%02x", entry.byte)
-                    eqPresetBytes[id] = entry.byte
-                    return EqualizerPreset(id: id, title: known?.title ?? entry.name)
+    private func buildButtonBindingsFromCache() -> [ButtonBinding] {
+        var result: [ButtonBinding] = []
+        for (idx, key) in cachedButtonKeys.enumerated() {
+            let side = SonyButtons.mapSide(key.keyByte)
+            let input = SonyButtons.mapInput(key.hwTypeByte)
+            if idx < cachedButtonCustomOverrides.count {
+                for (actByte, fnByte) in cachedButtonCustomOverrides[idx].actions {
+                    result.append(ButtonBinding(
+                        side: side,
+                        input: input,
+                        gesture: SonyButtons.mapGesture(actByte),
+                        action: SonyButtons.mapAction(fnByte)
+                    ))
                 }
             }
-        } else if let reply = try? await exchange(SonyV2.eqGet, expect: .reply(SonyV2.eqReply, sub: 0x00), timeout: Self.optionalProbe),
-                  let eq = SonyV2.parseEq(reply) {
-            cachedEq = eq
-            features += [.equalizerPresets, .customEqualizer].map { FeatureSupport($0, confidence: .protocolKnown, notes: note) }
-            eqPresets = SonyV2.eqPresetTable.map { EqualizerPreset(id: $0.id, title: $0.title) }
         }
-        eqPresets.removeAll { SonyV2.eqHiddenPresetIds.contains($0.id) }
-        // A model that ignored the ULT-button question once will ignore it again: remember, so later connects skip the wait.
-        let silentKey = "hh.sony.noUltButton.v1"
-        let model = identity?.displayName ?? ""
-        var silent = UserDefaults.standard.stringArray(forKey: silentKey) ?? []
-        for type in silent.contains(model) ? [] : SonyV2.ultAssignTypes {
-            if let reply = try? await exchange(SonyV2.ultAssignGet(type: type), expect: .reply(SonyV2.eqReply, sub: type), timeout: Self.optionalProbe),
-               let slots = SonyV2.parseUltAssign(reply), !slots.isEmpty {
-                ultAssignType = type
-                cachedUltButton = slots
-                features.append(FeatureSupport(.buttonSoundEffects, confidence: .protocolKnown, notes: note))
-                break
-            }
-        }
-        if cachedUltButton == nil, !model.isEmpty, !silent.contains(model) {
-            silent.append(model)
-            UserDefaults.standard.set(silent, forKey: silentKey)
-        }
-        return HeadphoneCapabilities(features: features, noiseModes: modes,
-                                     ambientLevelRange: modes.isEmpty ? nil : IntegerRange(minimum: 0, maximum: SonyV2.maxAmbientLevel),
-                                     equalizerBandCount: eqPresets.isEmpty ? nil : SonyV2.eqBandCount,
-                                     equalizerPresets: eqPresets,
-                                     equalizerBandLabels: eqPresets.isEmpty ? [] : SonyV2.eqBandLabels,
-                                     equalizerRange: eqPresets.isEmpty ? nil : IntegerRange(minimum: SonyV2.eqRange.lowerBound, maximum: SonyV2.eqRange.upperBound))
+        return result
     }
 
-    // MARK: Wire session
+    // MARK: - Typed Wire Session
 
-    /// One command in flight at a time: the sequence number protocol has no room for interleaving.
     private func acquire() async {
         if busy { await withCheckedContinuation { queue.append($0) } } else { busy = true }
     }
@@ -399,16 +656,25 @@ public actor SonyMDRDriver: HeadphoneDriver {
         if queue.isEmpty { busy = false } else { queue.removeFirst().resume() }
     }
 
-    private func exchange(_ payload: [UInt8], expect: Expectation, timeout override: Duration? = nil) async throws -> [UInt8] {
+    func exchangeT1(_ command: SonyCommand<SonyTable1>, expect: Expectation, timeout override: Duration? = nil) async throws -> [UInt8] {
         await acquire()
         defer { release() }
         guard let link = transport else { throw DriverError.notConnected }
+        let frame = try SonySafetyGuard.encode(command, sequence: nextSequence)
+        return try await sendAndWait(frame: frame, on: link, expect: expect, timeout: override ?? self.timeout)
+    }
 
-        let frame = SonyFrameCodec.encode(SonyFrame(type: SonyFrame.mdr, sequence: nextSequence, payload: Data(payload)))
-        nextSequence ^= 1 // the device's ACK overwrites this with the authoritative value
+    func exchangeT2(_ command: SonyCommand<SonyTable2>, expect: Expectation, timeout override: Duration? = nil) async throws -> [UInt8] {
+        await acquire()
+        defer { release() }
+        guard let link = transport else { throw DriverError.notConnected }
+        let frame = try SonySafetyGuard.encode(command, sequence: nextSequence)
+        return try await sendAndWait(frame: frame, on: link, expect: expect, timeout: override ?? self.timeout)
+    }
+
+    private func sendAndWait(frame: Data, on link: any ByteTransport, expect: Expectation, timeout: Duration) async throws -> [UInt8] {
+        nextSequence ^= 1
         let id = UUID()
-        let timeout = override ?? self.timeout
-
         return try await withCheckedThrowingContinuation { continuation in
             waiters[id] = Waiter(expectation: expect, continuation: continuation)
             Task { [weak self] in
@@ -435,85 +701,128 @@ public actor SonyMDRDriver: HeadphoneDriver {
             case SonyFrame.mdr, SonyFrame.mdrNo2:
                 let ack = SonyFrameCodec.encode(SonyFrame(type: SonyFrame.ack, sequence: 1 &- frame.sequence))
                 try? await transport?.send(ack)
-                deliver([UInt8](frame.payload))
+                deliver(table: frame.type, payload: [UInt8](frame.payload))
             default:
                 break
             }
         }
     }
 
-    private func deliver(_ payload: [UInt8]) {
+    private func deliver(table: UInt8, payload: [UInt8]) {
         guard let first = payload.first else { return }
-        onTrace?("rx cmd=0x\(String(format: "%02X", first)) len=\(payload.count)")
+        onTrace?("rx t=\(table == SonyFrame.mdrNo2 ? "T2" : "T1") cmd=0x\(String(format: "%02X", first)) len=\(payload.count)")
         for (id, waiter) in waiters {
-            guard case .reply(let command, let sub) = waiter.expectation, command == first else { continue }
+            guard case .reply(let expTable, let opcode, let sub) = waiter.expectation,
+                  expTable == table, opcode == first else { continue }
             if let sub, payload.count < 2 || payload[1] != sub { continue }
             finish(id, .success(payload))
             return
         }
-        // Unsolicited notification from headset (e.g. physical ANC button press or battery tick).
-        handleUnsolicited(payload)
+        handleUnsolicited(table: table, payload: payload)
     }
 
-    private func handleUnsolicited(_ payload: [UInt8]) {
-        guard let identity else { return }
+    private func handleUnsolicited(table: UInt8, payload: [UInt8]) {
+        guard identity != nil, let op = payload.first else { return }
         var changed = false
-        if payload.first == 0x25 || payload.first == SonyV2.batteryReply {
-            // 0x25 is battery notify on Sony v2 (same sub/level/charging layout as 0x23 reply)
-            var normalized = payload
-            normalized[0] = SonyV2.batteryReply
-            if let bat = SonyV2.parseBattery(normalized) {
-                cachedBattery = bat
-                changed = true
-            }
-        } else if payload.first == 0x69 || payload.first == SonyV2.noiseReply {
-            // 0x69 is NC/ASM notify on Sony v2 (same layout as 0x67 reply)
-            var normalized = payload
-            normalized[0] = SonyV2.noiseReply
-            if let noise = SonyV2.parseNoise(normalized) {
-                cachedNoise = noise
-                if noise.mode == .transparency {
-                    lastAmbientLevel = noise.level
-                    lastVoiceFocus = noise.voiceFocus
-                }
-                changed = true
-            }
-        } else if payload.first == SonyV2.parameterNotify {
-            // The headset says EQ / ULT changed (the ULT button on the ear cup, or another app). Same body as the reply.
-            var normalized = payload
-            normalized[0] = SonyV2.ultReply
-            if eqViaUlt, payload.count > 1, payload[1] == 0x03, let ult = SonyV2.parseUlt(normalized) {
-                cachedUlt = ult
-                var eq = SonyV2.equalizer(from: ult)
-                if eq.bands.isEmpty, let previous = cachedEq { eq = EqualizerState(preset: eq.preset, bands: previous.bands) }
-                cachedEq = eq
-                changed = true
-            } else if !eqViaUlt, payload.count > 1, payload[1] == 0x00, let eq = SonyV2.parseEq(normalized) {
-                cachedEq = eq
-                changed = true
-            } else {
-                // A layout this app doesn't know: don't wait for the next poll, ask the headset what it is now.
-                Task { await self.refreshParameters() }
-            }
-        }
-        if changed {
-            let snap = HeadphoneSnapshot(
-                identity: identity,
-                connected: true,
-                battery: cachedBattery,
-                noiseMode: cachedNoise?.mode,
-                ambientLevel: cachedNoise.map { $0.mode == .transparency ? $0.level : 0 },
-                voiceFocus: cachedNoise?.voiceFocus,
-                equalizer: payload.first == SonyV2.parameterNotify ? cachedEq : nil,
-                ultMode: payload.first == SonyV2.parameterNotify ? cachedUlt?.mode : nil
-            )
-            onUnsolicited?(snap)
-        }
-    }
 
-    /// Re-read EQ + ULT and tell the app, for a change notice we could not parse.
-    private func refreshParameters() async {
-        guard let identity, transport != nil, let eq = try? await readEq() else { return }
-        onUnsolicited?(HeadphoneSnapshot(identity: identity, connected: true, equalizer: eq, ultMode: cachedUlt?.mode))
+        if table == SonyTable1.frameType {
+            switch op {
+            case 0x25, 0x23:
+                if let bat = SonySystemAndAudio.parseBattery(payload, merging: cachedBattery) {
+                    cachedBattery = bat; changed = true
+                }
+            case 0x69, 0x67:
+                if let ncAmb = SonyButtons.parseNcAmbToggle(payload) {
+                    cachedNcAmbToggleByte = ncAmb
+                    changed = true
+                } else {
+                    var normalized = payload; normalized[0] = 0x67
+                    if let noise = SonyV2.parseNoise(normalized) {
+                        cachedNoise = noise
+                        if noise.level > 0 { lastAmbientLevel = noise.level }
+                        if noise.mode == .transparency { lastVoiceFocus = noise.voiceFocus }
+                        changed = true
+                    }
+                }
+            case 0x59:
+                if eqViaUlt, payload.count > 1, payload[1] == SonyEqualizer.typePresetEqAndUlt,
+                   let ult = SonyEqualizer.parseUltParam(payload) {
+                    cachedUlt = ult
+                    var eq = SonyEqualizer.equalizerState(from: ult, levelSteps: cachedEqCap?.levelSteps ?? 21)
+                    if eq.bands.isEmpty, let prev = cachedEq { eq = EqualizerState(preset: eq.preset, bands: prev.bands) }
+                    cachedEq = eq; changed = true
+                } else if !eqViaUlt, payload.count > 1, payload[1] == SonyEqualizer.typePresetEq,
+                          let eq = SonyEqualizer.parsePlainParam(payload, levelSteps: cachedEqCap?.levelSteps ?? 21) {
+                    cachedEq = eq; changed = true
+                } else if payload.count > 1, payload[1] == SonyEqualizer.typeUltButtonAssign,
+                          let slots = SonyEqualizer.parseUltButtonAssign(payload) {
+                    cachedUltButton = slots; changed = true
+                }
+            case 0xF9:
+                if let presets = SonyButtons.parseAssignedPresets(payload) {
+                    cachedButtonPresetBytes = presets; changed = true
+                } else if let stc = SonySystemAndAudio.parseSpeakToChat(payload) {
+                    cachedSpeakToChat = stc; changed = true
+                }
+            case 0xFD:
+                if let overrides = SonyButtons.parseCustomActions(payload) {
+                    cachedButtonCustomOverrides = overrides; changed = true
+                }
+            case 0xD9:
+                if let slot = multipointGeneralSettingSlot,
+                   let parsed = SonyMultipoint.parseGeneralSettingBool(payload), parsed.slot == slot {
+                    cachedMultipointEnabled = parsed.enabled; changed = true
+                }
+            case 0xE9:
+                if let prio = SonySystemAndAudio.parseConnectionPriority(payload) {
+                    cachedPrioritizeQuality = prio; changed = true
+                } else if let dsee = SonySystemAndAudio.parseUpscaling(payload) {
+                    cachedUpscaling = dsee; changed = true
+                }
+            case 0x29:
+                if let apo = SonySystemAndAudio.parseAutoPowerOff(payload) {
+                    cachedAutoPowerOffMinutes = apo.minutes; cachedAutoPowerOffLastByte = apo.lastSelectedByte; changed = true
+                }
+            default:
+                break
+            }
+        } else if table == SonyTable2.frameType {
+            switch op {
+            case 0xF5:
+                if let wear = SonySystemAndAudio.parseWearingStatus(payload) {
+                    cachedWearStatus = wear; changed = true
+                }
+            case 0x39:
+                if let list = SonyMultipoint.parseDeviceList(payload) {
+                    cachedMultipointDevices = list.devices; changed = true
+                }
+            case 0x55:
+                if let enabled = SonySystemAndAudio.parseMaxVolumeLimitEnabled(payload) {
+                    cachedSafeListening = SafeListeningState(limitEnabled: enabled, limitDb: cachedSafeListening?.limitDb, currentExposureDb: cachedSafeListening?.currentExposureDb)
+                    changed = true
+                }
+            case 0x59:
+                if let lv = SonySystemAndAudio.parseMaxVolumeLimitLevel(payload) {
+                    cachedSafeListening = SafeListeningState(limitEnabled: cachedSafeListening?.limitEnabled ?? true, limitDb: lv, currentExposureDb: cachedSafeListening?.currentExposureDb)
+                    changed = true
+                }
+            default:
+                break
+            }
+        }
+
+        if changed {
+            onUnsolicited?(buildSnapshot())
+        }
     }
+}
+
+/// The part of the capability list the UI needs before it can appear. Completed in the background by `completeDiscovery`.
+struct CapabilityDraft {
+    var features: [FeatureSupport] = []
+    var modes: [NoiseControlMode] = []
+    var eqPresets: [EqualizerPreset] = []
+    var eqBandCount: Int?
+    var eqBandLabels: [String] = []
+    var eqRange: IntegerRange?
 }

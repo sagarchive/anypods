@@ -1,0 +1,32 @@
+{
+  "brand": "samsung",
+  "source": "docs/re/samsung.md",
+  "protocolName": "Discovery-only (control commands reside in external *mgr plugin APKs)",
+  "runtimeDiscovery": false,
+  "transports": [
+    {
+      "kind": "rfcomm",
+      "serviceUUID": "2E73A4AD-332D-41FC-90E2-16BEF06523F2",
+      "priority": 1
+    },
+    {
+      "kind": "rfcomm",
+      "serviceUUID": "00001102-0000-1000-8000-00805F9B34FD",
+      "priority": 2
+    }
+  ],
+  "models": [
+    { "id": "galaxy-buds", "name": "Galaxy Buds", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.fridaymgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires fridaymgr plugin APK for control." },
+    { "id": "galaxy-buds-plus", "name": "Galaxy Buds+", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.popcornmgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires popcornmgr plugin APK for control." },
+    { "id": "galaxy-buds-live", "name": "Galaxy Buds Live", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.neobeanmgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires neobeanmgr plugin APK for control." },
+    { "id": "galaxy-buds-pro", "name": "Galaxy Buds Pro", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.atticmgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires atticmgr plugin APK for control." },
+    { "id": "galaxy-buds2", "name": "Galaxy Buds2", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.berrymgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires berrymgr plugin APK for control." },
+    { "id": "galaxy-buds2-pro", "name": "Galaxy Buds2 Pro", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.zenithmgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires zenithmgr plugin APK for control." },
+    { "id": "galaxy-buds-fe", "name": "Galaxy Buds FE", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.pearlmgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires pearlmgr plugin APK for control." },
+    { "id": "galaxy-buds3", "name": "Galaxy Buds3", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.jellymgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires jellymgr plugin APK for control." },
+    { "id": "galaxy-buds3-pro", "name": "Galaxy Buds3 Pro", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.paranmgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires paranmgr plugin APK for control." },
+    { "id": "galaxy-buds-core", "name": "Galaxy Buds Core", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.pianomgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires pianomgr plugin APK for control." },
+    { "id": "galaxy-buds3-fe", "name": "Galaxy Buds3 FE", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.gemstonemgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires gemstonemgr plugin APK for control." },
+    { "id": "galaxy-buds4", "name": "Galaxy Buds4 / Buds4 Pro", "formFactor": "earbuds", "productIDs": ["com.samsung.accessory.budsunitemgr"], "fastPairIDs": [], "gestures": [], "notes": "Discovery-only; requires budsunitemgr plugin APK for control." }
+  ]
+}

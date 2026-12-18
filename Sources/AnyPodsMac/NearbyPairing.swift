@@ -1,7 +1,7 @@
 #if os(macOS)
 import Foundation
 import CoreBluetooth
-import IOBluetooth
+@preconcurrency import IOBluetooth
 import Observation
 
 /// A headset sitting in pairing mode within reach.
@@ -36,14 +36,32 @@ final class NearbyPairing: NSObject {
     @ObservationIgnored private var pairing: IOBluetoothDevicePair?
     @ObservationIgnored private var lastInquiry = Date.distantPast
     @ObservationIgnored private var announced: Set<String> = []
+    @ObservationIgnored nonisolated(unsafe) private var wantsScan = false
 
-    private static let fastPair = CBUUID(string: "FE2C")
+    nonisolated private static let fastPair = CBUUID(string: "FE2C")
     /// Only react to a headset that is close, like AirPods' "bring the case near" gesture.
-    private static let nearRSSI = -62
+    nonisolated private static let nearRSSI = -62
 
-    func start() {
-        guard central == nil else { return }
-        central = CBCentralManager(delegate: self, queue: DispatchQueue(label: "hh.nearby.scan", qos: .utility)) // adverts repeat several times a second; keep them off the main thread
+    /// The BLE listener for "headset in pairing mode nearby" runs only while it can matter: no audio headset is connected
+    /// and the Mac is awake. A scan with duplicates wakes the CPU and shares the radio with your audio several times a
+    /// second, so it is off the moment a headset is connected and across sleep.
+    func setActive(_ on: Bool) {
+        guard on != wantsScan else { return }
+        wantsScan = on
+        if !on {
+            central?.stopScan()
+        } else if let central {
+            if central.state == .poweredOn { Self.beginScan(central) }
+        } else {
+            // Created on first need, so the Bluetooth permission prompt is not shown until it is useful.
+            central = CBCentralManager(delegate: self, queue: DispatchQueue(label: "hh.nearby.scan", qos: .utility))
+        }
+    }
+
+    nonisolated private static func beginScan(_ central: CBCentralManager) {
+        // AllowDuplicates = false lets macOS's Bluetooth controller hardware-filter repeated adverts
+        // instead of waking the CPU several times a second while idle.
+        central.scanForPeripherals(withServices: [fastPair], options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
     }
 
     /// User-initiated scan (works for any headset in pairing mode, with or without a Fast Pair advert).
@@ -83,8 +101,8 @@ final class NearbyPairing: NSObject {
 
 extension NearbyPairing: CBCentralManagerDelegate {
     nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        guard central.state == .poweredOn else { return }
-        central.scanForPeripherals(withServices: [Self.fastPair], options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
+        guard central.state == .poweredOn, wantsScan else { return }
+        Self.beginScan(central)
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,

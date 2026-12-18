@@ -1,0 +1,43 @@
+{
+  "brand": "realme",
+  "source": "docs/re/realme.md",
+  "protocolName": "HeyTap / Oplus TL (0xAA LEB128)",
+  "runtimeDiscovery": true,
+  "transports": [
+    {
+      "kind": "rfcomm",
+      "serviceUUID": "0000079A-D102-11E1-9B23-00025B00A5A5",
+      "priority": 1
+    },
+    {
+      "kind": "rfcomm",
+      "serviceUUID": "DB764AC8-4B08-7F25-AAFE-59D03C27BAE3",
+      "priority": 2
+    }
+  ],
+  "models": [
+    {
+      "id": "realme-buds-air-5-pro",
+      "name": "realme Buds Air 5 Pro",
+      "formFactor": "earbuds",
+      "productIDs": ["0x079A"],
+      "fastPairIDs": [],
+      "equalizer": {
+        "kind": "graphic",
+        "bandLabels": ["62 Hz", "180 Hz", "500 Hz", "1.5 kHz", "4 kHz", "12 kHz"],
+        "gainMin": -6,
+        "gainMax": 6,
+        "step": 1
+      },
+      "gestures": [
+        { "side": "left", "input": "touchSurface", "gesture": "doubleTap", "defaultActionID": "playPause", "allowedActionIDs": ["none", "playPause", "nextTrack", "previousTrack", "voiceAssistant", "lowLatencyToggle"] },
+        { "side": "right", "input": "touchSurface", "gesture": "doubleTap", "defaultActionID": "playPause", "allowedActionIDs": ["none", "playPause", "nextTrack", "previousTrack", "voiceAssistant", "lowLatencyToggle"] },
+        { "side": "left", "input": "touchSurface", "gesture": "tripleTap", "defaultActionID": "previousTrack", "allowedActionIDs": ["none", "playPause", "nextTrack", "previousTrack", "voiceAssistant", "lowLatencyToggle"] },
+        { "side": "right", "input": "touchSurface", "gesture": "tripleTap", "defaultActionID": "nextTrack", "allowedActionIDs": ["none", "playPause", "nextTrack", "previousTrack", "voiceAssistant", "lowLatencyToggle"] },
+        { "side": "left", "input": "touchSurface", "gesture": "hold", "defaultActionID": "noiseControlCycle", "allowedActionIDs": ["none", "noiseControlCycle", "voiceAssistant", "volumeDown"] },
+        { "side": "right", "input": "touchSurface", "gesture": "hold", "defaultActionID": "noiseControlCycle", "allowedActionIDs": ["none", "noiseControlCycle", "voiceAssistant", "volumeUp"] }
+      ],
+      "notes": "Runtime capability bitmask 0x0104 gates supported commands; multipoint MAC bytes are reversed on the wire."
+    }
+  ]
+}

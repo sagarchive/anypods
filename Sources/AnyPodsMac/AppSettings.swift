@@ -37,6 +37,9 @@ final class AppSettings {
     var autoSwitchAudioOutput: Bool {
         didSet { defaults.set(autoSwitchAudioOutput, forKey: "hh.autoSwitchAudioOutput") }
     }
+    var autoPauseOnHeadsetRemoved: Bool {
+        didSet { defaults.set(autoPauseOnHeadsetRemoved, forKey: "hh.autoPauseOnHeadsetRemoved") }
+    }
     var showBatteryInMenuBar: Bool {
         didSet { defaults.set(showBatteryInMenuBar, forKey: "hh.showBatteryInMenuBar.v2") }
     }
@@ -62,6 +65,7 @@ final class AppSettings {
             "hh.hudPosition": HUDPosition.topCenter.rawValue,
             "hh.preserveStereoAudio": false,
             "hh.autoSwitchAudioOutput": false,
+            "hh.autoPauseOnHeadsetRemoved": false,
             "hh.showBatteryInMenuBar.v2": true,
             "hh.lowBatteryAlerts": true,
             "hh.lowBatteryThreshold": 20,
@@ -71,6 +75,7 @@ final class AppSettings {
         self.hudPosition = HUDPosition(rawValue: defaults.string(forKey: "hh.hudPosition") ?? "") ?? .topCenter
         self.preserveStereoAudio = defaults.bool(forKey: "hh.preserveStereoAudio")
         self.autoSwitchAudioOutput = defaults.bool(forKey: "hh.autoSwitchAudioOutput")
+        self.autoPauseOnHeadsetRemoved = defaults.bool(forKey: "hh.autoPauseOnHeadsetRemoved")
         self.showBatteryInMenuBar = defaults.bool(forKey: "hh.showBatteryInMenuBar.v2")
         self.lowBatteryAlerts = defaults.bool(forKey: "hh.lowBatteryAlerts")
         self.lowBatteryThreshold = max(5, min(50, defaults.integer(forKey: "hh.lowBatteryThreshold")))
