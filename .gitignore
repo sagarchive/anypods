@@ -1,0 +1,17 @@
+.build/
+.swiftpm/
+.DS_Store
+DerivedData/
+dist/
+*.xcuserstate
+
+# Local-only: research notes, reverse-engineering tooling, agent config, captures
+docs/
+Tools/
+.claude/
+__pycache__/
+*.apk
+*.dex
+*.pcap
+trace*.txt
+.env

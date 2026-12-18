@@ -1,0 +1,162 @@
+#if os(macOS)
+import Foundation
+import CoreBluetooth
+import IOBluetooth
+import Observation
+
+/// A headset sitting in pairing mode within reach.
+struct NearbyHeadset: Identifiable, Equatable {
+    let id: String // normalized Bluetooth address
+    var name: String
+    let device: IOBluetoothDevice
+
+    static func == (a: NearbyHeadset, b: NearbyHeadset) -> Bool { a.id == b.id && a.name == b.name }
+}
+
+/// "Pop up when a headset enters pairing mode", the way AirPods do, built from what a Mac is allowed to see:
+///
+/// 1. Passive BLE scan for Google Fast Pair service data (UUID 0xFE2C). While a headset is discoverable it advertises a
+///    3-byte model ID there; most earbuds sold outside Apple's ecosystem do this. We never connect to it, and never
+///    try to complete Fast Pair (that needs per-model keys Google gives only to manufacturers). It is only a hint.
+/// 2. A short classic Bluetooth inquiry finds the discoverable audio device and its real address.
+/// 3. Pairing uses macOS's standard Secure Simple Pairing, and only when you press Pair.
+@MainActor
+@Observable
+final class NearbyPairing: NSObject {
+    enum Status: Equatable { case idle, scanning, pairing(String), paired(String), failed(String) }
+
+    private(set) var candidates: [NearbyHeadset] = []
+    private(set) var status: Status = .idle
+
+    @ObservationIgnored var onCandidate: ((NearbyHeadset) -> Void)?
+    @ObservationIgnored var onPaired: ((IOBluetoothDevice) -> Void)?
+
+    @ObservationIgnored private var central: CBCentralManager?
+    @ObservationIgnored private var inquiry: IOBluetoothDeviceInquiry?
+    @ObservationIgnored private var pairing: IOBluetoothDevicePair?
+    @ObservationIgnored private var lastInquiry = Date.distantPast
+    @ObservationIgnored private var announced: Set<String> = []
+
+    private static let fastPair = CBUUID(string: "FE2C")
+    /// Only react to a headset that is close, like AirPods' "bring the case near" gesture.
+    private static let nearRSSI = -62
+
+    func start() {
+        guard central == nil else { return }
+        central = CBCentralManager(delegate: self, queue: DispatchQueue(label: "hh.nearby.scan", qos: .utility)) // adverts repeat several times a second; keep them off the main thread
+    }
+
+    /// User-initiated scan (works for any headset in pairing mode, with or without a Fast Pair advert).
+    func scanNow() {
+        guard status != .scanning, !isPairing else { return }
+        lastInquiry = Date()
+        status = .scanning
+        announced.removeAll()
+        candidates.removeAll() // a headset that left range must not stay offered
+        let inquiry = IOBluetoothDeviceInquiry(delegate: self)
+        inquiry?.inquiryLength = 8
+        inquiry?.updateNewDeviceNames = true
+        self.inquiry = inquiry
+        if inquiry?.start() != kIOReturnSuccess { status = .failed("Couldn't start scanning") }
+        trace("nearby: inquiry started")
+    }
+
+    func pair(_ headset: NearbyHeadset) {
+        guard !isPairing else { return }
+        status = .pairing(headset.id)
+        let pair = IOBluetoothDevicePair(device: headset.device)
+        pair?.delegate = self
+        pairing = pair
+        if pair?.start() != kIOReturnSuccess { status = .failed("Pairing couldn't start") }
+        trace("nearby: pairing \(headset.name)")
+    }
+
+    var isPairing: Bool { if case .pairing = status { return true }; return false }
+
+    private func finishScan() {
+        inquiry = nil
+        if case .scanning = status { status = .idle }
+    }
+}
+
+// MARK: - BLE hint (Fast Pair, passive)
+
+extension NearbyPairing: CBCentralManagerDelegate {
+    nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        guard central.state == .poweredOn else { return }
+        central.scanForPeripherals(withServices: [Self.fastPair], options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
+    }
+
+    nonisolated func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
+                                    advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        guard let serviceData = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data],
+              let payload = serviceData[Self.fastPair],
+              payload.count == 3, // 3 bytes = model ID = "discoverable / pairing mode". Longer payloads are account data (already paired).
+              RSSI.intValue > Self.nearRSSI, RSSI.intValue < 0 else { return }
+        Task { @MainActor in
+            guard Date().timeIntervalSince(self.lastInquiry) > 25, !self.isPairing else { return }
+            trace("nearby: Fast Pair pairing-mode advert, rssi \(RSSI)")
+            self.scanNow()
+        }
+    }
+}
+
+// MARK: - Classic inquiry
+
+extension NearbyPairing: IOBluetoothDeviceInquiryDelegate {
+    nonisolated func deviceInquiryDeviceFound(_ sender: IOBluetoothDeviceInquiry!, device: IOBluetoothDevice!) {
+        Task { @MainActor in self.consider(device) }
+    }
+
+    nonisolated func deviceInquiryDeviceNameUpdated(_ sender: IOBluetoothDeviceInquiry!, device: IOBluetoothDevice!, devicesRemaining: UInt32) {
+        Task { @MainActor in self.consider(device) }
+    }
+
+    nonisolated func deviceInquiryComplete(_ sender: IOBluetoothDeviceInquiry!, error: IOReturn, aborted: Bool) {
+        Task { @MainActor in self.finishScan() }
+    }
+
+    private func consider(_ device: IOBluetoothDevice) {
+        guard !device.isPaired(), device.deviceClassMajor == 0x04, let address = device.addressString else { return }
+        let id = HeadphoneStore.normalize(address)
+        let name = device.name ?? "Bluetooth headphones"
+        if let index = candidates.firstIndex(where: { $0.id == id }) {
+            candidates[index].name = name
+        } else {
+            candidates.append(NearbyHeadset(id: id, name: name, device: device))
+        }
+        if announced.insert(id).inserted, let found = candidates.first(where: { $0.id == id }) {
+            trace("nearby: found \(name)")
+            onCandidate?(found)
+        }
+    }
+}
+
+// MARK: - Pairing
+
+extension NearbyPairing: IOBluetoothDevicePairDelegate {
+    nonisolated func devicePairingFinished(_ sender: Any!, error: IOReturn) {
+        Task { @MainActor in
+            let device = (sender as? IOBluetoothDevicePair)?.device()
+            self.pairing = nil
+            guard error == kIOReturnSuccess, let device else {
+                self.status = .failed("Pairing didn't complete")
+                return
+            }
+            self.status = .paired(HeadphoneStore.normalize(device.addressString ?? ""))
+            self.candidates.removeAll { $0.id == HeadphoneStore.normalize(device.addressString ?? "") }
+            DispatchQueue.global().async { _ = device.openConnection() } // blocks until the link is up
+            self.onPaired?(device)
+        }
+    }
+
+    /// Numeric-comparison pairing asks you to confirm a code shown on both devices. We can't show it faithfully
+    /// here, and silently accepting would defeat its purpose, so decline and point to System Settings.
+    nonisolated func devicePairingUserConfirmationRequest(_ sender: Any!, numericValue: BluetoothNumericValue) {
+        Task { @MainActor in
+            (sender as? IOBluetoothDevicePair)?.replyUserConfirmation(false)
+            self.status = .failed("This headset needs a confirmation code. Pair it in System Settings → Bluetooth.")
+        }
+    }
+}
+#endif

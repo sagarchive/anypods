@@ -1,0 +1,144 @@
+<div align="center">
+
+# AnyPods
+
+**Native macOS controls for any Bluetooth headphones.**
+Noise control, equalizer, battery and routing in the menu bar and at the notch, for headphones macOS has no controls for.
+
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black) ![Apple silicon and Intel](https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-universal-black) ![Swift 6](https://img.shields.io/badge/Swift-6-black) ![License MIT](https://img.shields.io/badge/license-MIT-black)
+
+<img src="Assets/screenshots/settings-light.png" alt="AnyPods Settings and EQ window" width="760">
+
+</div>
+
+Headphone makers ship their controls in phone apps. On a Mac you get a volume slider and nothing else. AnyPods talks to the headphones directly over Bluetooth, so noise cancelling, transparency, the equalizer and the rest are one click away in the menu bar, with no phone and no account.
+
+It is a menu-bar app: no Dock icon, no window until you ask for one.
+
+## What you get
+
+| | |
+|---|---|
+| **Menu-bar panel** | One click from the menu bar: noise mode, Transparency level, ULT mode, equalizer, volume, device switching. |
+| **Notch pill** | When headphones connect, a pill grows out of the notch with the name and battery. Hover it for noise modes. It tells you when a button press on the headphones changed something. |
+| **Settings & EQ** | A fixed-size window with a full equalizer (presets and a draggable custom curve), the ULT button cycle, preferences and a diagnostics log. It never scrolls. |
+| **Fast connect** | Opens the control channel in about a second and a half, and writes nothing to the headphones until you change something. |
+| **Honest controls** | Only what your headphones actually report is shown. Every change is read back from the device before the UI says it worked. |
+| **Works with any headphones** | Volume, output switching, battery and *Stereo audio lock* (stops macOS dropping to call-quality audio when the Mac mic is in use) work with every Bluetooth headset. |
+
+<p align="center">
+  <img src="Assets/screenshots/panel-light.png" alt="Menu-bar panel, light" width="260">
+  &nbsp;
+  <img src="Assets/screenshots/panel-dark.png" alt="Menu-bar panel, dark" width="260">
+</p>
+
+<table align="center">
+  <tr>
+    <td valign="top"><img src="Assets/screenshots/pill.png" alt="Notch pill, expanded" width="330"></td>
+    <td valign="top">
+      <img src="Assets/screenshots/pill-transparency.png" alt="Notch pill after a noise-mode change" width="330"><br>
+      <img src="Assets/screenshots/pill-ult.png" alt="Notch pill after an ULT change" width="330">
+    </td>
+  </tr>
+</table>
+
+*Screenshots use demo data (`ANYPODS_DEMO=1`), not a real device.*
+
+## Supported headphones
+
+Support is per protocol, and each row says how far it has been tested. If you have one of these and it works (or doesn't), please say so in an issue.
+
+| Headphones | Status | Controls |
+|---|---|---|
+| **Sony WH-ULT900N (ULT WEAR)** | Tested on real hardware | Noise cancelling / Transparency / Off, Transparency level, Focus on voice, EQ presets and custom curve, ULT Power Sound, battery, live updates from the headphones' own buttons |
+| **Other Sony headphones on Sony's current protocol** (newer WH and WF models) | Expected to work, untested | Whatever the model reports. Controls it does not answer are simply not shown |
+| **Sony WH-1000XM4 and older** | Not supported yet | Likely use Sony's older protocol. Falls back to the universal controls below |
+| **Nothing and CMF** | Implemented from public protocol notes, untested on hardware | Noise control, battery, low-latency mode |
+| **Apple AirPods and Beats** | macOS controls them | Listed with battery. AnyPods links to System Settings for Spatial Audio and the rest |
+| **Everything else** | Universal controls only | Volume, output switching, battery where macOS can read it, Stereo audio lock |
+
+Other brands (Bose, JBL, Sennheiser, Samsung, realme) are on the roadmap. Their protocols are documented publicly by the community but nothing is built or verified here yet.
+
+## Install
+
+### Homebrew
+
+```bash
+brew tap sagarchive/anypods https://github.com/sagarchive/anypods
+brew install --cask anypods
+```
+
+Update with `brew upgrade --cask anypods`, remove with `brew uninstall --cask anypods`. The app is not notarized yet, so the cask clears macOS's quarantine flag for you after installing.
+
+### Download
+
+1. Download **`AnyPods-<version>-macOS.dmg`** (or the `.zip`) from the [Releases](../../releases) page.
+2. Open the disk image and drag **AnyPods** to **Applications**. (With the zip, unzip it and drag the app across.)
+3. The app is signed ad hoc, not notarized, so the first launch needs one extra step. **Right-click the app, choose Open, then Open again.** (Or run `xattr -dr com.apple.quarantine /Applications/AnyPods.app` once.)
+4. Allow Bluetooth when macOS asks.
+5. Look for the headphone icon in the menu bar.
+
+Requires macOS 14 or later. The build is universal (Apple silicon and Intel). Only Apple silicon has been tested.
+
+Verify a download: `shasum -a 256 <file>` should match the `.sha256` file next to it on the Releases page.
+
+### Using it
+
+- **Click the menu-bar icon** for the panel. The icon shows a headphone glyph and the battery level (you can switch the number off in Settings).
+- **`⌃⌥N`** cycles noise modes from anywhere. **`⌃⌥H`** shows the pill.
+- **Settings & EQ** opens from the panel footer, the pill's arrow button, or `⌘,`.
+- Connecting headphones only shows the pill. The window never opens by itself.
+
+## Privacy
+
+Everything stays on your Mac. AnyPods makes no network requests and has no account, analytics or telemetry. It reads your paired Bluetooth devices and talks to the ones you use. See [PRIVACY.md](PRIVACY.md).
+
+## Build from source
+
+Requires macOS 14 or later and a Swift 6 toolchain. The Command Line Tools are enough. Xcode is only needed to notarize.
+
+```bash
+swift test                      # protocol and driver tests (no hardware needed)
+swift run AnyPods               # ANYPODS_DEMO=1 shows the full UI with canned data
+./Scripts/package-app.sh        # dist/AnyPods.app plus a .zip, a .dmg and their checksums (universal)
+```
+
+Handy environment variables while developing:
+
+| Variable | Effect |
+|---|---|
+| `ANYPODS_DEBUG=1` | Trace the connection and every Bluetooth frame on stderr |
+| `ANYPODS_DEMO=1` | Run with demo devices, no hardware |
+| `ANYPODS_SNAPSHOT=<dir>` | Render every surface to PNG (light and dark) and exit |
+| `ANYPODS_OPENWINDOW=<seconds>` | Open Settings & EQ after a delay |
+
+## How it works
+
+- **`AnyPodsCore`** is portable Swift 6: the device and capability model, wire-format codecs and one driver per protocol (Sony MDR v2, Nothing NT Link). Drivers are tested against a simulated headset, including late-applying writes and button-press notifications.
+- **`AnyPodsMac`** is the SwiftUI and AppKit app: Bluetooth discovery, the RFCOMM transport, CoreAudio, the status item and panel, the notch pill and the Settings & EQ window.
+- A driver asks the headphones what they support at connect and builds the UI from the answer, so a control only appears when the headphones answered for it.
+- Nothing is written at connect. Every write is read back and checked before the UI settles.
+- `anypods-sdpdump "<name>"` prints a paired headset's Bluetooth services, read-only. It is the first thing to run when adding a model.
+
+## Adding your headphones
+
+A good report includes the exact model, firmware version, macOS and Mac model, what you tried, and whether the headphones confirmed each change. Run the app with `ANYPODS_DEBUG=1`, reproduce the problem, and attach the trace. Look it over before posting: device names often contain your own name. A similar model name is not evidence of compatibility.
+
+## Roadmap
+
+- [x] Sony MDR v2: noise control, EQ, ULT, battery, button notifications
+- [x] Nothing / CMF NT Link driver
+- [x] Menu-bar panel, notch pill, Settings & EQ, global hotkeys
+- [ ] Sony's older protocol (WH-1000XM4 and earlier)
+- [ ] Touch and button remapping, wear detection, multipoint (Sony)
+- [ ] Bose, JBL, Sennheiser and other brands
+- [ ] Notarized releases and auto-update
+- [ ] A declarative device-profile format so the community can add models without Swift
+
+## Disclaimer
+
+AnyPods is independent community software. It is not affiliated with, endorsed by or sponsored by Apple, Sony, Nothing, CMF, Bose, JBL or any other manufacturer. Brand and product names are used only to identify compatibility. It never touches firmware. Use it at your own risk.
+
+## License
+
+[MIT](LICENSE)
