@@ -54,11 +54,16 @@ Support is per protocol, and each row says how far it has been tested. If you ha
 | **Sony WH-ULT900N (ULT WEAR)** | Core controls tested on hardware; Stage 1 controls awaiting hardware test | Tested: noise cancelling / Transparency / Off, Transparency level, Focus on voice, EQ presets, ULT Power Sound, battery, button notifications, NC/AMB button preset. Newly implemented (pending hardware check): dynamic EQ band/step discovery, custom curve, other button/touch presets, multipoint and source switching, wear auto-pause, Speak-to-Chat, Auto Power-Off, LDAC/DSEE, Safe Listening |
 | **Other Sony headphones on Sony's current protocol** (newer WH and WF models) | Expected to work, untested | Whatever the model reports. Controls it does not answer are simply not shown |
 | **Sony WH-1000XM4 and older** | Not supported yet | Likely use Sony's older protocol. Falls back to the universal controls below |
-| **Nothing and CMF** | Implemented from public protocol notes, untested on hardware | Noise control, battery, low-latency mode |
+| **Nothing and CMF** | Implemented from protocol analysis, untested on hardware | Noise control, battery, low-latency mode, EQ (presets, 3-band, 8-band), touch gestures, wear detection, multipoint, Ultra Bass, spatial audio, LDAC, find my buds. Only what the headset answers for is shown |
+| **realme Buds (Air 5 Pro and related)** | Implemented from protocol analysis, untested on hardware | Battery, noise control, EQ (presets, 6-band), Dynamic Bass, touch remapping, feature switches, multipoint |
+| **Bose (QuietComfort and others on BMAP)** | Implemented from protocol analysis, untested on hardware | Battery, noise modes, EQ, button mapping, multipoint. Newer models make Bose require a cloud sign-in for some writes (name, multipoint toggle, auto-off); AnyPods reports those as needing sign-in and does not attempt it |
+| **Sennheiser (MOMENTUM, ACCENTUM and others on GAIA)** | Implemented from protocol analysis, untested on hardware | Battery, noise control, EQ, touch remapping, wear detection, auto power-off, multipoint |
+| **JBL (Harman protocols)** | Implemented from protocol analysis, untested on hardware | Battery, noise modes, EQ, touch gestures, multipoint |
+| **Samsung Galaxy Buds** | Discovery only | Control lives in per-model plugin apps we do not have, so Buds are listed but not controlled |
 | **Apple AirPods and Beats** | macOS controls them | Listed with battery. AnyPods links to System Settings for Spatial Audio and the rest |
 | **Everything else** | Universal controls only | Output switching, battery where macOS can read it, Stereo audio lock. Volume stays on the Mac's own keys, as macOS applies it only while audio plays |
 
-Other brands (realme, Bose, Sennheiser, JBL, Samsung) have bundled JSON model profiles, with full drivers next on the roadmap.
+Drivers marked untested were built from analysis of the vendors' own apps and checked against simulated headsets, never a real one. If you own one of these, running it with `ANYPODS_DEBUG=1` and sending the trace is the most useful thing you can do. Destructive commands (factory reset, firmware update, calibration) are blocked in every driver.
 
 ## Install
 
@@ -134,7 +139,8 @@ A good report includes the exact model, firmware version, macOS and Mac model, w
 - [x] Bundled JSON model profiles and CoreBluetooth BLE GATT transport foundation
 - [x] Menu-bar panel, notch pill, Settings window (Sound, Buttons, Multipoint), global hotkeys
 - [ ] Sony's older protocol (WH-1000XM4 and earlier)
-- [ ] Full Nothing / CMF controls, then realme, Bose, Sennheiser, JBL, and Samsung discovery
+- [x] Nothing / CMF, realme, Bose, Sennheiser and JBL drivers (untested on hardware)
+- [ ] Hardware verification for each brand, then Samsung control
 - [ ] Notarized releases and auto-update
 
 ## Disclaimer

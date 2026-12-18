@@ -52,9 +52,10 @@ final class DriverCoordinator {
             formFactor: DeviceFormFactor.infer(name: name, minorClass: UInt32(device.deviceClassMinor))
         )
 
-        // Prefer Classic RFCOMM first; only probe BLE GATT when no RFCOMM control service matched
-        // AND the device's inferred brand corresponds to a registered driver with a BLE transport.
-        var resolution = registry.resolve(rfcommServiceUUIDs: rfcommUUIDs)
+        // Prefer vendor-unique Classic RFCOMM first; only probe BLE GATT when no vendor-unique RFCOMM
+        // service matched AND the device's inferred brand corresponds to a registered BLE driver.
+        // Generic SPP (`00001101-...`) is only used when `brandHint` matches Bose or JBL.
+        var resolution = registry.resolve(rfcommServiceUUIDs: rfcommUUIDs, brandHint: nil)
         if resolution == nil {
             let bleCandidates = registry.bleCandidateServiceUUIDs(for: identity.brand)
             if !bleCandidates.isEmpty {
@@ -64,9 +65,12 @@ final class DriverCoordinator {
                 )
                 if !bleUUIDs.isEmpty {
                     trace("BLE GATT probe found service(s) for \(name): \(bleUUIDs.sorted().joined(separator: ", "))")
-                    resolution = registry.resolve(rfcommServiceUUIDs: rfcommUUIDs, bleServiceUUIDs: bleUUIDs)
+                    resolution = registry.resolve(rfcommServiceUUIDs: rfcommUUIDs, bleServiceUUIDs: bleUUIDs, brandHint: identity.brand)
                 }
             }
+        }
+        if resolution == nil {
+            resolution = registry.resolve(rfcommServiceUUIDs: rfcommUUIDs, brandHint: identity.brand)
         }
 
         guard let resolution else {
@@ -90,7 +94,11 @@ final class DriverCoordinator {
             transport = try await BLEGattTransport.open(for: identity, endpoint: endpoint)
         }
 
-        let driver = resolution.registration.makeDriver(transport: transport, callbacks: callbacks)
+        let driver = resolution.registration.makeDriver(
+            transport: transport,
+            transportKind: resolution.requirement.kind,
+            callbacks: callbacks
+        )
         let capabilities: HeadphoneCapabilities
         do {
             try await driver.connect(to: identity)
