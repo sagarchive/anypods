@@ -19,12 +19,13 @@ It is a menu-bar app: no Dock icon, no window until you ask for one.
 
 | | |
 |---|---|
-| **Menu-bar panel** | One click from the menu bar: noise mode, Transparency level, ULT mode, equalizer, volume, device switching. |
+| **Menu-bar panel** | One click from the menu bar: noise mode, Transparency level (where the headphones report one), ULT mode, equalizer, output switching. |
 | **Notch pill** | When headphones connect, a pill grows out of the notch with the name and battery. Hover it for noise modes. It tells you when a button press on the headphones changed something. |
-| **Settings & EQ** | A fixed-size window with a full equalizer (presets and a draggable custom curve), the ULT button cycle, preferences and a diagnostics log. It never scrolls. |
-| **Fast connect** | Opens the control channel in about a second and a half, and writes nothing to the headphones until you change something. |
+| **Settings & EQ** | Equalizer (presets and custom bands), button and touch remapping, multipoint device management, preferences (including opt-in auto-pause on removal) and a diagnostics log. Pages only appear when the connected headset reports support. |
+| **Fast connect** | Opens the control channel in about a second, shows the essentials first and loads the rest in the background. Writes nothing to the headphones until you change something. |
+| **Easy on the battery** | No polling timers and no constant Bluetooth scanning. The app wakes for connect, disconnect, sleep and wake events and when you open it. It scans for nearby headphones only while none is connected. |
 | **Honest controls** | Only what your headphones actually report is shown. Every change is read back from the device before the UI says it worked. |
-| **Works with any headphones** | Volume, output switching, battery and *Stereo audio lock* (stops macOS dropping to call-quality audio when the Mac mic is in use) work with every Bluetooth headset. |
+| **Works with any headphones** | Output switching, battery and *Stereo audio lock* (stops macOS dropping to call-quality audio when the Mac mic is in use) work with every Bluetooth headset. |
 
 <p align="center">
   <img src="Assets/screenshots/panel-light.png" alt="Menu-bar panel, light" width="260">
@@ -50,14 +51,14 @@ Support is per protocol, and each row says how far it has been tested. If you ha
 
 | Headphones | Status | Controls |
 |---|---|---|
-| **Sony WH-ULT900N (ULT WEAR)** | Tested on real hardware | Noise cancelling / Transparency / Off, Transparency level, Focus on voice, EQ presets and custom curve, ULT Power Sound, battery, live updates from the headphones' own buttons |
+| **Sony WH-ULT900N (ULT WEAR)** | Core controls tested on hardware; Stage 1 controls awaiting hardware test | Tested: noise cancelling / Transparency / Off, Transparency level, Focus on voice, EQ presets, ULT Power Sound, battery, button notifications, NC/AMB button preset. Newly implemented (pending hardware check): dynamic EQ band/step discovery, custom curve, other button/touch presets, multipoint and source switching, wear auto-pause, Speak-to-Chat, Auto Power-Off, LDAC/DSEE, Safe Listening |
 | **Other Sony headphones on Sony's current protocol** (newer WH and WF models) | Expected to work, untested | Whatever the model reports. Controls it does not answer are simply not shown |
 | **Sony WH-1000XM4 and older** | Not supported yet | Likely use Sony's older protocol. Falls back to the universal controls below |
 | **Nothing and CMF** | Implemented from public protocol notes, untested on hardware | Noise control, battery, low-latency mode |
 | **Apple AirPods and Beats** | macOS controls them | Listed with battery. AnyPods links to System Settings for Spatial Audio and the rest |
-| **Everything else** | Universal controls only | Volume, output switching, battery where macOS can read it, Stereo audio lock |
+| **Everything else** | Universal controls only | Output switching, battery where macOS can read it, Stereo audio lock. Volume stays on the Mac's own keys, as macOS applies it only while audio plays |
 
-Other brands (Bose, JBL, Sennheiser, Samsung, realme) are on the roadmap. Their protocols are documented publicly by the community but nothing is built or verified here yet.
+Other brands (realme, Bose, Sennheiser, JBL, Samsung) have bundled JSON model profiles, with full drivers next on the roadmap.
 
 ## Install
 
@@ -114,10 +115,11 @@ Handy environment variables while developing:
 
 ## How it works
 
-- **`AnyPodsCore`** is portable Swift 6: the device and capability model, wire-format codecs and one driver per protocol (Sony MDR v2, Nothing NT Link). Drivers are tested against a simulated headset, including late-applying writes and button-press notifications.
-- **`AnyPodsMac`** is the SwiftUI and AppKit app: Bluetooth discovery, the RFCOMM transport, CoreAudio, the status item and panel, the notch pill and the Settings & EQ window.
+- **`AnyPodsCore`** is portable Swift 6: the device and capability model, bundled JSON model profiles (`Sources/AnyPodsCore/Resources/`), wire-format codecs and protocol drivers (Sony MDR v2, Nothing NT Link). Drivers are tested against simulated headsets, including late-applying writes and button-press notifications.
+- **`AnyPodsMac`** is the SwiftUI and AppKit app: Bluetooth discovery, registry-driven driver attachment, Classic RFCOMM and CoreBluetooth BLE GATT transports, CoreAudio, the status item and panel, the notch pill and the Settings window.
 - A driver asks the headphones what they support at connect and builds the UI from the answer, so a control only appears when the headphones answered for it.
 - Nothing is written at connect. Every write is read back and checked before the UI settles.
+- Power: event-driven. No repeating timers, reconnect retries back off (3 s up to 60 s) with timer tolerance so macOS can coalesce wakeups, and a refresh within 3 s of the last read costs no Bluetooth traffic.
 - `anypods-sdpdump "<name>"` prints a paired headset's Bluetooth services, read-only. It is the first thing to run when adding a model.
 
 ## Adding your headphones
@@ -126,14 +128,14 @@ A good report includes the exact model, firmware version, macOS and Mac model, w
 
 ## Roadmap
 
-- [x] Sony MDR v2: noise control, EQ, ULT, battery, button notifications
-- [x] Nothing / CMF NT Link driver
-- [x] Menu-bar panel, notch pill, Settings & EQ, global hotkeys
+- [x] Sony MDR v2: noise control, dynamic EQ & ULT, battery, button notifications
+- [x] Sony MDR v2 Stage 1: button/touch presets, wear auto-pause, multipoint, Speak-to-Chat, Auto Power-Off, LDAC/DSEE, Safe Listening (awaiting hardware verification)
+- [x] Nothing / CMF NT Link driver (noise control, battery, low latency)
+- [x] Bundled JSON model profiles and CoreBluetooth BLE GATT transport foundation
+- [x] Menu-bar panel, notch pill, Settings window (Sound, Buttons, Multipoint), global hotkeys
 - [ ] Sony's older protocol (WH-1000XM4 and earlier)
-- [ ] Touch and button remapping, wear detection, multipoint (Sony)
-- [ ] Bose, JBL, Sennheiser and other brands
+- [ ] Full Nothing / CMF controls, then realme, Bose, Sennheiser, JBL, and Samsung discovery
 - [ ] Notarized releases and auto-update
-- [ ] A declarative device-profile format so the community can add models without Swift
 
 ## Disclaimer
 
