@@ -99,6 +99,8 @@ actor FakeULT900NHeadset: ByteTransport {
         emit(type: SonyTable2.frameType, payload: [0xF5, 0x00, statusByte])
     }
 
+    func pushRaw(type: UInt8, payload: [UInt8]) { emit(type: type, payload: payload) }
+
     private func emit(type: UInt8, payload: [UInt8]) {
         out.yield(SonyFrameCodec.encode(SonyFrame(type: type, sequence: deviceSeq, payload: Data(payload))))
         deviceSeq ^= 1
@@ -477,6 +479,20 @@ struct SonyStage1Tests {
         #expect(sm.pausedByApp == true)
         #expect(sm.handle(status: .worn, enabled: true) == .resume)
         #expect(sm.pausedByApp == false)
+    }
+
+    @Test func undecodableEqPushTriggersAReReadInsteadOfGoingStale() async throws {
+        let fake = FakeULT900NHeadset()
+        let d = SonyMDRDriver(timeout: .seconds(2)) { _ in fake }
+        try await d.connect(to: identity)
+        await d.waitForCompleteDiscovery()
+        let before = await fake.sentFrames.count
+
+        await fake.pushRaw(type: SonyTable1.frameType, payload: [0x59, SonyEqualizer.typePresetEqAndUlt]) // truncated: cannot parse
+        for _ in 0..<60 where await fake.sentFrames.count == before {
+            try await Task.sleep(for: .milliseconds(15))
+        }
+        #expect(await fake.sentFrames.count > before)
     }
 
     @Test func speakToChatAutoPowerOffAudioSafeListeningAndLRBatteryVectors() async throws {

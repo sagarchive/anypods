@@ -54,6 +54,7 @@ public actor SonyMDRDriver: HeadphoneDriver {
     var draft = CapabilityDraft()
     /// When state was last read in full. A refresh right after connect then costs nothing on the air.
     var lastFullRead = Date.distantPast
+    private var rereadTask: Task<Void, Never>?
 
     private var readerTask: Task<Void, Never>?
     private var discoveryTask: Task<Void, Never>?
@@ -724,6 +725,7 @@ public actor SonyMDRDriver: HeadphoneDriver {
     private func handleUnsolicited(table: UInt8, payload: [UInt8]) {
         guard identity != nil, let op = payload.first else { return }
         var changed = false
+        var unparsed = false   // a state push we know about but could not decode: re-read instead of going stale
 
         if table == SonyTable1.frameType {
             switch op {
@@ -742,7 +744,7 @@ public actor SonyMDRDriver: HeadphoneDriver {
                         if noise.level > 0 { lastAmbientLevel = noise.level }
                         if noise.mode == .transparency { lastVoiceFocus = noise.voiceFocus }
                         changed = true
-                    }
+                    } else { unparsed = true }
                 }
             case 0x59:
                 if eqViaUlt, payload.count > 1, payload[1] == SonyEqualizer.typePresetEqAndUlt,
@@ -757,6 +759,8 @@ public actor SonyMDRDriver: HeadphoneDriver {
                 } else if payload.count > 1, payload[1] == SonyEqualizer.typeUltButtonAssign,
                           let slots = SonyEqualizer.parseUltButtonAssign(payload) {
                     cachedUltButton = slots; changed = true
+                } else if payload.count > 1, [SonyEqualizer.typePresetEq, SonyEqualizer.typePresetEqAndUlt, SonyEqualizer.typeUltButtonAssign].contains(payload[1]) {
+                    unparsed = true
                 }
             case 0xF9:
                 if let presets = SonyButtons.parseAssignedPresets(payload) {
@@ -813,7 +817,24 @@ public actor SonyMDRDriver: HeadphoneDriver {
 
         if changed {
             onUnsolicited?(buildSnapshot())
+        } else if unparsed {
+            scheduleReread()
         }
+    }
+
+    /// Safety net for a push we could not decode: one full read (coalesced), so the UI never sticks on stale state.
+    private func scheduleReread() {
+        guard rereadTask == nil else { return }
+        rereadTask = Task { [weak self] in
+            guard let self else { return }
+            await self.reread()
+        }
+    }
+
+    private func reread() async {
+        lastFullRead = .distantPast
+        if let snapshot = try? await readSnapshot() { onUnsolicited?(snapshot) }
+        rereadTask = nil
     }
 }
 
