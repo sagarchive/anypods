@@ -32,13 +32,6 @@ public actor BoseBMAPDriver: HeadphoneDriver {
         }
     }
 
-    private struct Waiter {
-        let fblock: UInt8
-        let function: UInt8
-        let acceptOps: Set<UInt8>
-        let continuation: CheckedContinuation<BoseBMAPCodec.Packet, Error>
-    }
-
     private let makeTransport: TransportFactory
     private let timeout: Duration
     private let onTrace: (@Sendable (String) -> Void)?
@@ -49,9 +42,7 @@ public actor BoseBMAPDriver: HeadphoneDriver {
     private var readerTask: Task<Void, Never>?
     private var session = 0
     private var reassembler = BoseBMAPReassembler()
-    private var waiters: [UUID: Waiter] = [:]
-    private var busy = false
-    private var queue: [CheckedContinuation<Void, Never>] = []
+    private let bus = SerialExchange<BoseBMAPCodec.Packet>()
 
     private var supportedFBlocks: Set<UInt8> = []
     private var supportedFunctions: [UInt8: Set<UInt8>] = [:]
@@ -128,20 +119,20 @@ public actor BoseBMAPDriver: HeadphoneDriver {
         readerTask?.cancel()
         readerTask = nil
         let link = transport
-        dropLink()
+        await dropLink()
         await link?.close()
     }
 
-    private func linkDropped(session reader: Int) {
+    private func linkDropped(session reader: Int) async {
         guard reader == session else { return }
-        dropLink()
+        await dropLink()
         if let id = identity { onUnsolicited?(HeadphoneSnapshot(identity: id, connected: false)) }
     }
 
-    private func dropLink() {
+    private func dropLink() async {
         transport = nil
         capabilities = nil
-        for id in Array(waiters.keys) { finish(id, .failure(DriverError.notConnected)) }
+        await bus.failAll(DriverError.notConnected)
     }
 
     // MARK: HeadphoneDriver
@@ -502,56 +493,30 @@ public actor BoseBMAPDriver: HeadphoneDriver {
 
     // MARK: Wire session
 
-    private func acquire() async {
-        if busy { await withCheckedContinuation { queue.append($0) } } else { busy = true }
-    }
-
-    private func release() {
-        if queue.isEmpty { busy = false } else { queue.removeFirst().resume() }
-    }
-
     private func exchange(
         _ packet: BoseBMAPCodec.Packet,
         acceptOps: Set<UInt8> = [BoseBMAPCodec.Op.status.rawValue]
     ) async throws -> BoseBMAPCodec.Packet {
         try BoseSafetyGuard.assertAllowed(fblock: packet.fblock, function: packet.function)
-        await acquire()
-        defer { release() }
         guard let link = transport else { throw DriverError.notConnected }
         let encoded = BoseBMAPCodec.encode(packet)
         onTrace?("tx bmap=[\(String(format: "%02X.%02X", packet.fblock, packet.function))] op=\(packet.op) len=\(packet.payload.count)")
-        let id = UUID()
-        let timeout = self.timeout
         let allAccepted = acceptOps.union([BoseBMAPCodec.Op.error.rawValue])
-        let reply = try await withCheckedThrowingContinuation { continuation in
-            waiters[id] = Waiter(fblock: packet.fblock, function: packet.function, acceptOps: allAccepted, continuation: continuation)
-            Task { [weak self] in
-                do { try await link.send(encoded) } catch { await self?.finish(id, .failure(error)) }
-            }
-            Task { [weak self] in
-                try? await Task.sleep(for: timeout)
-                await self?.finish(id, .failure(DriverError.timeout))
-            }
-        }
+        let reply = try await bus.exchange(
+            timeout: timeout,
+            send: { try await link.send(encoded) },
+            matching: { $0.fblock == packet.fblock && $0.function == packet.function && allAccepted.contains($0.op) }
+        )
         if reply.op == BoseBMAPCodec.Op.error.rawValue {
             throw DriverError.deviceRejected(BoseBMAPCodec.describeError(reply.payload))
         }
         return reply
     }
 
-    private func finish(_ id: UUID, _ result: Result<BoseBMAPCodec.Packet, Error>) {
-        guard let waiter = waiters.removeValue(forKey: id) else { return }
-        waiter.continuation.resume(with: result)
-    }
-
-    private func ingest(_ chunk: Data) {
+    private func ingest(_ chunk: Data) async {
         for pkt in reassembler.feed(chunk) {
             onTrace?("rx bmap=[\(String(format: "%02X.%02X", pkt.fblock, pkt.function))] op=\(pkt.op) len=\(pkt.payload.count)")
-            if let (id, _) = waiters.first(where: {
-                $0.value.fblock == pkt.fblock && $0.value.function == pkt.function && $0.value.acceptOps.contains(pkt.op)
-            }) {
-                finish(id, .success(pkt))
-            } else if pkt.op == BoseBMAPCodec.Op.status.rawValue {
+            if !(await bus.deliver(pkt)) && pkt.op == BoseBMAPCodec.Op.status.rawValue {
                 handleUnsolicited(pkt)
             }
         }

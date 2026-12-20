@@ -35,11 +35,6 @@ public actor JBLHarmanDriver: HeadphoneDriver {
         }
     }
 
-    private struct Waiter {
-        let expectedCommandID: UInt16
-        let continuation: CheckedContinuation<JBLHarmanCodec.P4Message, Error>
-    }
-
     private let makeTransport: TransportFactory
     private let timeout: Duration
     private let onTrace: (@Sendable (String) -> Void)?
@@ -50,9 +45,7 @@ public actor JBLHarmanDriver: HeadphoneDriver {
     private var readerTask: Task<Void, Never>?
     private var session = 0
     private var reassembler = JBLP4Reassembler()
-    private var waiters: [UUID: Waiter] = [:]
-    private var busy = false
-    private var queue: [CheckedContinuation<Void, Never>] = []
+    private let bus = SerialExchange<JBLHarmanCodec.P4Message>()
 
     private var unsupportedFeatures: Set<UInt16> = []
     private var cachedBattery: BatterySnapshot?
@@ -118,20 +111,20 @@ public actor JBLHarmanDriver: HeadphoneDriver {
         readerTask?.cancel()
         readerTask = nil
         let link = transport
-        dropLink()
+        await dropLink()
         await link?.close()
     }
 
-    private func linkDropped(session reader: Int) {
+    private func linkDropped(session reader: Int) async {
         guard reader == session else { return }
-        dropLink()
+        await dropLink()
         if let id = identity { onUnsolicited?(HeadphoneSnapshot(identity: id, connected: false)) }
     }
 
-    private func dropLink() {
+    private func dropLink() async {
         transport = nil
         capabilities = nil
-        for id in Array(waiters.keys) { finish(id, .failure(DriverError.notConnected)) }
+        await bus.failAll(DriverError.notConnected)
     }
 
     // MARK: HeadphoneDriver
@@ -552,14 +545,6 @@ public actor JBLHarmanDriver: HeadphoneDriver {
 
     // MARK: Wire session
 
-    private func acquire() async {
-        if busy { await withCheckedContinuation { queue.append($0) } } else { busy = true }
-    }
-
-    private func release() {
-        if queue.isEmpty { busy = false } else { queue.removeFirst().resume() }
-    }
-
     private func getFeatures(_ ids: [UInt16]) async throws -> JBLHarmanCodec.P4Message {
         try JBLSafetyGuard.assertAllowedP4(commandID: JBLHarmanCodec.HeaderCmd.getDeviceInfo, featureIDs: ids)
         let frames = JBLHarmanCodec.encodeP4Get(featureIDs: ids)
@@ -576,40 +561,19 @@ public actor JBLHarmanDriver: HeadphoneDriver {
     }
 
     private func exchange(frames: [Data], expectCommandID: UInt16) async throws -> JBLHarmanCodec.P4Message {
-        await acquire()
-        defer { release() }
         guard let link = transport else { throw DriverError.notConnected }
-        let id = UUID()
-        let timeout = self.timeout
         onTrace?("tx jblP4 cmd=0x\(String(format: "%04X", expectCommandID)) chunks=\(frames.count)")
-        let reply = try await withCheckedThrowingContinuation { continuation in
-            waiters[id] = Waiter(expectedCommandID: expectCommandID, continuation: continuation)
-            Task { [weak self] in
-                do {
-                    for frame in frames { try await link.send(frame) }
-                } catch {
-                    await self?.finish(id, .failure(error))
-                }
-            }
-            Task { [weak self] in
-                try? await Task.sleep(for: timeout)
-                await self?.finish(id, .failure(DriverError.timeout))
-            }
-        }
-        return reply
+        return try await bus.exchange(
+            timeout: timeout,
+            send: { for frame in frames { try await link.send(frame) } },
+            matching: { $0.commandID == expectCommandID }
+        )
     }
 
-    private func finish(_ id: UUID, _ result: Result<JBLHarmanCodec.P4Message, Error>) {
-        guard let waiter = waiters.removeValue(forKey: id) else { return }
-        waiter.continuation.resume(with: result)
-    }
-
-    private func ingest(_ chunk: Data) {
+    private func ingest(_ chunk: Data) async {
         for msg in reassembler.feed(chunk) {
             onTrace?("rx jblP4 cmd=0x\(String(format: "%04X", msg.commandID)) tlvs=\(msg.tlvs.count)")
-            if let (id, _) = waiters.first(where: { $0.value.expectedCommandID == msg.commandID }) {
-                finish(id, .success(msg))
-            } else if msg.commandID == JBLHarmanCodec.HeaderCmd.notificationToApp {
+            if !(await bus.deliver(msg)) && msg.commandID == JBLHarmanCodec.HeaderCmd.notificationToApp {
                 applyTLVs(msg.tlvs)
                 if let identity { onUnsolicited?(buildSnapshot(identity)) }
             }

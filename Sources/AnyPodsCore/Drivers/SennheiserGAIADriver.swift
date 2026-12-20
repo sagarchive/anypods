@@ -38,11 +38,6 @@ public actor SennheiserGAIADriver: HeadphoneDriver {
         }
     }
 
-    private struct Waiter {
-        let request: SennheiserGAIACodec.PDU
-        let continuation: CheckedContinuation<SennheiserGAIACodec.PDU, Error>
-    }
-
     private let makeTransport: TransportFactory
     private let useSPPWrapper: Bool
     private let timeout: Duration
@@ -54,9 +49,7 @@ public actor SennheiserGAIADriver: HeadphoneDriver {
     private var readerTask: Task<Void, Never>?
     private var session = 0
     private var reassembler: SennheiserGAIAReassembler
-    private var waiters: [UUID: Waiter] = [:]
-    private var busy = false
-    private var queue: [CheckedContinuation<Void, Never>] = []
+    private let bus = SerialExchange<SennheiserGAIACodec.PDU>()
 
     private var cachedBattery: BatterySnapshot?
     private var cachedCharging: [UInt8] = []
@@ -134,20 +127,20 @@ public actor SennheiserGAIADriver: HeadphoneDriver {
         readerTask?.cancel()
         readerTask = nil
         let link = transport
-        dropLink()
+        await dropLink()
         await link?.close()
     }
 
-    private func linkDropped(session reader: Int) {
+    private func linkDropped(session reader: Int) async {
         guard reader == session else { return }
-        dropLink()
+        await dropLink()
         if let id = identity { onUnsolicited?(HeadphoneSnapshot(identity: id, connected: false)) }
     }
 
-    private func dropLink() {
+    private func dropLink() async {
         transport = nil
         capabilities = nil
-        for id in Array(waiters.keys) { finish(id, .failure(DriverError.notConnected)) }
+        await bus.failAll(DriverError.notConnected)
     }
 
     // MARK: HeadphoneDriver
@@ -490,33 +483,16 @@ public actor SennheiserGAIADriver: HeadphoneDriver {
 
     // MARK: Wire session
 
-    private func acquire() async {
-        if busy { await withCheckedContinuation { queue.append($0) } } else { busy = true }
-    }
-
-    private func release() {
-        if queue.isEmpty { busy = false } else { queue.removeFirst().resume() }
-    }
-
     private func exchange(_ pdu: SennheiserGAIACodec.PDU) async throws -> SennheiserGAIACodec.PDU {
         try SennheiserSafetyGuard.assertAllowed(vendorID: pdu.vendorID, pduHeader: pdu.header)
-        await acquire()
-        defer { release() }
         guard let link = transport else { throw DriverError.notConnected }
         let encoded = useSPPWrapper ? SennheiserGAIACodec.encodeSPPFrame(pdu) : SennheiserGAIACodec.encodeRawPDU(pdu)
         onTrace?("tx gaia=\(String(format: "%04X:%04X", pdu.vendorID, pdu.header)) len=\(pdu.payload.count)")
-        let id = UUID()
-        let timeout = self.timeout
-        let reply = try await withCheckedThrowingContinuation { continuation in
-            waiters[id] = Waiter(request: pdu, continuation: continuation)
-            Task { [weak self] in
-                do { try await link.send(encoded) } catch { await self?.finish(id, .failure(error)) }
-            }
-            Task { [weak self] in
-                try? await Task.sleep(for: timeout)
-                await self?.finish(id, .failure(DriverError.timeout))
-            }
-        }
+        let reply = try await bus.exchange(
+            timeout: timeout,
+            send: { try await link.send(encoded) },
+            matching: { $0.isResponse(to: pdu) }
+        )
         if reply.pduType == .error {
             let errCode = reply.payload.first ?? 0xFF
             throw DriverError.deviceRejected(String(format: "GAIA error 0x%02X for %04X", errCode, pdu.header))
@@ -524,17 +500,10 @@ public actor SennheiserGAIADriver: HeadphoneDriver {
         return reply
     }
 
-    private func finish(_ id: UUID, _ result: Result<SennheiserGAIACodec.PDU, Error>) {
-        guard let waiter = waiters.removeValue(forKey: id) else { return }
-        waiter.continuation.resume(with: result)
-    }
-
-    private func ingest(_ chunk: Data) {
+    private func ingest(_ chunk: Data) async {
         for pdu in reassembler.feed(chunk) {
             onTrace?("rx gaia=\(String(format: "%04X:%04X", pdu.vendorID, pdu.header)) len=\(pdu.payload.count)")
-            if let (id, _) = waiters.first(where: { pdu.isResponse(to: $0.value.request) }) {
-                finish(id, .success(pdu))
-            } else if pdu.pduType == .notification {
+            if !(await bus.deliver(pdu)) && pdu.pduType == .notification {
                 handleNotification(pdu)
             }
         }

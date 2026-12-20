@@ -315,50 +315,6 @@ struct SwitchRow: View {
     }
 }
 
-/// Live macOS CoreAudio volume & mute strip. Works for EVERY headphone.
-struct VolumeStrip: View {
-    let audio: AudioRouteManager
-
-    private var speakerIcon: String {
-        if audio.isMuted || audio.outputVolume <= 0.005 { return "speaker.slash.fill" }
-        if audio.outputVolume < 0.33 { return "speaker.wave.1.fill" }
-        if audio.outputVolume < 0.66 { return "speaker.wave.2.fill" }
-        return "speaker.wave.3.fill"
-    }
-
-    var body: some View {
-        HStack(spacing: Space.sm) {
-            Button {
-                audio.setMuted(!audio.isMuted)
-            } label: {
-                Image(systemName: speakerIcon)
-                    .font(.system(size: 12, weight: .medium))
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .buttonStyle(IconButtonStyle(size: Theme.pillCompact))
-            .help(audio.isMuted ? "Unmute" : "Mute")
-            .accessibilityLabel(audio.isMuted ? "Unmute" : "Mute")
-
-            DotSlider(
-                value: Binding(
-                    get: { Double(audio.outputVolume) },
-                    set: { audio.setVolume(Float($0)) }
-                ),
-                range: 0...1, step: 0.01, label: "Volume",
-                valueText: { "\(Int(($0 * 100).rounded())) percent" }
-            )
-            .disabled(!audio.canControlVolume)
-            .opacity(audio.canControlVolume ? 1 : 0.4)
-
-            Text("\(Int((audio.isMuted ? 0 : audio.outputVolume * 100).rounded()))%")
-                .font(.hhMicro)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 36, alignment: .trailing)
-        }
-    }
-}
-
 /// Bluetooth RSSI signal strength bars.
 struct SignalBars: View {
     let rssi: Int

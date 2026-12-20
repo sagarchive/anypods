@@ -18,7 +18,7 @@ public struct SonyFrame: Equatable, Sendable {
     }
 }
 
-/// Sony MDR wire framing, as documented by the community (Gadgetbridge, SonyHeadphonesClient, SonyBridge):
+/// Sony MDR wire framing, from our analysis of the vendor app and frames captured from a real WH-ULT900N:
 /// `3E | escape( type, seq, size u32 BE, payload, sum-checksum ) | 3C`, where 3C/3D/3E inside the body become `3D (b & EF)`.
 public enum SonyFrameCodec {
     /// RFCOMM service UUIDs (lowercase). v1 = WH-1000XM4 and older; v2 = newer models, including the WH-ULT900N.

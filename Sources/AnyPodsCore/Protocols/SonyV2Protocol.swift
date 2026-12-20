@@ -1,8 +1,8 @@
 import Foundation
 
 /// Sony MDR v2 command payloads and reply parsers (command table 1).
-/// Layouts follow Gadgetbridge / SonyHeadphonesClient / SonyBridge, hardware-verified there on WF-1000XM5 and
-/// WH-CH720N. The WH-ULT900N is reported as a v2 device but this exact layout is not yet verified on it.
+/// Layouts come from our analysis of the vendor app and from captures on a real WH-ULT900N (noise control and
+/// battery confirmed there). Other Sony models are expected to match but are not verified.
 public enum SonyV2 {
     public static let initRequest: [UInt8] = [0x00, 0x00]
     public static let initReply: UInt8 = 0x01

@@ -28,12 +28,6 @@ public actor RealmeTLDriver: HeadphoneDriver {
         }
     }
 
-    private struct Waiter {
-        let command: UInt16
-        let transferID: UInt8
-        let continuation: CheckedContinuation<RealmeTLCodec.Packet, Error>
-    }
-
     private let makeTransport: TransportFactory
     private let timeout: Duration
     private let onTrace: (@Sendable (String) -> Void)?
@@ -44,10 +38,8 @@ public actor RealmeTLDriver: HeadphoneDriver {
     private var readerTask: Task<Void, Never>?
     private var session = 0
     private var reassembler = RealmeTLReassembler()
-    private var waiters: [UUID: Waiter] = [:]
+    private let bus = SerialExchange<RealmeTLCodec.Packet>()
     private var nextTransferID: UInt8 = 0
-    private var busy = false
-    private var queue: [CheckedContinuation<Void, Never>] = []
 
     var cachedBattery: BatterySnapshot?
     var cachedNoiseMode: NoiseControlMode?
@@ -110,20 +102,20 @@ public actor RealmeTLDriver: HeadphoneDriver {
         readerTask?.cancel()
         readerTask = nil
         let link = transport
-        dropLink()
+        await dropLink()
         await link?.close()
     }
 
-    private func linkDropped(session reader: Int) {
+    private func linkDropped(session reader: Int) async {
         guard reader == session else { return }
-        dropLink()
+        await dropLink()
         if let id = identity { onUnsolicited?(HeadphoneSnapshot(identity: id, connected: false)) }
     }
 
-    private func dropLink() {
+    private func dropLink() async {
         transport = nil
         capabilities = nil
-        for id in Array(waiters.keys) { finish(id, .failure(DriverError.notConnected)) }
+        await bus.failAll(DriverError.notConnected)
     }
 
     // MARK: HeadphoneDriver
@@ -304,48 +296,24 @@ public actor RealmeTLDriver: HeadphoneDriver {
 
     // MARK: Wire session
 
-    private func acquire() async {
-        if busy { await withCheckedContinuation { queue.append($0) } } else { busy = true }
-    }
-
-    private func release() {
-        if queue.isEmpty { busy = false } else { queue.removeFirst().resume() }
-    }
-
     func request(_ command: UInt16, _ data: [UInt8] = []) async throws -> RealmeTLCodec.Packet {
         try RealmeSafetyGuard.assertAllowed(command)
-        await acquire()
-        defer { release() }
         guard let link = transport else { throw DriverError.notConnected }
         nextTransferID &+= 1
         let tx = nextTransferID
         let encoded = RealmeTLCodec.encode(.init(command: command, transferID: tx, data: data))
         onTrace?("tx cmd=0x\(String(format: "%04X", command)) tx=\(tx) len=\(data.count)")
-        let id = UUID()
-        let timeout = self.timeout
-        return try await withCheckedThrowingContinuation { continuation in
-            waiters[id] = Waiter(command: command, transferID: tx, continuation: continuation)
-            Task { [weak self] in
-                do { try await link.send(encoded) } catch { await self?.finish(id, .failure(error)) }
-            }
-            Task { [weak self] in
-                try? await Task.sleep(for: timeout)
-                await self?.finish(id, .failure(DriverError.timeout))
-            }
-        }
+        return try await bus.exchange(
+            timeout: timeout,
+            send: { try await link.send(encoded) },
+            matching: { $0.isReply(to: command, transferID: tx) }
+        )
     }
 
-    private func finish(_ id: UUID, _ result: Result<RealmeTLCodec.Packet, Error>) {
-        guard let waiter = waiters.removeValue(forKey: id) else { return }
-        waiter.continuation.resume(with: result)
-    }
-
-    private func ingest(_ chunk: Data) {
+    private func ingest(_ chunk: Data) async {
         for packet in reassembler.feed(chunk) {
             onTrace?("rx cmd=0x\(String(format: "%04X", packet.command)) tx=\(packet.transferID) len=\(packet.data.count)")
-            if let (id, _) = waiters.first(where: { packet.isReply(to: $0.value.command, transferID: $0.value.transferID) }) {
-                finish(id, .success(packet))
-            } else {
+            if !(await bus.deliver(packet)) {
                 handleUnsolicited(packet)
             }
         }
