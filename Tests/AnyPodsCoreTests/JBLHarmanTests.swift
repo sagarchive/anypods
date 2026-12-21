@@ -86,7 +86,7 @@ private actor FakeJBLP4Headset: ByteTransport {
         case JBLHarmanCodec.Feature.deviceName: return Array("JBL Tour One M3".utf8)
         case JBLHarmanCodec.Feature.firmwareVersion: return [0x01, 0x02, 0x03]
         case JBLHarmanCodec.Feature.leftBattery: return [85]
-        case JBLHarmanCodec.Feature.rightBattery: return [0x80 | 88]
+        case JBLHarmanCodec.Feature.rightBattery: return [0xD8 /* 0x80|88 */]
         case JBLHarmanCodec.Feature.caseBattery: return [60]
         case JBLHarmanCodec.Feature.anc: return [anc]
         case JBLHarmanCodec.Feature.ambientAware: return [aa]

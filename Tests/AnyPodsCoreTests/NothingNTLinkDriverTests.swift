@@ -25,7 +25,7 @@ actor FakeNothingHeadset: ByteTransport {
                 out.yield(NothingFrameCodec.encode(.init(command: 0xC006, payload: Data("1.0.4".utf8))))
             case 0xC007:
                 // 3 items: Left 85%, Right 90% charging, Case 60%
-                let payload = Data([0x03, 0x02, 85, 0x03, 0x80 | 90, 0x04, 60])
+                let payload = Data([0x03, 0x02, 85, 0x03, 0xDA /* 0x80|90 */, 0x04, 60])
                 out.yield(NothingFrameCodec.encode(.init(command: 0xC007, payload: payload)))
             case 0xC01E:
                 out.yield(NothingFrameCodec.encode(.init(command: 0xC01E, payload: Data([0x01, noiseByte, 0x00]))))

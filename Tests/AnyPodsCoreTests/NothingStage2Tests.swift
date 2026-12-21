@@ -53,7 +53,7 @@ private actor FullFakeNothingHeadset: ByteTransport {
             case NothingProtocol.Cmd.getFirmwareVersion:
                 reply(frame.command, Data("1.0.1.74".utf8))
             case NothingProtocol.Cmd.getBattery:
-                reply(frame.command, Data([0x03, 0x02, 80, 0x03, 0x80 | 85, 0x04, 55]))
+                reply(frame.command, Data([0x03, 0x02, 80, 0x03, 0xD5 /* 0x80|85 */, 0x04, 55]))
             case NothingProtocol.Cmd.getNoiseControl:
                 reply(frame.command, Data([0x01, noiseByte, 0x00]))
             case NothingProtocol.Cmd.setNoiseControl:

@@ -49,7 +49,7 @@ private actor FullFakeRealmeBuds: ByteTransport {
             let body: [UInt8]
             switch packet.command {
             case RealmeTLProtocol.Cmd.battery:
-                body = [0x00, 0x03, 0x01, 88, 0x02, 0x80 | 91, 0x03, 70]
+                body = [0x00, 0x03, 0x01, 88, 0x02, 0xDB /* 0x80|91 */, 0x03, 70]
             case RealmeTLProtocol.Cmd.getNoise:
                 body = [0x00, 0x01, 0x01, noise]
             case RealmeTLProtocol.Cmd.setNoise:

@@ -23,7 +23,7 @@ private actor FakeRealmeBuds: ByteTransport {
             requests.append(packet)
             let body: [UInt8]
             switch packet.command {
-            case 0x0106: body = [0x00, 0x03, 0x01, 0x80 | 82, 0x02, 80, 0x03, 55]
+            case 0x0106: body = [0x00, 0x03, 0x01, 0xD2 /* 0x80|82 */, 0x02, 80, 0x03, 55]
             case 0x010C: body = [0x00, 0x01, 0x01, noise]
             case 0x0404:
                 if !ignoresSets { noise = packet.data[2] }
@@ -78,7 +78,7 @@ private actor FakeRealmeBuds: ByteTransport {
     }
 
     @Test func parsesBatteryAndNoise() throws {
-        let bat = try #require(RealmeTLReassembler.parseBattery([0x00, 0x03, 0x01, 0x80 | 60, 0x02, 55, 0x03, 0x7F]))
+        let bat = try #require(RealmeTLReassembler.parseBattery([0x00, 0x03, 0x01, 0xBC /* 0x80|60 */, 0x02, 55, 0x03, 0x7F]))
         #expect(bat.left == 60 && bat.isLeftCharging == true)
         #expect(bat.right == 55 && bat.isRightCharging == false)
         #expect(bat.caseLevel == nil)                                          // 0x7F = not present
