@@ -67,7 +67,7 @@ final class HeadphoneStore {
     private(set) var eqPresets: [EqualizerPreset] = []
     private(set) var eqBandLabels: [String] = []
     private(set) var eqRange: ClosedRange<Int> = -10...10
-    private(set) var eqPreset: String?
+    var eqPreset: String?   // set by preset picks, band edits and sound profiles
     var eqBands: [Int] = []
     /// Band currently being dragged (UI state; kept here because this toolchain can't expand SwiftUI's @State macro).
     var eqActiveBand: Int?
@@ -96,6 +96,12 @@ final class HeadphoneStore {
         return devices.first(where: \.isConnected)
     }
 
+    /// True when the UI should show nothing headset-related: the setting is on and no paired device is connected.
+    var hidesHeadset: Bool { settings.hideWhenDisconnected && !devices.contains(where: \.isConnected) }
+
+    /// The device the Settings window is about: none while `hidesHeadset`, so no stale paired device with a Connect button.
+    var shownDevice: PairedAudioDevice? { hidesHeadset ? nil : selectedDevice }
+
     var selectedDevice: PairedAudioDevice? {
         if let selectedDeviceID, let dev = devices.first(where: { $0.id == selectedDeviceID }) {
             return dev
@@ -117,6 +123,7 @@ final class HeadphoneStore {
     @ObservationIgnored private var asleep = false
     @ObservationIgnored private var screenAsleep = false
     @ObservationIgnored private var lastCaps: HeadphoneCapabilities?
+    var currentCapabilities: HeadphoneCapabilities? { lastCaps }
     @ObservationIgnored private var ambientTask: Task<Void, Never>?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
     @ObservationIgnored private var inflight = 0
@@ -137,10 +144,11 @@ final class HeadphoneStore {
     var isDemoMode: Bool { demo }
     @ObservationIgnored private var connectToken: IOBluetoothUserNotification?
     @ObservationIgnored private var disconnectTokens: [String: IOBluetoothUserNotification] = [:]
-    @ObservationIgnored private var lowBatteryNotifiedAddresses: Set<String> = []
     @ObservationIgnored private var connectingIDs: Set<String> = []
 
     let nearby = NearbyPairing()
+    let sceneStore = SceneStore()
+    let batteryMonitor = BatteryAlertMonitor()
 
     func start() {
         guard !started else { return }
@@ -173,6 +181,25 @@ final class HeadphoneStore {
             self?.selectedDeviceID = Self.normalize(device.addressString ?? "")
             self?.show("Paired with \(device.name ?? "your headphones")")
         }
+        nearby.onCaseOpened = { [weak self] name, battery in
+            guard let self, self.settings.showConnectionHUD else { return }
+            self.refreshDeviceList()   // the cached list can be a few seconds old; ask the system now
+            if self.pairedDevice(matching: name)?.isConnected == true { return }   // already connected: nothing to offer
+            let reason = ConnectionMonitor.HUDReason.caseOpened(name: name, battery: battery)
+            guard self.pairedDevice(matching: name) != nil else {
+                ConnectionMonitor.shared.showHUD(store: self, reason: reason)
+                return
+            }
+            // A paired device usually connects by itself about a second after the lid opens. Offer Connect only if it
+            // has not: then there is one card, the connected one, and no "ready to connect" flash before it.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(2600))
+                guard let self else { return }
+                self.refreshDeviceList()
+                if self.pairedDevice(matching: name)?.isConnected == true { return }
+                ConnectionMonitor.shared.showHUD(store: self, reason: reason)
+            }
+        }
         observeSleepAndWake()
         updateNearbyScanning()
         tickSoon(after: 0)   // first attach; from here on, only events wake this up
@@ -186,7 +213,7 @@ final class HeadphoneStore {
         }
         HotkeyManager.shared.onShowHUD = { [weak self] in
             guard let self else { return }
-            ConnectionMonitor.shared.showHUD(store: self, reason: .manual)
+            ConnectionMonitor.shared.showHUD(store: self, reason: .manual, userInitiated: true)
         }
         HotkeyManager.shared.setEnabled(settings.globalHotkeysEnabled)
     }
@@ -203,7 +230,7 @@ final class HeadphoneStore {
             next = noiseModes[0]
         }
         select(next)
-        ConnectionMonitor.shared.showHUD(store: self, reason: .modeChanged(next))
+        ConnectionMonitor.shared.showHUD(store: self, reason: .modeChanged(next), userInitiated: true)
     }
 
     private func loadDemo(_ fixture: DemoFixtures.State) {
@@ -215,7 +242,17 @@ final class HeadphoneStore {
         eqPreset = fixture.eqPreset
         eqBands = fixture.eqBands
         deviceControls.setDemoData(bindings: fixture.buttonBindings, multipoint: fixture.multipoint, bassBoost: fixture.bassBoost)
-        deviceControls.setNoiseState(.anc(level: nil, adaptive: false, windReduction: false))
+        if ProcessInfo.processInfo.environment["ANYPODS_DEMO_PEQ"] != nil {
+            deviceControls.parametricBands = [
+                PEQBand(filterType: .lowShelf, frequencyHz: 80, gainDb: 4.5, qFactor: 0.7),
+                PEQBand(filterType: .peaking, frequencyHz: 250, gainDb: -2.5, qFactor: 1.2),
+                PEQBand(filterType: .peaking, frequencyHz: 1000, gainDb: 1.5, qFactor: 1.0),
+                PEQBand(filterType: .peaking, frequencyHz: 3200, gainDb: 3.0, qFactor: 2.0),
+                PEQBand(filterType: .peaking, frequencyHz: 6000, gainDb: -4.0, qFactor: 3.5),
+                PEQBand(filterType: .highShelf, frequencyHz: 12000, gainDb: 2.0, qFactor: 0.7),
+            ]
+        }
+        deviceControls.setNoiseState(.anc(level: ProcessInfo.processInfo.environment["ANYPODS_DEMO_BUDS"] != nil ? 2 : nil, adaptive: false, windReduction: false))
         selectedDeviceID = fixture.activeID
         activeAddress = fixture.activeID
         name = fixture.activeName
@@ -250,6 +287,33 @@ final class HeadphoneStore {
     }
 
     @ObservationIgnored private var notificationProxy: BluetoothNotificationProxy?
+    @ObservationIgnored private var lastConnectHUD: [String: Date] = [:]
+
+    // MARK: Last known noise control, per device. The connect card opens with this at once; the real reading replaces it.
+    private struct NoiseMemory: Codable { var modes: [String]; var mode: String? }
+    @ObservationIgnored private lazy var noiseMemory: [String: NoiseMemory] = {
+        (UserDefaults.standard.data(forKey: "hh.noiseMemory")).flatMap { try? JSONDecoder().decode([String: NoiseMemory].self, from: $0) } ?? [:]
+    }()
+
+    /// What this device offered and showed the last time it was connected, found by its Bluetooth name.
+    func rememberedNoise(forName name: String?) -> (modes: [NoiseControlMode], mode: NoiseControlMode?)? {
+        guard let id = pairedDevice(matching: name)?.id, let m = noiseMemory[id], !m.modes.isEmpty else { return nil }
+        return (m.modes.compactMap(NoiseControlMode.init(rawValue:)), m.mode.flatMap(NoiseControlMode.init(rawValue:)))
+    }
+
+    private func rememberNoise() {
+        guard let addr = activeAddress, !noiseModes.isEmpty else { return }
+        let entry = NoiseMemory(modes: noiseModes.map(\.rawValue), mode: noiseMode?.rawValue)
+        let id = Self.normalize(addr)
+        guard noiseMemory[id]?.modes != entry.modes || noiseMemory[id]?.mode != entry.mode else { return }
+        noiseMemory[id] = entry
+        if let data = try? JSONEncoder().encode(noiseMemory) { UserDefaults.standard.set(data, forKey: "hh.noiseMemory") }
+    }
+    /// The first reads after a connect (noise mode, ULT) are not changes the user made: they never get their own popup.
+    @ObservationIgnored private var lastConnectAt: Date = .distantPast
+    @ObservationIgnored private let launchedAt = Date()
+    @ObservationIgnored private var secondEventPending = Set<String>()
+    private var connectIsSettling: Bool { Date().timeIntervalSince(lastConnectAt) < 12 }
 
     private func handleDeviceConnected(_ device: IOBluetoothDevice) async {
         guard Self.isAudioBluetoothDevice(device) else { return }
@@ -275,9 +339,17 @@ final class HeadphoneStore {
         if selectedDeviceID == norm, let known = SystemBatteryReader.readBattery(forAddress: addr, name: devName) {
             battery = known
             batterySource = "macOS Bluetooth"
+            trace("battery source: \(batterySource ?? "-") \(String(describing: battery))")
         }
 
-        if settings.showConnectionHUD {
+        lastConnectAt = Date()
+        // macOS reports one connect event per Bluetooth profile (three within 130 ms for one pair of earbuds): one popup.
+        let firstEvent = Date().timeIntervalSince(lastConnectHUD[norm] ?? .distantPast) > 15
+        if firstEvent { lastConnectHUD[norm] = Date() }
+        // Right after launch macOS replays a connect event for every headset that was already connected: not news.
+        let replayedAtLaunch = Date().timeIntervalSince(launchedAt) < 3
+        if replayedAtLaunch { trace("connect event is a launch replay: no popup") }
+        if settings.showConnectionHUD, firstEvent, !replayedAtLaunch {
             ConnectionMonitor.shared.showHUD(store: self, reason: .connected(name: devName, formFactor: DeviceFormFactor.infer(name: devName, minorClass: UInt32(device.deviceClassMinor))))
         }
 
@@ -300,13 +372,25 @@ final class HeadphoneStore {
             self.refreshDeviceList()
         }
 
+        // These earbuds only answer on the control channel once macOS reports its SECOND connect event (about 0.6 to 0.9 s
+        // after the first). An open before that hangs for 10 s and every retry after it fails until the lid is closed
+        // (seen on a real Buds Air 5 Pro). So wait for the second event, or 1.2 s, whichever comes first.
+        if HeadphoneBrand.infer(fromName: devName) == .realme {
+            let isSecond = secondEventPending.remove(norm) != nil
+            if isSecond { await tick() } else {
+                secondEventPending.insert(norm)
+                tickSoon(after: 1.2)
+                Task { @MainActor [weak self] in try? await Task.sleep(for: .seconds(3)); self?.secondEventPending.remove(norm) }
+            }
+            return
+        }
         await tick()
     }
 
     private func handleDeviceDisconnected(address: String) async {
         let norm = Self.normalize(address)
         disconnectTokens.removeValue(forKey: norm)
-        lowBatteryNotifiedAddresses.remove(norm)
+        batteryMonitor.reset(for: norm)
         trace("OS disconnect event")
         if let activeAddress, Self.normalize(activeAddress) == norm {
             await lostHeadset()
@@ -388,8 +472,15 @@ final class HeadphoneStore {
         if let active = activeDevice, phase == .audioOnly || battery == nil, let sysBat = active.battery {
             battery = sysBat
             batterySource = active.batterySource
+            trace("battery source: \(batterySource ?? "-") \(String(describing: battery)) (device list fallback)")
         }
         checkLowBattery()
+    }
+
+    /// The paired device whose Bluetooth name matches what the earbuds advertise (the advert has no address we can trust).
+    func pairedDevice(matching name: String?) -> PairedAudioDevice? {
+        guard let name = name?.lowercased(), !name.isEmpty else { return nil }
+        return devices.first { $0.name.lowercased() == name }
     }
 
     func connectDevice(_ target: PairedAudioDevice) {
@@ -579,10 +670,13 @@ final class HeadphoneStore {
         }
     }
 
-    /// Listen for a headset in pairing mode only while nothing is connected, the screen is awake, and Low Power Mode is off.
+    /// Listen for an opened case while the Mac and screen are awake and Low Power Mode is off, also when another headset
+    /// is connected (the radio filter is in hardware). The heavier search for a headset in pairing mode runs only while
+    /// nothing is connected.
     func updateNearbyScanning() {
         let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-        nearby.setActive(!asleep && !screenAsleep && !lowPower && !demo && !devices.contains { $0.isConnected })
+        nearby.allowsInquiry = !devices.contains { $0.isConnected }
+        nearby.setActive(!asleep && !screenAsleep && !lowPower && !demo)
     }
 
     // MARK: Driver Supervision
@@ -594,6 +688,7 @@ final class HeadphoneStore {
         refreshDeviceList()
 
         guard let device = preferredConnectedBluetoothDevice() else {
+            trace("tick: no connected audio device")
             await lostHeadset()
             return
         }
@@ -700,6 +795,7 @@ final class HeadphoneStore {
         eqBandLabels = caps.equalizerBandLabels
         eqRange = (caps.equalizerRange?.minimum ?? -10)...(caps.equalizerRange?.maximum ?? 10)
         verifiedOnThisModel = !caps.features.contains { $0.confidence == .protocolKnown }
+        rememberNoise()
     }
 
     private func refreshSnapshot() async {
@@ -721,12 +817,16 @@ final class HeadphoneStore {
 
     private func applySnapshot(_ snapshot: HeadphoneSnapshot) {
         if let bat = snapshot.battery {
-            battery = bat
-            batterySource = activeDriverName ?? "Headset"
+            // The driver is the only source while it reports: merge by part with its own earlier reading, never with macOS's.
+            let driverSource = activeDriverName ?? "Headset"
+            let previous = batterySource == driverSource ? battery : nil
+            battery = bat.merged(over: previous)
+            batterySource = driverSource
         } else if let addr = activeAddress, let sysBat = SystemBatteryReader.readBattery(forAddress: addr, name: name) {
             battery = sysBat
             batterySource = "macOS Bluetooth"
         }
+        trace("battery source: \(batterySource ?? "-") \(String(describing: battery))")
         let acceptedNoise = acceptsReported(snapshot.noiseMode)
         if acceptedNoise {
             noiseMode = snapshot.noiseMode
@@ -739,11 +839,12 @@ final class HeadphoneStore {
             if !eqEditing, eqTask == nil, eqBandsHold.accepts(eq.bands) { eqBands = eq.bands }
         }
         deviceControls.apply(snapshot: snapshot, acceptNoise: acceptedNoise)
+        rememberNoise()
         if supportsUltMode, let ult = snapshot.ultMode, ultHold.accepts(ult) {
             // Changed on the headset itself (its button), not by this app: tell the user, as for a noise-mode change.
             let changedOnHeadset = ultMode != nil && ultMode != ult
             ultMode = ult
-            if changedOnHeadset, settings.showConnectionHUD { ConnectionMonitor.shared.showHUD(store: self, reason: .ultChanged(ult)) }
+            if changedOnHeadset, settings.showConnectionHUD, !connectIsSettling { ConnectionMonitor.shared.showHUD(store: self, reason: .ultChanged(ult)) }
         }
         if let slots = snapshot.ultButton, ultSlotsHold.accepts(slots) { ultSlots = slots }
         if let vf = snapshot.voiceFocus, voiceHold.accepts(vf) { voiceFocus = vf }
@@ -765,20 +866,19 @@ final class HeadphoneStore {
         let prevMode = noiseMode
         applySnapshot(snapshot)
         refreshDeviceList()
-        if let newMode = noiseMode, newMode != prevMode, settings.showConnectionHUD {
+        if let newMode = noiseMode, let prevMode, newMode != prevMode, settings.showConnectionHUD, !connectIsSettling {
             ConnectionMonitor.shared.showHUD(store: self, reason: .modeChanged(newMode))
         }
     }
 
     private func checkLowBattery() {
-        guard settings.lowBatteryAlerts,
-              let addr = activeAddress,
-              let level = battery?.primaryLevel,
-              !(battery?.anyCharging ?? false),
-              level <= settings.lowBatteryThreshold else { return }
-        let norm = Self.normalize(addr)
-        guard lowBatteryNotifiedAddresses.insert(norm).inserted else { return }
-        ConnectionMonitor.shared.showHUD(store: self, reason: .lowBattery(level: level))
+        guard let addr = activeAddress, let bat = battery, !bat.isEmpty else { return }
+        let alerts = batteryMonitor.record(bat, for: addr, lowThreshold: settings.lowBatteryThreshold)
+        guard settings.lowBatteryAlerts, let top = alerts.min(by: { $0.percent < $1.percent }) else { return }
+        ConnectionMonitor.shared.showHUD(
+            store: self,
+            reason: .lowBattery(unit: top.unit, level: top.percent, isCritical: top.isCritical)
+        )
     }
 
     private func lostHeadset() async {

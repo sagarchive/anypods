@@ -29,8 +29,12 @@ public enum RealmeTLCodec {
 
         /// The spec describes the reply marker both as bit 15 and (in its wire examples) as bit 7 of the low
         /// byte. Real commands use neither bit, so mask both and the match is correct for either encoding.
+        /// The reply to `request`: same transfer id and either the same command or any reply-marked command. A real Buds Air 5
+        /// Pro acknowledges an EQ preset write (`0x0406`) with `0x810F` (status 00) plus `0x8124`, both carrying the write's transfer
+        /// id; matching on the command alone timed every preset change out. Device events (`0x0204`, `0x0504`) carry no reply
+        /// marker, so their own counter never collides.
         func isReply(to request: UInt16, transferID tx: UInt8) -> Bool {
-            transferID == tx && (command & 0x7F7F) == (request & 0x7F7F)
+            transferID == tx && ((command & 0x7F7F) == (request & 0x7F7F) || command & 0x8080 != 0)
         }
     }
 
@@ -87,15 +91,31 @@ public struct RealmeTLReassembler: Sendable {
         guard body.count >= 7, body[0] & 0x0F == 0 else { return nil } // single, plain, not a link ACK
         let command = UInt16(body[2]) | UInt16(body[3]) << 8
         let length = Int(body[5]) | Int(body[6]) << 8
-        guard body.count == 7 + length else { return nil }
-        return RealmeTLCodec.Packet(command: command, transferID: body[4], data: Array(body[7...]))
+        // Real earbuds append bytes after the declared data (the 0x0100 reply carries two extra), so require at least
+        // `length` bytes and ignore the rest. A shorter body is a truncated frame.
+        guard body.count >= 7 + length else { return nil }
+        return RealmeTLCodec.Packet(command: command, transferID: body[4], data: Array(body[7..<(7 + length)]))
     }
 
     // MARK: Payload parsers (`data` includes the leading status byte)
 
     /// `status, count, (role, level)×count`; role 1 = left, 2 = right, 3 = case; bit 7 = charging, `0x7F` = absent.
     public static func parseBattery(_ data: [UInt8]) -> BatterySnapshot? {
-        guard data.first == 0, data.count >= 2 else { return nil }
+        guard data.first == 0 else { return nil }
+        return batteryEntries(data)
+    }
+
+    /// Unsolicited `0x0204` event whose first byte is `0x01`: `01, count, (role, level)xcount`, only the parts that changed
+    /// (real frames: `01 03 (01,64) (02,5a) (03,64)` matched the full reading; `01 02 (01,64) (03,00)` was a partial).
+    /// Interpretation unverified beyond those frames. Merge the result over the previous reading, never replace it.
+    public static func parseBatteryEvent(_ data: [UInt8]) -> BatterySnapshot? {
+        guard data.first == 0x01 else { return nil }
+        return batteryEntries(data)
+    }
+
+    /// `[status or event id], count, (role, level)xcount`.
+    private static func batteryEntries(_ data: [UInt8]) -> BatterySnapshot? {
+        guard data.count >= 2 else { return nil }
         let count = Int(data[1])
         guard data.count >= 2 + count * 2 else { return nil }
         var level: [UInt8: (Int, Bool)] = [:]
@@ -103,6 +123,9 @@ public struct RealmeTLReassembler: Sendable {
             let role = data[2 + i * 2], raw = data[3 + i * 2]
             let percent = Int(raw & 0x7F)
             guard percent <= 100 else { continue }   // 0x7F = bud not present
+            // The case entry reads 0 while a bud is out of it (seen on a real Buds Air 5 Pro: `03 00` with the buds in the ears,
+            // `03 64` back in the case). Treat it as "not reporting", never as an empty case. Unverified for a truly flat case.
+            if role == 3, percent == 0, raw & 0x80 == 0 { continue }
             level[role] = (percent, raw & 0x80 != 0)
         }
         let snapshot = BatterySnapshot(
@@ -112,25 +135,61 @@ public struct RealmeTLReassembler: Sendable {
         return snapshot.isEmpty ? nil : snapshot
     }
 
-    /// `status, action, type, value`. Only values the spec names are mapped; anything else (for example the
-    /// unverified adaptive-ANC value) is `nil` rather than a guess.
+    /// ANC strengths: 1 = Mild, 2 = Moderate, 3 = Max, on the wire 0x20 / 0x10 / 0x04. From the vendor app (`TLHeadsetConnectionImp.O5`
+    /// maps its setting values 8 / 16 / 32 to wire 0x04 / 0x10 / 0x20 as one level list; its plain "noise cancelling" value 1 goes
+    /// to 0x08, the value a long press also gives: adaptive). Owner heard 0x08 as weak in a quiet room. 0x04 = Max is unverified by ear.
+    public static let ancLevelRange = IntegerRange(minimum: 1, maximum: 3)
+
+    public static func ancWireValue(level: Int) -> UInt8? {
+        switch level { case 1: 0x20; case 2: 0x10; case 3: 0x04; default: nil }
+    }
+
+    /// The full state from a `0x010C` reply: mode plus, for noise cancelling, the strength. Wind noise is a separate switch
+    /// and is added by the driver. Unknown values give `nil` (0x00 is what an unqueried read returns, not a mode).
+    public static func parseNoiseState(_ data: [UInt8]) -> NoiseControlState? {
+        guard data.count >= 4, data[0] == 0 else { return nil }
+        switch data[3] {
+        case 0x01: return .off
+        case 0x02: return .transparency()
+        case 0x04: return .anc(level: 3)
+        case 0x08: return .anc(adaptive: true)
+        case 0x10: return .anc(level: 2)
+        case 0x20: return .anc(level: 1)
+        default: return nil
+        }
+    }
+
+    /// Unsolicited `0x0204` event whose first byte is `0x03`: `03, action, type, value`, the noise mode the earbuds just
+    /// switched to (by a write, a touch gesture or the phone). Returned in `0x010C` reply form so the reply parsers apply.
+    /// Seen on a real Buds Air 5 Pro: `03 01 01 02` (Transparency), `03 01 01 08` (adaptive ANC), `03 01 01 01` (Off).
+    public static func noiseEventAsReply(_ data: [UInt8]) -> [UInt8]? {
+        guard data.count >= 4, data[0] == 0x03 else { return nil }
+        return [0x00] + data[1...]
+    }
+
+    /// True when a `0x010C` reply is a well-formed answer (status 0, action, type, value), whatever the value is.
+    public static func noiseReadAnswered(_ data: [UInt8]) -> Bool { data.count >= 4 && data[0] == 0 }
+
+    /// `status, action, type, value`. Only values the vendor app sends are mapped; anything else is `nil` rather than a guess.
     public static func parseNoiseMode(_ data: [UInt8]) -> NoiseControlMode? {
         guard data.count >= 4, data[0] == 0 else { return nil }
         switch data[3] {
         case 0x01: return .off
         case 0x02: return .transparency
-        case 0x08, 0x10, 0x20: return .noiseCancellation
+        case 0x04, 0x10, 0x20: return .noiseCancellation
+        case 0x08: return .adaptive
         default: return nil
         }
     }
 
-    /// Wire value for a mode. Noise cancelling is written as the strongest documented level (`0x08`).
+    /// Wire value for a mode. Noise cancelling is written as the strongest level (`0x04`).
     public static func noiseValue(for mode: NoiseControlMode) -> UInt8? {
         switch mode {
         case .off: 0x01
         case .transparency: 0x02
-        case .noiseCancellation: 0x08
-        case .adaptive, .windReduction: nil
+        case .noiseCancellation: 0x04
+        case .adaptive: 0x08
+        case .windReduction: nil
         }
     }
 }

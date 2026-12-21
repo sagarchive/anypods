@@ -2,6 +2,7 @@
 import SwiftUI
 import AppKit
 import AnyPodsCore
+@preconcurrency import IOBluetooth
 
 /// Developer aid: `ANYPODS_DEMO=1 ANYPODS_SNAPSHOT=/some/dir` renders the real views with demo data to PNGs
 /// (light and dark) and exits, so a screen can be inspected without clicking through the app.
@@ -22,9 +23,15 @@ enum SnapshotRunner {
             store.select(mode)
             save(DashboardView().environment(store), "state-\(mode.rawValue)", .light, CGSize(width: 880, height: 612), dir)
         }
+        store.select(.noiseCancellation)   // the panel with ANC strength showing
+        save(MenuBarPanel().environment(store), "panel-anc", .light, CGSize(width: 336, height: 640), dir)
+        store.select(.transparency)
         for scheme in [ColorScheme.light, .dark] {
             store.deviceControls.activeSection = "sound"
             save(DashboardView().environment(store), "control-centre", scheme, CGSize(width: 880, height: 660), dir)
+            if scheme == .light {   // stress: the Sound page at the tallest it can be, to read every row
+                save(DashboardView().environment(store), "control-centre-tall", scheme, CGSize(width: 880, height: 1040), dir)
+            }
             store.deviceControls.activeSection = "buttons"
             save(DashboardView().environment(store), "buttons", scheme, CGSize(width: 880, height: 640), dir)
             store.deviceControls.activeSection = "multipoint"
@@ -48,11 +55,17 @@ enum SnapshotRunner {
             ("pill-mode", .modeChanged(.transparency), false),
             ("pill-nc", .modeChanged(.noiseCancellation), false),
             ("pill-ult", .ultChanged(.ult2), false),
-            ("pill-lowbattery", .lowBattery(level: 12), false),
-        ]
+            ("pill-lowbattery", .lowBattery(unit: .left, level: 12, isCritical: false), false),
+            // Named after a paired, disconnected device (if there is one) so the Connect button is rendered.
+            ("pill-caseopen", .caseOpened(name: store.devices.first(where: { !$0.isConnected })?.name ?? "Nothing Ear (a)", battery: BatterySnapshot(left: 90, right: 85, caseLevel: 60)), true),
+            ("pill-caseopen-partial", .caseOpened(name: "realme Buds Air 5 Pro", battery: BatterySnapshot(left: 100, right: nil, caseLevel: 100, isLeftCharging: true)), true),
+            ("pill-caseopen-unknown", .caseOpened(name: "Unknown Buds", battery: BatterySnapshot(left: 90, right: 85, caseLevel: 60)), true),
+        ] + (IOBluetoothDevice(addressString: "00-11-22-33-44-55").map { device in
+            [("pill-nearby", ConnectionMonitor.HUDReason.nearby(NearbyHeadset(id: "001122334455", name: "realme Buds Air 5 Pro", device: device)), true)]
+        } ?? [])
         for (name, reason, expanded) in pill {
             // The pill's real height (band + caption or expanded card), on a grey stand-in for the desktop, with a margin all round.
-            let height: CGFloat = expanded ? 34 + 124 : (reason.hasCaption ? 34 + 36 : 34)
+            let height: CGFloat = expanded ? 34 + 124 + (name == "pill-caseopen" || name == "pill-nearby" ? 44 : 0) + (name.hasPrefix("pill-caseopen") ? ConnectionMonitor.partsExtra : 0) : (reason.hasCaption ? 34 + 36 : 34)
             // A black strip the height of the notch band stands in for the menu bar, which is what the pill grows out of.
             let pillView = ZStack(alignment: .top) {
                 Color.black.frame(height: 34)

@@ -66,7 +66,7 @@ struct MenuBarPanel: View {
     private var active: PairedAudioDevice? { store.activeDevice }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.sm) {
+        VStack(alignment: .leading, spacing: Space.md) {
             header
 
             if controlsExpanded, let active {
@@ -79,7 +79,7 @@ struct MenuBarPanel: View {
             Divider()
             footer
         }
-        .padding(Space.md)
+        .padding(Space.lg)
         .frame(width: 336)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear { store.refreshDeviceList() }
@@ -91,50 +91,51 @@ struct MenuBarPanel: View {
         Button {
             withAnimation(.smooth(duration: 0.3)) { controlsExpanded.toggle() }
         } label: {
-            HStack(spacing: Space.md) {
-                Image(systemName: active.map(DeviceGlyph.symbol(for:)) ?? "headphones")
-                    .font(.system(size: 17))
-                    .foregroundStyle(active != nil ? Color.primary : Color.secondary)
-                    .symbolEffect(.pulse, isActive: store.phase == .connecting)
-                    .frame(width: 38, height: 38)
-                    .background(Color.primary.opacity(active != nil ? 0.09 : 0.05), in: Circle())
+            // Identity on top, the earbuds drawn underneath: Left, Case, Right (owner's order). No radio signal strength:
+            // it is not something anyone acts on. Over-ear headphones keep one ring on the right.
+            VStack(alignment: .leading, spacing: Space.md) {
+                HStack(spacing: Space.md) {
+                    Image(systemName: active.map(DeviceGlyph.symbol(for:)) ?? "headphones")
+                        .font(.system(size: 17))
+                        .foregroundStyle(active != nil ? Color.primary : Color.secondary)
+                        .symbolEffect(.pulse, isActive: store.phase == .connecting)
+                        .frame(width: 38, height: 38)
+                        .background(Color.primary.opacity(active != nil ? 0.09 : 0.05), in: Circle())
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(active?.name ?? "No headphones connected")
-                        .font(.hhHeadline)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-
-                    HStack(spacing: Space.sm - 2) {
-                        Circle().fill(statusColor).frame(width: 6, height: 6)
-                        Text(subtitle)
-                            .font(.hhMicro)
-                            .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(active?.name ?? "No headphones connected")
+                            .font(.hhHeadline)
                             .lineLimit(1)
-                        if let rssi = active?.rssi { SignalBars(rssi: rssi) }
-                    }
-                }
-
-                Spacer(minLength: 0)
-
-                if let bat = store.battery ?? active?.battery {
-                    if bat.hasPerEarbudLevels {
-                        HStack(spacing: Space.xs) {
-                            if let l = bat.left { BudBadge(side: "L", level: l) }
-                            if let r = bat.right { BudBadge(side: "R", level: r) }
-                            if let c = bat.caseLevel { BudBadge(side: "Case", level: c) }
+                            .minimumScaleFactor(0.85)
+                        HStack(spacing: Space.xs + 2) {
+                            Circle().fill(statusColor).frame(width: 6, height: 6)
+                            Text(subtitle)
+                                .font(.hhMicro)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
-                    } else if let level = bat.primaryLevel {
+                    }
+                    // The text column takes every point the glyph and chevron leave, so the name is cut only when it truly cannot fit.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(1)
+
+                    if let bat = store.battery ?? active?.battery, !bat.hasPerEarbudLevels, let level = bat.primaryLevel {
                         BatteryRing(level: level, charging: bat.anyCharging, diameter: 32)
                     }
+
+                    if active != nil {
+                        Image(systemName: "chevron.right")
+                            .font(.hhTick.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(controlsExpanded ? 90 : 0))
+                            .padding(.trailing, Space.xs)
+                            .accessibilityHidden(true)
+                    }
                 }
 
-                if active != nil {
-                    Image(systemName: "chevron.right")
-                        .font(.hhTick.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(controlsExpanded ? 90 : 0))
-                        .accessibilityHidden(true)
+                if let bat = store.battery ?? active?.battery, bat.hasPerEarbudLevels {
+                    EarbudPartsRow(battery: bat, ink: .primary, glyphSize: 20, dividers: true)
+                        .groupSurface(vertical: Space.sm)
                 }
             }
             .contentShape(Rectangle())
@@ -152,8 +153,16 @@ struct MenuBarPanel: View {
                 ModePicker(modes: store.noiseModes, selection: store.noiseMode, compact: true) { store.select($0) }
             }
 
-            if store.phase == .ready, store.noiseMode == .transparency, !store.noiseModes.isEmpty {
+            if store.phase == .ready, store.noiseMode == .noiseCancellation, let range = store.deviceControls.ancLevelRange {
+                AncStrengthRow(range: range)
+                    .groupSurface()
+                    .transition(.opacity)
+            }
+
+            // Only what the headphone reported: realme has no transparency level, so it gets no slider (was shown anyway).
+            if store.phase == .ready, store.noiseMode == .transparency, store.supportsAmbientLevel || store.supportsVoiceFocus {
                 VStack(alignment: .leading, spacing: Space.sm) {
+                    if store.supportsAmbientLevel {
                     HStack {
                         Text("Transparency level").font(.hhBody)
                         Spacer()
@@ -166,6 +175,7 @@ struct MenuBarPanel: View {
                         label: "Transparency level",
                         onCommit: { store.commitAmbientLevel() }
                     )
+                    }
                     if store.supportsVoiceFocus {
                         SwitchRow(title: "Focus on voice", isOn: Binding(get: { store.voiceFocus }, set: { store.setVoiceFocus($0) }))
                     }
@@ -176,9 +186,13 @@ struct MenuBarPanel: View {
 
             soundGroup
 
+            if store.phase == .ready, !store.activeScenes.isEmpty {
+                ScenesStrip(compact: true)
+            }
+
             output(for: active)
         }
-        .animation(.smooth(duration: 0.28), value: store.noiseMode == .transparency)
+        .animation(.smooth(duration: 0.28), value: store.noiseMode)
     }
 
     /// ULT, equalizer and low latency share one surface with hairlines between, instead of three stacked cards.
@@ -186,6 +200,8 @@ struct MenuBarPanel: View {
         let rows: [AnyView] = store.phase != .ready ? [] : [
             store.supportsUltMode ? AnyView(UltQuickRow()) : nil,
             store.supportsEqualizer ? AnyView(EqualizerModule()) : nil,
+            store.deviceControls.supportsSpatialAudio ? AnyView(SwitchRow(title: "Spatial audio", symbol: "move.3d",
+                isOn: Binding(get: { store.deviceControls.spatialAudioOn ?? false }, set: { store.setSpatialAudio($0) }))) : nil,
             store.supportsLowLatency ? AnyView(SwitchRow(title: "Low latency", symbol: "bolt.horizontal.fill",
                 isOn: Binding(get: { store.lowLatency }, set: { store.setLowLatency($0) }))) : nil,
         ].compactMap { $0 }
@@ -225,7 +241,7 @@ struct MenuBarPanel: View {
                 .buttonStyle(ProminentPillStyle(compact: true))
             }
         }
-        .groupSurface()
+        .groupSurface(vertical: Space.sm)
     }
 
     // MARK: Other devices: folded by default; open on their own when nothing is connected, so you can connect one
@@ -266,22 +282,29 @@ struct MenuBarPanel: View {
             Button { ControlCentre.open() } label: {
                 Label("Settings & EQ", systemImage: "slider.horizontal.3")
             }
+            .help("Open settings and equalizer")
 
             if let active {
-                Button { store.disconnectDevice(active) } label: { Label("Disconnect", systemImage: "eject.fill") }
-                    .help("Disconnect \(active.name)")
+                Button { store.disconnectDevice(active) } label: {
+                    Label("Disconnect", systemImage: "eject.fill")
+                }
+                .help("Disconnect \(active.name)")
             }
 
             Spacer()
 
-            Button("Quit") { NSApp.terminate(nil) }
-                .foregroundStyle(.secondary)
+            Button { NSApp.terminate(nil) } label: {
+                Label("Quit", systemImage: "power")
+            }
+            .help("Quit AnyPods (⌘Q)")
+            .keyboardShortcut("q", modifiers: .command)
         }
         .buttonStyle(QuietButtonStyle())
         .font(.hhCaption.weight(.medium))
         .padding(.horizontal, -Space.sm) // quiet buttons carry their own inset; keep their text on the 16pt edge
     }
 
+    /// "L 100%  ·  Case 100%  ·  R 90%": one quiet line. A part that did not report is left out, never shown as 0.
     private var statusColor: Color {
         switch store.phase {
         case .ready: .green
@@ -306,17 +329,24 @@ struct MenuBarPanel: View {
 }
 
 /// One earbud (or the case): label over level, on one quiet well.
-private struct BudBadge: View {
+struct BudBadge: View {
     let side: String
     let level: Int
+    /// Share the row's width equally with sibling badges (the case-open card). Off = hug the content (the panel header).
+    var fill = false
 
     var body: some View {
         VStack(spacing: 1) {
             Text(side).font(.hhTick).foregroundStyle(.secondary)
-            Text("\(level)%").font(.hhMicro.weight(.semibold)).monospacedDigit()
+            Text("\(level)%")
+                .font(.hhMicro.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, Space.sm - 2)
         .padding(.vertical, Space.xs)
+        .frame(maxWidth: fill ? .infinity : nil)
         .background(Theme.well, in: RoundedRectangle(cornerRadius: Radius.control - 2, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(side == "L" ? "Left" : side == "R" ? "Right" : "Case") \(level) percent")

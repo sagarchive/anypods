@@ -15,14 +15,16 @@ final class ConnectionMonitor: NSObject {
         case connected(name: String, formFactor: DeviceFormFactor)
         case modeChanged(NoiseControlMode)
         case ultChanged(UltMode)
-        case lowBattery(level: Int)
+        case sceneApplied(name: String)
+        case lowBattery(unit: BatteryUnit, level: Int, isCritical: Bool)
+        case caseOpened(name: String?, battery: BatterySnapshot)
         case manual
         case nearby(NearbyHeadset)
 
         /// A change is told in a caption under the notch (name + detail): the wings beside the notch are too narrow for words.
         var hasCaption: Bool {
             switch self {
-            case .modeChanged, .ultChanged: true
+            case .modeChanged, .ultChanged, .sceneApplied, .lowBattery: true
             default: false
             }
         }
@@ -48,19 +50,79 @@ final class ConnectionMonitor: NSObject {
     private var geometry: NotchGeometry?
     private var topRight = false
     private var current: HUDReason = .manual
+    private weak var shownStore: HeadphoneStore?
+    /// Cards with a Connect / Pair button are taller by one button row (32) plus its gap (12).
+    private static let actionExtra: CGFloat = 44
+    /// The drawn bud / case / bud row is taller than the text tiles it replaced.
+    static let partsExtra: CGFloat = 24
+    private var actionExtra: CGFloat {
+        switch current {
+        case .nearby: Self.actionExtra
+        case .caseOpened(let name, _): Self.partsExtra + (shownStore?.pairedDevice(matching: name) != nil ? Self.actionExtra : 0)
+        default: 0
+        }
+    }
 
-    func showHUD(store: HeadphoneStore, reason: HUDReason) {
+    private var cardVisible: Bool { (panel?.isVisible ?? false) && model.appeared }
+
+    private static func kind(_ r: HUDReason) -> (PopupKind, String?) {
+        switch r {
+        case .connected(let name, _): (.connected, name)
+        case .caseOpened(let name, _): (.caseOpened, name)
+        case .nearby(let h): (.nearby, h.name)
+        case .modeChanged: (.modeChanged, nil)
+        case .ultChanged: (.ultChanged, nil)
+        case .sceneApplied: (.sceneApplied, nil)
+        case .lowBattery: (.lowBattery, nil)
+        case .manual: (.manual, nil)
+        }
+    }
+
+    private func admit(_ reason: HUDReason, userInitiated: Bool) -> PopupAdmission {
+        let shown = cardVisible ? Self.kind(current) : nil
+        let incoming = Self.kind(reason)
+        return PopupPolicy.admit(visible: shown?.0, visibleDevice: shown?.1, incoming: incoming.0, incomingDevice: incoming.1,
+                                 userInitiated: userInitiated)
+    }
+
+    /// `userInitiated`: the person asked for this (hotkey, scene, preview), so it always shows.
+    func showHUD(store: HeadphoneStore, reason: HUDReason, userInitiated: Bool = false) {
+        // Nothing to show for a headset that isn't there: the manual card (hotkey) is about the connected headphones.
+        if case .manual = reason, !store.devices.contains(where: \.isConnected) { return }
         topRight = store.settings.hudPosition == .topRight
         guard let geo = NotchGeometry.current(useNotch: !topRight) else { return }
+
+        let admission = admit(reason, userInitiated: userInitiated)
+        trace("hud: \(admission) \(Self.kind(reason).0)\(userInitiated ? " (user)" : "")")
+        if admission == .drop { return }
         geometry = geo
         current = reason
+        shownStore = store
         dismissTask?.cancel()
+        announce(reason, store: store)
 
-        model.expanded = false
+        if admission == .morph, let panel {
+            // Same window, same hosting view: only the content changes, and SwiftUI animates the height change.
+            var r = frame(expanded: true)
+            let h = max(r.height, panel.frame.height)   // never shrink the window mid-morph; the black pill hugs its content
+            r = NSRect(x: r.minX, y: r.maxY - h, width: r.width, height: h)
+            panel.setFrame(r, display: true)
+            withAnimation(motion(.smooth(duration: 0.35))) { model.reason = reason }
+            scheduleEnd(of: reason, store: store)
+            return
+        }
+
+        // Cards that carry an action open fully expanded in ONE motion (no compact band that then grows).
+        let opensExpanded: Bool = switch reason {
+        case .nearby, .manual, .connected, .caseOpened: true
+        default: false
+        }
+        model.reason = reason
+        model.expanded = opensExpanded
         model.appeared = false
 
         let view = NotchPillView(
-            store: store, reason: reason, model: model, geo: geo, wing: Self.wing,
+            store: store, model: model, geo: geo, wing: Self.wing,
             onHover: { [weak self] hovering in self?.setExpanded(hovering) },
             onClose: { [weak self] in self?.dismiss() },
             onOpen: { [weak self] in ControlCentre.open(); self?.dismiss() }
@@ -68,22 +130,21 @@ final class ConnectionMonitor: NSObject {
         let panel = panel ?? makePanel()
         self.panel = panel
         panel.contentView = FirstMouseHostingView(rootView: view)
-        panel.setFrame(frame(expanded: false), display: true)
+        panel.setFrame(frame(expanded: opensExpanded), display: true)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
 
-        announce(reason, store: store)
         Task { @MainActor in
-            withAnimation(self.motion(.spring(response: 0.42, dampingFraction: 0.78))) { self.model.appeared = true }
-            switch reason {
-            case .nearby, .manual, .connected: self.setExpanded(true, userInitiated: false) // the name has to be readable: open straight away
-            default: break
-            }
+            withAnimation(self.motion(.spring(response: 0.4, dampingFraction: 0.86))) { self.model.appeared = true }
         }
+        scheduleEnd(of: reason, store: store)
+    }
 
+    private func scheduleEnd(of reason: HUDReason, store: HeadphoneStore) {
         let lifetime: Double = switch reason {
-        case .modeChanged, .ultChanged: 2.4
-        case .lowBattery: 5.0
+        case .modeChanged, .ultChanged, .sceneApplied: 2.4
+        case .lowBattery: 5.5
+        case .caseOpened: 6.0
         case .connected: 3.6
         case .manual: 7.0
         case .nearby: 14.0
@@ -117,7 +178,11 @@ final class ConnectionMonitor: NSObject {
         case .connected(let name, _): "\(name) connected\(level)"
         case .modeChanged(let mode): "\(mode.title)"
         case .ultChanged(let mode): "ULT Power Sound, \(mode.title)"
-        case .lowBattery(let level): "Battery low, \(level) percent"
+        case .sceneApplied(let name): "Scene \(name) applied"
+        case .lowBattery(let unit, let level, let critical):
+            critical ? "Critical battery, \(unit.title) \(level) percent" : "Low battery, \(unit.title) \(level) percent"
+        case .caseOpened(_, let battery):
+            "Earbuds case opened, battery \(battery.primaryLevel ?? 0) percent"
         case .nearby(let headset): "\(headset.name) is ready to pair"
         case .manual: "\(store.name) \(level)"
         }
@@ -201,7 +266,8 @@ final class ConnectionMonitor: NSObject {
         model.expanded = expanded
         let screen = NSScreen.main ?? NSScreen.screens[0]
         let geo = NotchGeometry(screen: screen, hasNotch: true, notchWidth: 190, bandHeight: 34)
-        return AnyView(NotchPillView(store: store, reason: reason, model: model, geo: geo, wing: wing,
+        model.reason = reason
+        return AnyView(NotchPillView(store: store, model: model, geo: geo, wing: wing,
                                      onHover: { _ in }, onClose: { }, onOpen: { }))
     }
 
@@ -209,7 +275,7 @@ final class ConnectionMonitor: NSObject {
         guard let g = geometry else { return .zero }
         let compactWidth = g.hasNotch ? g.notchWidth + 2 * Self.wing : 236
         let width = expanded ? max(compactWidth, 330) : compactWidth
-        let height = g.bandHeight + (expanded ? Self.expandedExtra : current.hasCaption ? Self.captionHeight : 0)
+        let height = g.bandHeight + (expanded ? Self.expandedExtra + actionExtra : current.hasCaption ? Self.captionHeight : 0)
         let screen = g.screen.frame
         let top = g.hasNotch ? screen.maxY : g.screen.visibleFrame.maxY - 6
         let x = topRight ? g.screen.visibleFrame.maxX - width - 14 : screen.midX - width / 2
@@ -244,13 +310,13 @@ private struct NotchGeometry {
 private final class NotchModel {
     var appeared = false
     var expanded = false
+    var reason: ConnectionMonitor.HUDReason = .manual
 }
 
 // MARK: - View
 
 private struct NotchPillView: View {
     let store: HeadphoneStore
-    let reason: ConnectionMonitor.HUDReason
     let model: NotchModel
     let geo: NotchGeometry
     let wing: CGFloat
@@ -258,20 +324,25 @@ private struct NotchPillView: View {
     let onClose: () -> Void
     let onOpen: () -> Void
 
+    private var reason: ConnectionMonitor.HUDReason { model.reason }
+
     private var formFactor: DeviceFormFactor {
         if case .connected(_, let ff) = reason { return ff }
+        if case .caseOpened = reason { return .earbuds }
         return store.activeDevice?.formFactor ?? store.selectedDevice?.formFactor ?? .overEar
     }
 
     private var deviceName: String {
         if case .connected(let name, _) = reason { return name }
         if case .nearby(let headset) = reason { return headset.name }
+        if case .caseOpened(let name, _) = reason { return name ?? "Nearby earbuds" }   // the earbuds that sent the advert, never the app's selected device
         return store.name.isEmpty ? (store.selectedDevice?.name ?? "Headphones") : store.name
     }
 
     private var leftSymbol: String {
         if case .modeChanged(let mode) = reason { return mode.symbol }
         if case .ultChanged = reason { return "speaker.wave.3.fill" }
+        if case .sceneApplied = reason { return "slider.horizontal.3" }
         return DeviceGlyph.symbol(name: deviceName, formFactor: formFactor)
     }
 
@@ -284,7 +355,9 @@ private struct NotchPillView: View {
 
     private var rightText: String {
         switch reason {
-        case .lowBattery(let level): return "\(level)%"
+        case .lowBattery(_, let level, _): return "\(level)%"
+        case .caseOpened(_, let battery):
+            return battery.primaryLevel.map { "\($0)%" } ?? "Open"
         case .nearby:
             switch store.nearby.status {
             case .pairing: return "…"
@@ -292,19 +365,25 @@ private struct NotchPillView: View {
             case .failed: return "Retry"
             default: return "Pair"
             }
-        case .connected, .manual, .modeChanged, .ultChanged:
+        case .connected, .manual, .modeChanged, .ultChanged, .sceneApplied:
             if let level = store.battery?.primaryLevel { return "\(level)%" }
             return "On"
         }
     }
 
-    private var charging: Bool { store.battery?.anyCharging ?? false }
+    private var charging: Bool {
+        if case .caseOpened(_, let bat) = reason { return bat.anyCharging }
+        return store.battery?.anyCharging ?? false
+    }
 
     private var subtitle: String {
         switch reason {
-        case .lowBattery(let level): return "Low battery · \(level)%"
+        case .lowBattery(let unit, let level, let critical):
+            return "\(critical ? "Critical" : "Low battery") · \(unit.title) \(level)%"
         case .modeChanged(let mode): return "Noise Control · \(mode.title)"
         case .ultChanged(let mode): return "ULT Power Sound · \(mode.title)"
+        case .sceneApplied(let name): return "Scene · \(name)"
+        case .caseOpened(let name, _): return store.pairedDevice(matching: name) != nil ? "Ready to connect" : "Case open nearby"
         case .nearby:
             switch store.nearby.status {
             case .pairing: return "Pairing…"
@@ -313,7 +392,9 @@ private struct NotchPillView: View {
             default: return "Ready to pair"
             }
         case .connected, .manual:
-            return store.activeDevice?.isActiveOutput == true ? "Connected · Active Output" : "Connected"
+            var parts = [store.activeDevice?.isActiveOutput == true ? "Connected · Active Output" : "Connected"]
+            if let eta = store.estimatedBatteryRemainingText { parts.append(eta) }
+            return parts.joined(separator: " · ")
         }
     }
 
@@ -321,7 +402,7 @@ private struct NotchPillView: View {
         VStack(spacing: 0) {
             band.frame(height: geo.bandHeight)
             if model.expanded {
-                expandedBody.transition(.opacity.combined(with: .move(edge: .top)))
+                expandedBody.transition(.opacity)
             } else if let caption {
                 captionRow(caption).transition(.opacity)
             }
@@ -351,6 +432,10 @@ private struct NotchPillView: View {
             return (mode.title, detail)
         case .ultChanged(let mode):
             return (mode == .off ? "ULT off" : mode.title, "Power Sound")
+        case .sceneApplied(let name):
+            return (name, "Scene applied")
+        case .lowBattery(let unit, let level, let critical):
+            return (critical ? "Critical battery" : "Low battery", "\(unit.title) · \(level)%")
         default:
             return nil
         }
@@ -404,15 +489,23 @@ private struct NotchPillView: View {
 
     private var showsBatteryGlyph: Bool {
         switch reason {
-        case .connected, .manual, .modeChanged, .ultChanged: return store.battery?.primaryLevel != nil
-        case .lowBattery: return true
+        case .connected, .manual, .modeChanged, .ultChanged, .sceneApplied: return store.battery?.primaryLevel != nil
+        case .lowBattery, .caseOpened: return true
         default: return false
+        }
+    }
+
+    private var glyphLevel: Int? {
+        switch reason {
+        case .lowBattery(_, let level, _): return level
+        case .caseOpened(_, let bat): return bat.primaryLevel
+        default: return store.battery?.primaryLevel
         }
     }
 
     private var trailing: some View {
         HStack(spacing: Space.xs) {
-            if showsBatteryGlyph, let level = store.battery?.primaryLevel {
+            if showsBatteryGlyph, let level = glyphLevel {
                 Image(systemName: DeviceGlyph.battery(level, charging: charging))
                     .font(.system(size: 13))
                     .foregroundStyle(alertTint)
@@ -420,7 +513,30 @@ private struct NotchPillView: View {
             Text(rightText)
                 .font(.hhCaption.weight(.semibold))
                 .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(alertTint)
+        }
+    }
+
+    /// What the card shows for a connected headset: the noise-control picker, at once. Until the headset answers it shows
+    /// what this device offered and had selected last time (same size, so nothing moves when the real reading arrives).
+    @ViewBuilder private var liveSlot: some View {
+        let live = store.phase == .ready && !store.noiseModes.isEmpty
+        let known = live ? nil : store.rememberedNoise(forName: deviceName)
+        if live || known != nil {
+            // One picker whether the data is live or remembered: the selection moves, the view does not change.
+            ModePicker(modes: live ? store.noiseModes : (known?.modes ?? []),
+                       selection: live ? store.noiseMode : known?.mode, compact: true, oneRow: true) { mode in
+                if live { store.select(mode) }
+            }
+            .allowsHitTesting(live)
+            .animation(.smooth(duration: 0.25), value: store.noiseMode)
+        } else if let active = store.activeDevice, !active.isActiveOutput {
+            Button { store.routeAudioTo(active) } label: {
+                Label("Use for audio", systemImage: "speaker.wave.2.fill").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(ProminentPillStyle(compact: true))
         }
     }
 
@@ -433,11 +549,12 @@ private struct NotchPillView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .truncationMode(.tail)
-                    Text(subtitle)
+                    Text(store.notice ?? subtitle)   // a refused change says why here, where it was made
                         .font(.hhMicro)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
+                        .animation(.smooth(duration: 0.2), value: store.notice)
                 }
                 Spacer(minLength: Space.sm)
                 Button(action: onOpen) {
@@ -460,19 +577,18 @@ private struct NotchPillView: View {
                 }
                 .buttonStyle(ProminentPillStyle(compact: true))
                 .disabled(store.nearby.isPairing)
-            } else if store.phase == .ready, !store.noiseModes.isEmpty {
-                ModePicker(modes: store.noiseModes, selection: store.noiseMode, compact: true) { store.select($0) }
-            } else if let active = store.activeDevice, !active.isActiveOutput {
-                Button { store.routeAudioTo(active) } label: {
-                    Label("Use for audio", systemImage: "speaker.wave.2.fill").frame(maxWidth: .infinity)
+            } else if case .caseOpened(let advertised, let bat) = reason {
+                // Left bud, case, right bud: drawn, in that order, each with its level underneath.
+                EarbudPartsRow(battery: bat)
+                if let target = store.pairedDevice(matching: advertised), !target.isConnected {
+                    Button { store.connectDevice(target) } label: {
+                        Text(target.isConnecting ? "Connecting…" : "Connect").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(ProminentPillStyle(compact: true))
+                    .disabled(target.isConnecting)
                 }
-                .buttonStyle(ProminentPillStyle(compact: true))
-            } else if let level = store.battery?.primaryLevel {
-                HStack(spacing: Space.md) {
-                    DotMeter(fraction: Double(level) / 100, count: 24, tint: charging ? .green : .white)
-                    Text("\(level)%").font(.hhCaption.weight(.semibold)).monospacedDigit()
-                }
-                .frame(minHeight: Theme.pillCompact)
+            } else {
+                liveSlot
             }
         }
         .padding(.horizontal, Space.lg)

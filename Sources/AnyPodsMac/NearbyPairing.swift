@@ -3,6 +3,7 @@ import Foundation
 import CoreBluetooth
 @preconcurrency import IOBluetooth
 import Observation
+import AnyPodsCore
 
 /// A headset sitting in pairing mode within reach.
 struct NearbyHeadset: Identifiable, Equatable {
@@ -30,25 +31,32 @@ final class NearbyPairing: NSObject {
 
     @ObservationIgnored var onCandidate: ((NearbyHeadset) -> Void)?
     @ObservationIgnored var onPaired: ((IOBluetoothDevice) -> Void)?
+    /// Fires when an already-paired Fast Pair earbud case opens nearby with plain L/R/Case battery bytes (`showUI == true`).
+    @ObservationIgnored var onCaseOpened: ((String?, BatterySnapshot) -> Void)?
 
     @ObservationIgnored private var central: CBCentralManager?
     @ObservationIgnored private var inquiry: IOBluetoothDeviceInquiry?
     @ObservationIgnored private var pairing: IOBluetoothDevicePair?
     @ObservationIgnored private var lastInquiry = Date.distantPast
+    @ObservationIgnored private var lastCaseHUD = Date.distantPast
     @ObservationIgnored private var announced: Set<String> = []
     @ObservationIgnored nonisolated(unsafe) private var wantsScan = false
+    @ObservationIgnored private var resumeTask: Task<Void, Never>?
 
     nonisolated private static let fastPair = CBUUID(string: "FE2C")
-    /// Only react to a headset that is close, like AirPods' "bring the case near" gesture.
-    nonisolated private static let nearRSSI = -62
 
     /// The BLE listener for "headset in pairing mode nearby" runs only while it can matter: no audio headset is connected
     /// and the Mac is awake. A scan with duplicates wakes the CPU and shares the radio with your audio several times a
     /// second, so it is off the moment a headset is connected and across sleep.
+    /// Classic Bluetooth inquiry (finding a headset in pairing mode) disturbs audio that is streaming, so it only runs
+    /// while nothing is connected. Listening for an opened case is passive and always allowed.
+    @ObservationIgnored var allowsInquiry = true
+
     func setActive(_ on: Bool) {
         guard on != wantsScan else { return }
         wantsScan = on
         if !on {
+            resumeTask?.cancel()
             central?.stopScan()
         } else if let central {
             if central.state == .poweredOn { Self.beginScan(central) }
@@ -64,6 +72,21 @@ final class NearbyPairing: NSObject {
         central.scanForPeripherals(withServices: [fastPair], options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
     }
 
+    /// An open case (or a headset in pairing mode) advertises about ten times a second for as long as it stays open.
+    /// One advert is enough to act on, so the radio listener is switched off for a while and back on with a coalescable
+    /// timer. Cost of an open case: a handful of wakeups instead of hundreds. Adverts that need no action pause it briefly.
+    nonisolated private func pauseScan(_ central: CBCentralManager, for seconds: Double) {
+        central.stopScan()
+        Task { @MainActor in
+            self.resumeTask?.cancel()
+            self.resumeTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(seconds), tolerance: .seconds(seconds / 2))
+                guard !Task.isCancelled, let self, self.wantsScan, let central = self.central, central.state == .poweredOn else { return }
+                Self.beginScan(central)
+            }
+        }
+    }
+
     /// User-initiated scan (works for any headset in pairing mode, with or without a Fast Pair advert).
     func scanNow() {
         guard status != .scanning, !isPairing else { return }
@@ -75,8 +98,9 @@ final class NearbyPairing: NSObject {
         inquiry?.inquiryLength = 8
         inquiry?.updateNewDeviceNames = true
         self.inquiry = inquiry
-        if inquiry?.start() != kIOReturnSuccess { status = .failed("Couldn't start scanning") }
-        trace("nearby: inquiry started")
+        let result = inquiry?.start()
+        if result != kIOReturnSuccess { status = .failed("Couldn't start scanning") }
+        trace("nearby: inquiry started, start()=\(result.map { String(format: "0x%08x", $0) } ?? "nil")")
     }
 
     func pair(_ headset: NearbyHeadset) {
@@ -91,7 +115,8 @@ final class NearbyPairing: NSObject {
 
     var isPairing: Bool { if case .pairing = status { return true }; return false }
 
-    private func finishScan() {
+    private func finishScan(error: IOReturn = kIOReturnSuccess, aborted: Bool = false) {
+        trace("nearby: inquiry finished error=\(String(format: "0x%08x", error)) aborted=\(aborted)")
         inquiry = nil
         if case .scanning = status { status = .idle }
     }
@@ -109,12 +134,29 @@ extension NearbyPairing: CBCentralManagerDelegate {
                                     advertisementData: [String: Any], rssi RSSI: NSNumber) {
         guard let serviceData = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data],
               let payload = serviceData[Self.fastPair],
-              payload.count == 3, // 3 bytes = model ID = "discoverable / pairing mode". Longer payloads are account data (already paired).
-              RSSI.intValue > Self.nearRSSI, RSSI.intValue < 0 else { return }
-        Task { @MainActor in
-            guard Date().timeIntervalSince(self.lastInquiry) > 25, !self.isPairing else { return }
-            trace("nearby: Fast Pair pairing-mode advert, rssi \(RSSI)")
-            self.scanNow()
+              let advert = FastPairAdvert.parse([UInt8](payload)) else { return }
+        // Same test an Android phone applies: signal strength against the TX power the earbuds advertise.
+        let tx = (advertisementData[CBAdvertisementDataTxPowerLevelKey] as? NSNumber)?.intValue
+        guard FastPairAdvert.isClose(rssi: RSSI.intValue, txPower: tx) else { pauseScan(central, for: 5); return }   // someone else's earbuds across the room
+        switch advert {
+        case .pairingMode:
+            pauseScan(central, for: 30)
+            Task { @MainActor in
+                guard self.allowsInquiry, Date().timeIntervalSince(self.lastInquiry) > 25, !self.isPairing else { return }
+                trace("nearby: Fast Pair pairing-mode advert, rssi \(RSSI) tx \(tx.map(String.init) ?? "-")")
+                self.scanNow()
+            }
+        case .accountData(let showUI, let battery):
+            pauseScan(central, for: showUI ? 30 : 8)
+            let name = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name
+            trace("nearby: Fast Pair case advert showUI=\(showUI) L\(battery?.left.map(String.init) ?? "-") R\(battery?.right.map(String.init) ?? "-") C\(battery?.caseLevel.map(String.init) ?? "-")")
+            if showUI, let battery, !battery.isEmpty {
+                Task { @MainActor in
+                    guard Date().timeIntervalSince(self.lastCaseHUD) > 20, !self.isPairing else { return }
+                    self.lastCaseHUD = Date()
+                    self.onCaseOpened?(name, battery)
+                }
+            }
         }
     }
 }
@@ -131,10 +173,11 @@ extension NearbyPairing: IOBluetoothDeviceInquiryDelegate {
     }
 
     nonisolated func deviceInquiryComplete(_ sender: IOBluetoothDeviceInquiry!, error: IOReturn, aborted: Bool) {
-        Task { @MainActor in self.finishScan() }
+        Task { @MainActor in self.finishScan(error: error, aborted: aborted) }
     }
 
     private func consider(_ device: IOBluetoothDevice) {
+        trace("nearby: inquiry saw '\(device.name ?? "?")' class=0x\(String(device.deviceClassMajor, radix: 16)) paired=\(device.isPaired())")
         guard !device.isPaired(), device.deviceClassMajor == 0x04, let address = device.addressString else { return }
         let id = HeadphoneStore.normalize(address)
         let name = device.name ?? "Bluetooth headphones"

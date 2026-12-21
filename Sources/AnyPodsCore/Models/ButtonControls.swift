@@ -77,6 +77,28 @@ public enum ControlGesture: String, Codable, Hashable, Sendable, CaseIterable {
     }
 }
 
+extension ControlGesture {
+    /// The word for what your finger does on this surface: stems are pinched, physical buttons are pressed, touch
+    /// surfaces are tapped. (A Nothing Ear has "Pinch 1x/2x/3x/Hold"; a Jabra or Bose bud has "Press".)
+    public func title(on input: ControlInput) -> String {
+        switch (input, self) {
+        case (.pinchStem, .singleTap): "Single pinch"
+        case (.pinchStem, .doubleTap): "Double pinch"
+        case (.pinchStem, .tripleTap): "Triple pinch"
+        case (.pinchStem, .repeatTap): "Repeat pinch"
+        case (.pinchStem, .hold): "Pinch & hold"
+        case (.pinchStem, .doubleTapHold): "Double pinch & hold"
+        case (.button, .singleTap): "Single press"
+        case (.button, .doubleTap): "Double press"
+        case (.button, .tripleTap): "Triple press"
+        case (.button, .repeatTap): "Repeat press"
+        case (.button, .doubleTapHold): "Double press & hold"
+        case (.touchSurface, .hold): "Touch & hold"
+        default: title
+        }
+    }
+}
+
 /// Normalized action assignable to a headset button or touch gesture.
 public enum ButtonAction: Codable, Hashable, Sendable, Identifiable {
     case none

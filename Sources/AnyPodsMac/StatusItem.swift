@@ -86,6 +86,7 @@ final class StatusItemController: NSObject {
 
     private func render() {
         guard let button = item.button else { return }
+        item.isVisible = !store.hidesHeadset
         let symbol = store.activeDevice?.formFactor.symbolName ?? "headphones"
         let level = store.battery?.primaryLevel ?? store.activeDevice?.battery?.primaryLevel
         // Glyph and number are drawn into ONE template image, so the gap and the vertical centring are exact (a button's
@@ -151,7 +152,9 @@ enum ControlCentre {
         // The page's own ideal height, so the window is exactly as tall as what is on it (never scrolls, never empty).
         let titleBar = window.frame.height - window.contentLayoutRect.height // the title bar / toolbar the page draws under
         let ideal = host.fittingSize.height - titleBar
-        let wanted = ideal > 100 ? min(max(ideal, 440), 760) : 580
+        // Never taller than the screen it is on (minus the menu bar and a little air); a taller page scrolls inside.
+        let screenMax = (window.screen?.visibleFrame.height ?? 800) - 24
+        let wanted = ideal > 100 ? min(max(ideal, 440), max(screenMax, 440)) : 580
         let delta = wanted - window.frame.height
         guard abs(delta) > 0.5 else { return }
         var frame = window.frame

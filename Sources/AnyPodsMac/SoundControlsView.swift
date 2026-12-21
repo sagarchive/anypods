@@ -11,13 +11,24 @@ struct SoundControlsView: View {
     private var hasUlt: Bool { controlsReady && (store.supportsUltMode || store.supportsUltButton) }
     private var hasGenericBass: Bool { controlsReady && !hasUlt && store.deviceControls.bassBoostRange != nil }
     private var hasEq: Bool { controlsReady && store.supportsEqualizer }
+    private var hasEffects: Bool { controlsReady && (store.deviceControls.supportsSpatialAudio || store.deviceControls.supportsHighQualityAudio) }
 
     var body: some View {
+        // Fits the window when it can; on a short screen the same content scrolls instead of being cut off.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView(.vertical, showsIndicators: false) { content }
+        }
+    }
+
+    private var content: some View {
         HStack(alignment: .top, spacing: Space.lg) {
             VStack(spacing: Space.lg) {
                 if hasNoise { GenericNoiseTile() }
+                if controlsReady { Card(padding: Space.lg) { ScenesStrip() } }
                 if hasUlt { Card(padding: Space.lg) { UltCard() } }
                 if hasGenericBass { GenericBassBoostTile() }
+                if hasEffects { EffectsTile() }
                 GenericOutputTile()
             }
             .frame(width: hasEq ? 404 : nil)
@@ -25,7 +36,7 @@ struct SoundControlsView: View {
 
             if hasEq {
                 Card(padding: Space.lg, stretch: true) {
-                    GenericEqualizerView()
+                    EqualizerCard()
                 }
             }
         }
@@ -43,6 +54,15 @@ private struct GenericNoiseTile: View {
 
                 ModePicker(modes: store.noiseModes, selection: store.noiseMode) { store.select($0) }
                     .help("Cycle modes from anywhere with ⌃⌥N")
+
+                if store.noiseMode == .noiseCancellation, let range = store.deviceControls.ancLevelRange {
+                    AncStrengthRow(range: range)
+                }
+                if store.noiseMode == .noiseCancellation, store.deviceControls.supportsWindReduction {
+                    SwitchRow(title: "Reduce wind noise", isOn: Binding(
+                        get: { if case .anc(_, _, let wind)? = store.deviceControls.noiseState { return wind ?? false } else { return false } },
+                        set: { store.setWindReduction($0) }))
+                }
 
                 if store.noiseModes.contains(.transparency), store.supportsAmbientLevel {
                     let applies = store.noiseMode == .transparency
@@ -99,6 +119,47 @@ private struct GenericNoiseTile: View {
     }
 }
 
+/// Noise cancelling strength, in the shared `SegmentedChoice` look.
+struct AncStrengthRow: View {
+    @Environment(HeadphoneStore.self) private var store
+    let range: ClosedRange<Int>
+
+    private func title(_ level: Int) -> String {
+        range == 1...3 ? ["Mild", "Moderate", "Max"][level - 1] : "Level \(level)"
+    }
+
+    var body: some View {
+        let current: Int? = { if case .anc(let level, _, _)? = store.deviceControls.noiseState { return level } else { return nil } }()
+        VStack(alignment: .leading, spacing: Space.sm) {
+            Text("Strength").font(.hhBody)
+            // The app's own segmented control, like ULT: one look for every n-way choice (was the native one, white on grey).
+            SegmentedChoice(values: Array(range), selection: current, compact: true, title: title) { store.setAncLevel($0) }
+                .accessibilityLabel("Noise cancelling strength")
+        }
+    }
+}
+
+/// Switches that shape the sound but are not noise control. One row each, shown only when the earbuds have them.
+private struct EffectsTile: View {
+    @Environment(HeadphoneStore.self) private var store
+
+    var body: some View {
+        Card(padding: Space.lg) {
+            VStack(alignment: .leading, spacing: Space.md) {
+                TileTitle(text: "Effects")
+                if store.deviceControls.supportsSpatialAudio {
+                    SwitchRow(title: "Spatial audio", symbol: "move.3d", isOn: Binding(
+                        get: { store.deviceControls.spatialAudioOn ?? false }, set: { store.setSpatialAudio($0) }))
+                }
+                if store.deviceControls.supportsHighQualityAudio {
+                    SwitchRow(title: "High quality audio", detail: "May briefly reconnect the audio.", symbol: "waveform", isOn: Binding(
+                        get: { store.deviceControls.highQualityAudio ?? false }, set: { store.setHighQualityAudio($0) }))
+                }
+            }
+        }
+    }
+}
+
 private struct GenericBassBoostTile: View {
     @Environment(HeadphoneStore.self) private var store
 
@@ -118,87 +179,6 @@ private struct GenericBassBoostTile: View {
                         onCommit: { store.setBassBoostLevel(store.deviceControls.bassBoostLevel ?? range.lowerBound) }
                     )
                 }
-            }
-        }
-    }
-}
-
-private struct GenericEqualizerView: View {
-    @Environment(HeadphoneStore.self) private var store
-
-    var body: some View {
-        switch store.deviceControls.equalizerConfiguration {
-        case .parametric(_, let gainRange, _, _, _):
-            ParametricEqualizerCard(gainRange: gainRange)
-        case .graphic, .presetOnly, .none:
-            EqualizerCard(graphHeight: 236)
-        }
-    }
-}
-
-/// Parametric EQ view for headsets exposing floating-point `[filterType, freqHz, gainDb, Q]` bands (Nothing 8-band, JBL 10-band).
-private struct ParametricEqualizerCard: View {
-    @Environment(HeadphoneStore.self) private var store
-    let gainRange: DoubleRange
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.md) {
-            HStack {
-                TileTitle(text: "Parametric equalizer", trailing: "\(store.deviceControls.parametricBands.count) bands")
-                Spacer()
-                if !store.deviceControls.parametricBands.isEmpty {
-                    Button("Reset") {
-                        let flat = store.deviceControls.parametricBands.map {
-                            PEQBand(filterType: $0.filterType, frequencyHz: $0.frequencyHz, gainDb: 0, qFactor: $0.qFactor)
-                        }
-                        store.commitParametricBands(flat)
-                    }
-                    .buttonStyle(NeutralPillStyle(compact: true))
-                }
-            }
-
-            if store.deviceControls.parametricBands.isEmpty {
-                EqualizerCard(graphHeight: 200)
-            } else {
-                VStack(spacing: Space.sm) {
-                    ForEach(Array(store.deviceControls.parametricBands.enumerated()), id: \.offset) { idx, band in
-                        HStack(spacing: Space.md) {
-                            Text("\(Int(band.frequencyHz.rounded())) Hz")
-                                .font(.hhCaption)
-                                .monospacedDigit()
-                                .frame(width: 64, alignment: .leading)
-                            Text(band.filterType.title)
-                                .font(.hhMicro)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 72, alignment: .leading)
-                            DotSlider(
-                                value: Binding(
-                                    get: { store.deviceControls.parametricBands[idx].gainDb },
-                                    set: { newVal in
-                                        var updated = store.deviceControls.parametricBands
-                                        updated[idx] = PEQBand(
-                                            filterType: band.filterType,
-                                            frequencyHz: band.frequencyHz,
-                                            gainDb: gainRange.clamp(newVal),
-                                            qFactor: band.qFactor
-                                        )
-                                        store.deviceControls.parametricBands = updated
-                                    }
-                                ),
-                                range: gainRange.minimum...gainRange.maximum,
-                                step: 0.5,
-                                label: "Band \(idx + 1) gain",
-                                onCommit: { store.commitParametricBands(store.deviceControls.parametricBands) }
-                            )
-                            Text(String(format: "%+.1f dB", band.gainDb))
-                                .font(.hhMicro)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                                .frame(width: 54, alignment: .trailing)
-                        }
-                    }
-                }
-                .groupSurface(vertical: Space.sm)
             }
         }
     }

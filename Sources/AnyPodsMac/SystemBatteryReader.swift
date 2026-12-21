@@ -7,7 +7,14 @@ import AnyPodsCore
 /// Bluetooth registry entries). Works for AirPods, Beats, and any headset whose HFP/HID battery
 /// macOS tracks in IORegistry — even without a vendor RFCOMM driver.
 enum SystemBatteryReader {
+    /// macOS fallback reading. A case level of 0 is unknown here (macOS has no case reading), so it is dropped.
     static func readBattery(forAddress address: String?, name: String) -> BatterySnapshot? {
+        guard let raw = readRawBattery(forAddress: address, name: name) else { return nil }
+        let normalized = raw.treatingZeroCaseAsUnknown()
+        return normalized.isEmpty ? nil : normalized
+    }
+
+    private static func readRawBattery(forAddress address: String?, name: String) -> BatterySnapshot? {
         let normalizedTarget = address.map { normalize($0) }
         let normalizedName = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 

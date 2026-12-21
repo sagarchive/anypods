@@ -28,6 +28,10 @@ final class AppSettings {
     var showConnectionHUD: Bool {
         didSet { defaults.set(showConnectionHUD, forKey: "hh.showConnectionHUD") }
     }
+    /// Nothing about a headset shows (menu bar icon, window device) while none is connected.
+    var hideWhenDisconnected: Bool {
+        didSet { defaults.set(hideWhenDisconnected, forKey: "hh.hideWhenDisconnected") }
+    }
     var hudPosition: HUDPosition {
         didSet { defaults.set(hudPosition.rawValue, forKey: "hh.hudPosition") }
     }
@@ -63,6 +67,7 @@ final class AppSettings {
         defaults.register(defaults: [
             "hh.showConnectionHUD": true,
             "hh.hudPosition": HUDPosition.topCenter.rawValue,
+            "hh.hideWhenDisconnected": true,
             "hh.preserveStereoAudio": false,
             "hh.autoSwitchAudioOutput": false,
             "hh.autoPauseOnHeadsetRemoved": false,
@@ -72,6 +77,7 @@ final class AppSettings {
             "hh.globalHotkeysEnabled": true,
         ])
         self.showConnectionHUD = defaults.bool(forKey: "hh.showConnectionHUD")
+        self.hideWhenDisconnected = defaults.bool(forKey: "hh.hideWhenDisconnected")
         self.hudPosition = HUDPosition(rawValue: defaults.string(forKey: "hh.hudPosition") ?? "") ?? .topCenter
         self.preserveStereoAudio = defaults.bool(forKey: "hh.preserveStereoAudio")
         self.autoSwitchAudioOutput = defaults.bool(forKey: "hh.autoSwitchAudioOutput")

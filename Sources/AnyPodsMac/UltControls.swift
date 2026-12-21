@@ -19,9 +19,11 @@ struct SegmentedChoice<Value: Hashable>: View {
                 Button { onSelect(value) } label: {
                     Text(title(value))
                         .font((compact ? Font.hhCaption : .hhBody).weight(.medium))
+                        .lineLimit(1)
+                        .padding(.horizontal, Space.sm)   // text never touches the segment's edge
                         .foregroundStyle(selected ? Theme.onInk : Color.secondary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, compact ? Space.sm - 2 : Space.sm)
+                        .frame(height: compact ? Theme.pillCompact : Theme.pill)
                         .background {
                             if selected {
                                 RoundedRectangle(cornerRadius: radius - 3, style: .continuous)
@@ -64,8 +66,7 @@ struct UltCard: View {
                     Text("ULT button cycles through")
                         .font(.hhMicro)
                         .foregroundStyle(.secondary)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
-                        ForEach(store.ultSlots) { slot in
+                    EvenRows(items: store.ultSlots, maxPerRow: 4) { slot in
                             let locked = slot.enabled && enabledCount == 1 // the button needs at least one effect
                             Button { store.setUltSlot(slot.id, enabled: !slot.enabled) } label: {
                                 Text(slot.title)
@@ -81,7 +82,6 @@ struct UltCard: View {
                             .disabled(locked)
                             .accessibilityLabel(slot.title)
                             .accessibilityValue(slot.enabled ? "in the cycle" : "not in the cycle")
-                        }
                     }
                 }
             }

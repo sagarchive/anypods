@@ -26,6 +26,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let store = ControlCentre.store { ConnectionMonitor.shared.showHUD(store: store, reason: .manual) }
             }
         }
+        // Debug aid: ANYPODS_LIDREPLAY=<s> replays a lid-open (case advert, connect, mode read) to check it makes ONE card.
+        if let delay = ProcessInfo.processInfo.environment["ANYPODS_LIDREPLAY"].flatMap(Double.init) {
+            let name = ProcessInfo.processInfo.environment["ANYPODS_LIDREPLAY_NAME"] ?? "realme Buds Air 5 Pro"
+            func fire(_ after: Double, _ reason: ConnectionMonitor.HUDReason) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay + after) {
+                    guard let store = ControlCentre.store else { return }
+                    trace("replay: \(reason)")
+                    ConnectionMonitor.shared.showHUD(store: store, reason: reason)
+                }
+            }
+            fire(0, .caseOpened(name: name, battery: BatterySnapshot(left: 100, right: 90, caseLevel: 100)))
+            fire(1.5, .connected(name: name, formFactor: .earbuds))
+            fire(2.5, .modeChanged(.transparency))
+            fire(3.0, .ultChanged(.ult1))
+        }
         // Debug aid: ANYPODS_OPENPANEL=<seconds> opens the menu panel after that delay and logs its size.
         if let delay = ProcessInfo.processInfo.environment["ANYPODS_OPENPANEL"].flatMap(Double.init) {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
@@ -97,7 +112,7 @@ struct DashboardView: View {
                     case "diagnostics":
                         DiagnosticsStage()
                     default:
-                        if let device = store.selectedDevice {
+                        if let device = store.shownDevice {
                             DeviceDetailStage(device: device)
                         } else {
                             EmptyState()
@@ -138,6 +153,9 @@ private struct PreferencesStage: View {
                 Card {
                     VStack(alignment: .leading, spacing: Space.md) {
                         SectionLabel(text: "Connection pop-up")
+                        SwitchRow(title: "Hide AnyPods when nothing is connected",
+                                  detail: "No menu bar icon and no device in the window until a headphone connects. Pop-ups for nearby earbuds still appear.",
+                                  isOn: flag(\.hideWhenDisconnected))
                         SwitchRow(title: "Show a pop-up when headphones connect",
                                   detail: "Battery and quick controls appear under the notch.",
                                   isOn: flag(\.showConnectionHUD))
@@ -365,7 +383,7 @@ private struct EmptyState: View {
                 .foregroundStyle(.secondary)
             Text("Connect your headphones")
                 .font(.title.weight(.semibold))
-            Text("Pair a Bluetooth headset in macOS System Settings and it shows up here, with the connection pop-up, audio routing and its own controls.")
+            Text("Turn your headphones on, or open the case. Once they connect, their controls show up here. You can pair new ones in macOS System Settings.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

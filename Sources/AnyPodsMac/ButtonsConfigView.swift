@@ -171,7 +171,7 @@ private struct PresetKeySection: View {
                     Divider().opacity(0.45)
                     ForEach(fixedSorted, id: \.key) { gesture, action in
                         HStack {
-                            Text(gesture.title).font(.hhCaption).foregroundStyle(.secondary)
+                            Text(gesture.title(on: capability.input)).font(.hhCaption).foregroundStyle(.secondary)
                             Spacer()
                             Text(action.title).font(.hhCaption).foregroundStyle(.secondary)
                         }
@@ -221,7 +221,7 @@ private struct GestureBindingRow: View {
         HStack(spacing: Space.md) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: Space.sm) {
-                    Text(gesture.title).font(.hhBody)
+                    Text(gesture.title(on: capability.input)).font(.hhBody)
                     WriteStateBadge(state: writeState)
                 }
                 if case .rejected(let reason) = writeState {
@@ -242,11 +242,11 @@ private struct GestureBindingRow: View {
                 .font(.hhMicro)
                 .foregroundStyle(.secondary)
                 .disabled(writeState == .applying)
-                .accessibilityLabel("Reset \(gesture.title) to default")
+                .accessibilityLabel("Reset \(gesture.title(on: capability.input)) to default")
             }
 
             Picker(
-                gesture.title,
+                gesture.title(on: capability.input),
                 selection: Binding(
                     get: { currentAction },
                     set: { store.setButtonAction($0, side: capability.side, input: capability.input, gesture: gesture) }
@@ -260,7 +260,7 @@ private struct GestureBindingRow: View {
             .labelsHidden()
             .frame(width: 196)
             .disabled(writeState == .applying)
-            .accessibilityLabel("\(capability.side.title) \(gesture.title) action")
+            .accessibilityLabel("\(capability.side.title) \(gesture.title(on: capability.input)) action")
         }
         .frame(minHeight: Theme.pillCompact)
     }

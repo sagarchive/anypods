@@ -4,28 +4,53 @@ extension RealmeTLDriver {
     func performStage3(_ command: HeadphoneCommand, capabilities: HeadphoneCapabilities) async throws {
         switch command {
         case .setNoiseMode(let mode) where capabilities.noiseModes.contains(mode):
-            guard let value = RealmeTLReassembler.noiseValue(for: mode) else {
-                throw DriverError.unsupportedCommand(mode.rawValue)
-            }
+            // Noise cancelling comes back at the last strength the user chose (Max until told otherwise).
+            let wanted: NoiseControlState? = mode == .noiseCancellation ? .anc(level: lastAncLevel) : nil
+            let wire: UInt8? = mode == .noiseCancellation ? RealmeTLReassembler.ancWireValue(level: lastAncLevel)
+                                                          : RealmeTLReassembler.noiseValue(for: mode)
+            guard let value = wire else { throw DriverError.unsupportedCommand(mode.rawValue) }
             let ack = try await request(RealmeTLProtocol.Cmd.setNoise, [0x01, 0x01, value])
+            if ack.status == 0x0E { throw DriverError.notWorn }   // measured: 0x0E while both buds were in the case
             guard ack.status == 0 else {
                 throw DriverError.deviceRejected("noise control, status \(ack.status.map(String.init) ?? "none")")
             }
+            // Earbuds can apply a write a moment after acknowledging it, so read back a few times.
             var seen: NoiseControlMode?
+            var settled = false
             for attempt in 0..<4 {
                 if attempt > 0 { try await Task.sleep(for: .milliseconds(150)) }
-                let reply = try await request(RealmeTLProtocol.Cmd.getNoise)
+                let reply = try await request(RealmeTLProtocol.Cmd.getNoise, RealmeTLProtocol.Cmd.noiseQuery)
                 seen = RealmeTLReassembler.parseNoiseMode(reply.data)
-                if seen == mode { break }
+                settled = wanted.map { RealmeTLReassembler.parseNoiseState(reply.data) == $0 } ?? (seen == mode)
+                if settled { noteNoise(reply.data); break }
             }
             guard let seen else { throw DriverError.malformedResponse("noise control") }
-            guard seen == mode else {
+            guard settled else {
                 throw DriverError.deviceRejected("asked for \(mode.rawValue), earbuds report \(seen.rawValue)")
             }
             cachedNoiseMode = seen
 
         case .setNoiseState(let state):
-            try await performStage3(.setNoiseMode(state.primaryMode), capabilities: capabilities)
+            switch state {
+            case .off, .transparency:
+                try await performStage3(.setNoiseMode(state.primaryMode), capabilities: capabilities)
+            case .anc(_, true, _):
+                try await performStage3(.setNoiseMode(.adaptive), capabilities: capabilities)
+            case .anc(let level, _, let wind):
+                if let level {
+                    guard let range = capabilities.ancLevelRange, (range.minimum...range.maximum).contains(level) else {
+                        throw DriverError.unsupportedCommand("ANC strength \(level)")
+                    }
+                    lastAncLevel = level
+                }
+                if cachedNoiseState != .anc(level: lastAncLevel) {
+                    try await performStage3(.setNoiseMode(.noiseCancellation), capabilities: capabilities)
+                }
+                if let wind, capabilities.supportsWindReduction, wind != cachedWindNoise {
+                    try await writeSwitch(.windNoiseReduction, enabled: wind)
+                    cachedWindNoise = wind
+                }
+            }
 
         case .setLowLatency(let enabled) where capabilities.support(for: .lowLatencyMode) != nil:
             try await writeSwitch(.gameMode, enabled: enabled)
@@ -75,7 +100,7 @@ extension RealmeTLDriver {
                 frequenciesHz: base.frequenciesHz,
                 gainsDb: rounded
             )
-            let ack = try await request(RealmeTLProtocol.Cmd.setCustomEq, RealmeTLProtocol.encodeSetCustomEq(profile: updated))
+            let ack = try await request(RealmeTLProtocol.Cmd.setCustomEq, RealmeTLProtocol.encodeSetCustomEq(action: customEqIsPlaceholder ? 0x01 : 0x02, profile: updated))
             guard ack.status == 0 else { throw DriverError.deviceRejected("custom EQ status \(ack.status ?? 255)") }
             let reply = try await request(RealmeTLProtocol.Cmd.getCustomEq)
             guard let profiles = RealmeTLProtocol.parseCustomEq(reply.data),
@@ -83,7 +108,21 @@ extension RealmeTLDriver {
                   confirmed.gainsDb == rounded else {
                 throw DriverError.deviceRejected("custom EQ read-back mismatch")
             }
-            cachedCustomEq = confirmed
+            var final = confirmed
+            if !confirmed.isSelected {
+                // A built-in preset was in charge: an update (action 2) leaves it there. Action 1 = add/select per
+                // `docs/re/realme.md`; selecting an existing profile with it is unverified on hardware, so read back again.
+                let select = try await request(RealmeTLProtocol.Cmd.setCustomEq, RealmeTLProtocol.encodeSetCustomEq(action: 0x01, profile: updated))
+                guard select.status == 0 else { throw DriverError.deviceRejected("custom EQ select status \(select.status ?? 255)") }
+                let again = try await request(RealmeTLProtocol.Cmd.getCustomEq)
+                guard let picked = RealmeTLProtocol.parseCustomEq(again.data)?.first(where: { $0.eqID == updated.eqID }), picked.isSelected else {
+                    throw DriverError.deviceRejected("custom EQ was saved but the earbuds kept their built-in preset")
+                }
+                final = picked
+            }
+            cachedCustomEq = final
+            cachedEqPreset = "custom"
+            customEqIsPlaceholder = false
 
         case .setBassBoostLevel(let level) where capabilities.support(for: .bassBoost) != nil:
             let base = cachedDynamicBass ?? RealmeTLProtocol.DynamicBassState(minValue: -5, maxValue: 5, currentValue: 0)

@@ -17,6 +17,12 @@ final class DeviceControlsState {
     var parametricBands: [PEQBand] = []
     private(set) var bassBoostRange: ClosedRange<Int>?
     var bassBoostLevel: Int?
+    // Switches some earbuds have next to noise control. Shown only when the earbuds reported them.
+    private(set) var supportsWindReduction = false
+    private(set) var supportsSpatialAudio = false
+    private(set) var supportsHighQualityAudio = false
+    var spatialAudioOn: Bool?
+    var highQualityAudio: Bool?
 
     private(set) var buttonCapabilities: [ButtonCapability] = []
     private(set) var buttonBindings: [ButtonBinding] = []
@@ -45,6 +51,10 @@ final class DeviceControlsState {
         equalizerConfiguration = caps.resolvedEqualizerConfiguration
         buttonCapabilities = visible.contains(.gestureConfiguration) ? caps.buttonCapabilities : []
         bassBoostRange = visible.contains(.bassBoost) ? caps.bassBoostRange.map { $0.minimum...$0.maximum } : nil
+        // Sennheiser models wind reduction as a noise mode of its own, not as a switch.
+        supportsWindReduction = caps.supportsWindReduction && !caps.noiseModes.contains(.windReduction)
+        supportsSpatialAudio = visible.contains(.spatialAudio)
+        supportsHighQualityAudio = visible.contains(.codecPriority)
     }
 
     func apply(snapshot: HeadphoneSnapshot, acceptNoise: Bool) {
@@ -54,6 +64,8 @@ final class DeviceControlsState {
         if let presets = snapshot.buttonPresets { buttonPresets = presets }
         if let mp = snapshot.multipoint { multipointState = mp }
         if let bass = snapshot.bassBoostLevel { bassBoostLevel = bass }
+        if let spatial = snapshot.spatialAudio { spatialAudioOn = spatial != .off }
+        if let codec = snapshot.codecInfo { highQualityAudio = codec.prioritizeQuality }
         if let wear = snapshot.wearStatus {
             wearStatus = wear
             MediaPlaybackController.shared.handleWearStatus(wear)
@@ -68,6 +80,11 @@ final class DeviceControlsState {
         parametricBands = []
         bassBoostRange = nil
         bassBoostLevel = nil
+        supportsWindReduction = false
+        supportsSpatialAudio = false
+        supportsHighQualityAudio = false
+        spatialAudioOn = nil
+        highQualityAudio = nil
         buttonCapabilities = []
         buttonBindings = []
         buttonPresets = [:]

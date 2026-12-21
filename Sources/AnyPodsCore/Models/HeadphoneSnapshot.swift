@@ -25,6 +25,31 @@ public struct BatterySnapshot: Codable, Hashable, Sendable {
 
     public var hasPerEarbudLevels: Bool { left != nil || right != nil }
 
+    /// Keeps every part of this reading and fills each missing part from `previous`, so a partial update never
+    /// erases a part the earbuds reported before. Callers must only pass a `previous` from the same source.
+    public func merged(over previous: BatterySnapshot?) -> BatterySnapshot {
+        guard let previous else { return self }
+        return BatterySnapshot(
+            left: left ?? previous.left,
+            right: right ?? previous.right,
+            caseLevel: caseLevel ?? previous.caseLevel,
+            device: device ?? previous.device,
+            isCharging: isCharging ?? previous.isCharging,
+            isLeftCharging: isLeftCharging ?? previous.isLeftCharging,
+            isRightCharging: isRightCharging ?? previous.isRightCharging,
+            isCaseCharging: isCaseCharging ?? previous.isCaseCharging
+        )
+    }
+
+    /// macOS reports a case it cannot see as 0; that is unknown, not 0%.
+    public func treatingZeroCaseAsUnknown() -> BatterySnapshot {
+        guard caseLevel == 0 else { return self }
+        return BatterySnapshot(
+            left: left, right: right, device: device, isCharging: isCharging,
+            isLeftCharging: isLeftCharging, isRightCharging: isRightCharging, isCaseCharging: isCaseCharging
+        )
+    }
+
     public var primaryLevel: Int? {
         if let device { return device }
         let buds = [left, right].compactMap { $0 }

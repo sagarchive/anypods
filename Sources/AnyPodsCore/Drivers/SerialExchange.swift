@@ -12,8 +12,22 @@ import Foundation
 public actor SerialExchange<Packet: Sendable> {
     private struct Waiter {
         let matches: @Sendable (Packet) -> Bool
-        let continuation: CheckedContinuation<Packet, Error>
+        /// Called once, on this actor, with the reply or the failure.
+        let complete: (Result<Packet, Error>) -> Void
         var timeoutTask: Task<Void, Never>?
+    }
+
+    /// Collects the replies of one batch; only touched on the actor.
+    private final class BatchState: @unchecked Sendable {   // only ever touched on the actor
+        var results: [Packet?]
+        var remaining: Int
+        var continuation: CheckedContinuation<Void, Never>?
+        init(count: Int) { results = Array(repeating: nil, count: count); remaining = count }
+        func record(_ index: Int, _ result: Result<Packet, Error>) {
+            if case .success(let packet) = result { results[index] = packet }
+            remaining -= 1
+            if remaining == 0 { continuation?.resume(); continuation = nil }
+        }
     }
 
     private var busy = false
@@ -39,7 +53,7 @@ public actor SerialExchange<Packet: Sendable> {
                 guard !Task.isCancelled else { return }
                 await self?.finish(id, .failure(DriverError.timeout))
             }
-            waiters[id] = Waiter(matches: matches, continuation: continuation, timeoutTask: timeoutTask)
+            waiters[id] = Waiter(matches: matches, complete: { continuation.resume(with: $0) }, timeoutTask: timeoutTask)
             Task { [weak self] in
                 do {
                     try await send()
@@ -62,8 +76,43 @@ public actor SerialExchange<Packet: Sendable> {
                 guard !Task.isCancelled else { return }
                 await self?.finish(id, .failure(DriverError.timeout))
             }
-            waiters[id] = Waiter(matches: matches, continuation: continuation, timeoutTask: timeoutTask)
+            waiters[id] = Waiter(matches: matches, complete: { continuation.resume(with: $0) }, timeoutTask: timeoutTask)
         }
+    }
+
+    /// Sends several requests back to back and collects their replies, in the order given (`nil` = no reply in time).
+    /// Every waiter is registered before the first byte is sent. One turn for the whole batch, so it cannot interleave
+    /// with another exchange. Use it only for reads the device is known to answer out of lock-step.
+    public func exchangeBatch(
+        timeout: Duration,
+        items: [(send: @Sendable () async throws -> Void, matches: @Sendable (Packet) -> Bool)]
+    ) async -> [Packet?] {
+        guard !items.isEmpty else { return [] }
+        await acquireTurn()
+        defer { releaseTurn() }
+        let state = BatchState(count: items.count)
+        var ids: [UUID] = []
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            state.continuation = continuation
+            for (index, item) in items.enumerated() {
+                let id = UUID()
+                ids.append(id)
+                let timeoutTask = Task { [weak self] in
+                    try? await Task.sleep(for: timeout)
+                    guard !Task.isCancelled else { return }
+                    await self?.finish(id, .failure(DriverError.timeout))
+                }
+                waiters[id] = Waiter(matches: item.matches, complete: { state.record(index, $0) }, timeoutTask: timeoutTask)
+            }
+            let sendIDs = ids
+            let sends = items.map(\.send)
+            Task { [weak self] in
+                for (index, send) in sends.enumerated() {   // frames leave in the order given
+                    do { try await send() } catch { await self?.finish(sendIDs[index], .failure(error)) }
+                }
+            }
+        }
+        return state.results
     }
 
     /// Routes an incoming packet to the first matching waiter.
@@ -105,6 +154,6 @@ public actor SerialExchange<Packet: Sendable> {
     private func finish(_ id: UUID, _ result: Result<Packet, Error>) {
         guard let waiter = waiters.removeValue(forKey: id) else { return }
         waiter.timeoutTask?.cancel()
-        waiter.continuation.resume(with: result)
+        waiter.complete(result)
     }
 }

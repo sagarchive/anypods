@@ -34,6 +34,9 @@ public enum RealmeTLProtocol {
         public static let wearStatus: UInt16 = 0x0107
         public static let getGestures: UInt16 = 0x0108
         public static let getNoise: UInt16 = 0x010C
+        /// Query byte for `getNoise`. Without it a real Buds Air 5 Pro always answers value 0x00; with `01` it returns the
+        /// live mode (`00 01 01 08` while noise cancelling was on). Measured on hardware 2026-12-21.
+        public static let noiseQuery: [UInt8] = [0x01]
         public static let getSwitches: UInt16 = 0x010D
         public static let getEqPreset: UInt16 = 0x010F
         public static let getAutoPowerOff: UInt16 = 0x0111
@@ -80,7 +83,9 @@ public enum RealmeTLProtocol {
     public static func parseEqPreset(_ data: [UInt8]) -> String? {
         guard data.count >= 2, data[0] == 0 else { return nil }
         let raw = data[1]
-        return eqPresets.first(where: { $0.id == raw })?.preset.id ?? "preset_\(raw)"
+        // The vendor app (`TLHeadsetConnectionImp.T5`) knows only these four built-ins; any other id is a saved custom profile
+        // (a real Buds Air 5 Pro read back 04 with our custom profile, id 04, selected).
+        return eqPresets.first(where: { $0.id == raw })?.preset.id ?? "custom"
     }
 
     public static func eqPresetWireID(for id: String) -> UInt8? {

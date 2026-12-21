@@ -8,7 +8,10 @@ private actor FullFakeRealmeBuds: ByteTransport {
     private let out: AsyncStream<Data>.Continuation
     private var reassembler = RealmeTLReassembler()
 
-    var noise: UInt8 = 0x08
+    var noise: UInt8 = 0x04
+    /// A pair of earbuds with no saved custom EQ profile (the real Buds Air 5 Pro answers `00 00`).
+    var noSavedProfile = false
+    var lastCustomEqAction: UInt8?
     var eqPreset: UInt8 = 0x01
     var customEq = RealmeTLProtocol.CustomEQProfile(
         isSelected: true,
@@ -19,6 +22,7 @@ private actor FullFakeRealmeBuds: ByteTransport {
         frequenciesHz: [62, 250, 1000, 4000, 8000, 16000],
         gainsDb: [2, 1, 0, -1, 1, 2]
     )
+    func setNoSavedProfile(_ value: Bool) { noSavedProfile = value }
     var dynamicBass = RealmeTLProtocol.DynamicBassState(minValue: -5, maxValue: 5, currentValue: 2)
     var gestures: [RealmeTLProtocol.RawKeyFunction] = [
         .init(side: 0x01, button: 0x01, gesture: 0x02, function: 0x01), // L 2x -> play/pause
@@ -61,11 +65,19 @@ private actor FullFakeRealmeBuds: ByteTransport {
                 if let v = packet.data.first { eqPreset = v }
                 body = [0x00]
             case RealmeTLProtocol.Cmd.getCustomEq:
-                let encoded = RealmeTLProtocol.encodeSetCustomEq(action: 1, profile: customEq)
-                body = [0x00, 0x01] + encoded
+                if noSavedProfile {
+                    body = [0x00, 0x00]
+                } else {
+                    let encoded = RealmeTLProtocol.encodeSetCustomEq(action: 1, profile: customEq)
+                    body = [0x00, 0x01] + encoded
+                }
             case RealmeTLProtocol.Cmd.setCustomEq:
-                if let parsed = RealmeTLProtocol.parseCustomEq([0x00, 0x01] + packet.data)?.first {
+                lastCustomEqAction = packet.data.first
+                // A device cannot update a profile that does not exist: only "add" (0x01) creates one.
+                if let parsed = RealmeTLProtocol.parseCustomEq([0x00, 0x01] + packet.data)?.first,
+                   !noSavedProfile || packet.data.first == 0x01 {
                     customEq = parsed
+                    noSavedProfile = false
                 }
                 body = [0x00]
             case RealmeTLProtocol.Cmd.getDynamicBass:
@@ -162,10 +174,64 @@ struct RealmeStage3Tests {
         #expect(delete == [0x01, 0x60, 0x50, 0x40, 0x30, 0x20, 0x10, 0x02])
     }
 
+    @Test func earbudsWithNoSavedEqProfileStillOfferACustomEqualizerAndCreateItOnFirstEdit() async throws {
+        let fake = FullFakeRealmeBuds(); await fake.setNoSavedProfile(true)
+        let driver = RealmeTLDriver(timeout: .seconds(2)) { _ in fake }
+        try await driver.connect(to: identity)
+        await driver.waitForCompleteDiscovery()
+
+        let caps = try await driver.readCapabilities()
+        #expect(caps.support(for: .customEqualizer) != nil)
+        #expect(caps.equalizerBandLabels.count == 6)
+        let snap = try await driver.readSnapshot()
+        #expect(snap.equalizer?.bands == [0, 0, 0, 0, 0, 0])                    // flat stand-in, nothing written yet
+        #expect(await fake.lastCustomEqAction == nil)
+
+        try await driver.perform(.setEqualizerBands([0, 2, 0, -3, 1, 0]))
+        #expect(await fake.lastCustomEqAction == 0x01)                           // created, not updated
+        #expect(try await driver.readSnapshot().equalizer?.bands == [0, 2, 0, -3, 1, 0])
+
+        try await driver.perform(.setEqualizerBands([1, 2, 0, -3, 1, 0]))
+        #expect(await fake.lastCustomEqAction == 0x02)                           // now it exists: update
+    }
+
+    @Test func ancStrengthAndWindNoiseAreWrittenAndReadBack() async throws {
+        let fake = FullFakeRealmeBuds()
+        let driver = RealmeTLDriver(timeout: .seconds(2)) { _ in fake }
+        try await driver.connect(to: identity)
+        await driver.waitForCompleteDiscovery()
+
+        let caps = try await driver.readCapabilities()
+        #expect(caps.ancLevelRange == IntegerRange(minimum: 1, maximum: 3))      // Mild, Moderate, Max
+        #expect(caps.supportsWindReduction)
+        let first = try await driver.readSnapshot()
+        #expect(first.noiseState == .anc(level: 3, adaptive: nil, windReduction: false))   // the fake starts at 0x04 = Max
+
+        try await driver.perform(.setNoiseState(.anc(level: 1)))                  // Mild
+        #expect(await fake.noise == 0x20)
+        try await driver.perform(.setNoiseState(.anc(level: 2, windReduction: true)))
+        #expect(await fake.noise == 0x10)
+        #expect(await fake.switches[.windNoiseReduction] == true)
+
+        // Leaving noise cancelling and coming back restores the last strength, not Max.
+        try await driver.perform(.setNoiseMode(.transparency))
+        #expect(await fake.noise == 0x02)
+        try await driver.perform(.setNoiseMode(.noiseCancellation))
+        #expect(await fake.noise == 0x10)
+
+        // Adaptive is its own mode (0x08, what a long press on the bud selects).
+        try await driver.perform(.setNoiseMode(.adaptive))
+        #expect(await fake.noise == 0x08)
+        #expect(try await driver.readSnapshot().noiseMode == .adaptive)
+
+        await #expect(throws: DriverError.self) { try await driver.perform(.setNoiseState(.anc(level: 7))) }
+    }
+
     @Test func fullStage3DriverControlsEQGesturesSwitchesAndMultipointWithReadBack() async throws {
         let fake = FullFakeRealmeBuds()
         let driver = RealmeTLDriver(timeout: .seconds(2)) { _ in fake }
         try await driver.connect(to: identity)
+        await driver.waitForCompleteDiscovery()   // connect returns after the essential tier; the rest loads in the background
 
         let caps = try await driver.readCapabilities()
         #expect(Set(caps.userVisibleFeatures).isSuperset(of: [

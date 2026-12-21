@@ -29,11 +29,15 @@ enum DemoFixtures {
         let nothingID = "aa-bb-cc-dd-ee-03"
         let speakerID = "aa-bb-cc-dd-ee-04"
 
-        let ultBattery = BatterySnapshot(device: 78, isCharging: false)
+        // ANYPODS_DEMO_BUDS=1 swaps the active demo device for earbuds with the longest real name and per-bud levels,
+        // to check header layout (name width, battery line) without hardware.
+        let budsDemo = ProcessInfo.processInfo.environment["ANYPODS_DEMO_BUDS"] != nil
+        let partial = ProcessInfo.processInfo.environment["ANYPODS_DEMO_PARTIAL"] != nil   // buds in the ears: case not reporting
+        let ultBattery = budsDemo ? (partial ? BatterySnapshot(left: 70, right: 50, caseLevel: nil) : BatterySnapshot(left: 100, right: 90, caseLevel: 100)) : BatterySnapshot(device: 78, isCharging: false)
         let podsBattery = BatterySnapshot(left: 92, right: 88, caseLevel: 64, isCaseCharging: true)
 
         let devices = [
-            PairedAudioDevice(id: ultID, name: "ULT WEAR", address: ultID, brand: .sony, formFactor: .overEar,
+            PairedAudioDevice(id: ultID, name: budsDemo ? "realme Buds Air 5 Pro" : "ULT WEAR", address: ultID, brand: budsDemo ? .realme : .sony, formFactor: budsDemo ? .earbuds : .overEar,
                               isConnected: true, rssi: -52, battery: ultBattery, batterySource: "Sony MDR v2",
                               isActiveOutput: true, audioSampleRate: 48_000),
             PairedAudioDevice(id: podsID, name: "AirPods Pro", address: podsID, brand: .apple, formFactor: .earbuds,
@@ -77,13 +81,13 @@ enum DemoFixtures {
             .filter { !SonyV2.eqHiddenPresetIds.contains($0.id) }
             .map { EqualizerPreset(id: $0.id, title: $0.title) }
 
+        let realmeBands = ["62 Hz", "250 Hz", "1 kHz", "4 kHz", "8 kHz", "16 kHz"]
+        let realmePresets = RealmeTLProtocol.eqPresets.map(\.preset)
         let caps = HeadphoneCapabilities(
             features: [
                 FeatureSupport(.battery, confidence: .protocolKnown),
                 FeatureSupport(.noiseControl, confidence: .protocolKnown),
                 FeatureSupport(.transparency, confidence: .protocolKnown),
-                FeatureSupport(.ambientLevel, confidence: .protocolKnown),
-                FeatureSupport(.ambientVoiceFocus, confidence: .protocolKnown),
                 FeatureSupport(.equalizerPresets, confidence: .protocolKnown),
                 FeatureSupport(.customEqualizer, confidence: .protocolKnown),
                 FeatureSupport(.ultMode, confidence: .protocolKnown),
@@ -91,19 +95,32 @@ enum DemoFixtures {
                 FeatureSupport(.gestureConfiguration, confidence: .protocolKnown),
                 FeatureSupport(.multipoint, confidence: .protocolKnown),
                 FeatureSupport(.bassBoost, confidence: .protocolKnown),
-            ],
-            noiseModes: [.off, .noiseCancellation, .transparency],
-            ambientLevelRange: IntegerRange(minimum: 0, maximum: 20),
+            ] + (budsDemo ? [] : [
+                FeatureSupport(.ambientLevel, confidence: .protocolKnown),
+                FeatureSupport(.ambientVoiceFocus, confidence: .protocolKnown),
+            ]) + (budsDemo ? [
+                FeatureSupport(.spatialAudio, confidence: .protocolKnown),
+                FeatureSupport(.codecPriority, confidence: .protocolKnown),
+            ] : []),
+            // The realme demo mirrors the real Buds Air 5 Pro: four modes, no transparency level, 6 fixed bands at ±6 dB.
+            noiseModes: budsDemo ? [.off, .noiseCancellation, .adaptive, .transparency] : [.off, .noiseCancellation, .transparency],
+            ambientLevelRange: budsDemo ? nil : IntegerRange(minimum: 0, maximum: 20),
+            ancLevelRange: budsDemo ? IntegerRange(minimum: 1, maximum: 3) : nil,
+            supportsWindReduction: budsDemo,
             equalizerBandCount: 6,
-            equalizerPresets: presets,
-            equalizerBandLabels: ["Clear Bass", "400 Hz", "1 kHz", "2.5 kHz", "6.3 kHz", "16 kHz"],
-            equalizerRange: IntegerRange(minimum: -10, maximum: 10),
-            equalizerConfiguration: .graphic(
-                bandLabels: SonyV2.eqBandLabels,
-                range: IntegerRange(minimum: -10, maximum: 10),
-                step: 1.0,
-                presets: presets
-            ),
+            equalizerPresets: budsDemo ? realmePresets : presets,
+            equalizerBandLabels: budsDemo ? realmeBands : ["Clear Bass", "400 Hz", "1 kHz", "2.5 kHz", "6.3 kHz", "16 kHz"],
+            equalizerRange: budsDemo ? IntegerRange(minimum: -6, maximum: 6) : IntegerRange(minimum: -10, maximum: 10),
+            equalizerConfiguration: ProcessInfo.processInfo.environment["ANYPODS_DEMO_PEQ"] != nil
+                ? .parametric(bandCount: 8, gainRange: DoubleRange(minimum: -12, maximum: 12),
+                              frequencyRangeHz: DoubleRange(minimum: 20, maximum: 20_000),
+                              qRange: DoubleRange(minimum: 0.1, maximum: 10), presets: presets)
+                : .graphic(
+                    bandLabels: budsDemo ? realmeBands : SonyV2.eqBandLabels,
+                    range: budsDemo ? IntegerRange(minimum: -6, maximum: 6) : IntegerRange(minimum: -10, maximum: 10),
+                    step: 1.0,
+                    presets: budsDemo ? realmePresets : presets
+                ),
             buttonCapabilities: demoButtons,
             supportsMultipointList: true,
             bassBoostRange: IntegerRange(minimum: 0, maximum: 5)

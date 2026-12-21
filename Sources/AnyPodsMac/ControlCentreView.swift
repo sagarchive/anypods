@@ -8,7 +8,7 @@ import AnyPodsCore
 struct TopBar: View {
     @Environment(HeadphoneStore.self) private var store
 
-    private var device: PairedAudioDevice? { store.selectedDevice }
+    private var device: PairedAudioDevice? { store.shownDevice }
     private var onDevicePage: Bool { store.activeSidebarTab == "device" }
 
     /// One toolbar row, centred on the traffic lights' line: who (clear of the window buttons), then state and actions.
@@ -142,8 +142,8 @@ private struct HeaderBattery: View {
             if battery.hasPerEarbudLevels {
                 HStack(spacing: Space.md) {
                     if let l = battery.left { part("L", l, battery.isLeftCharging ?? false) }
-                    if let r = battery.right { part("R", r, battery.isRightCharging ?? false) }
                     if let c = battery.caseLevel { part("Case", c, battery.isCaseCharging ?? false) }
+                    if let r = battery.right { part("R", r, battery.isRightCharging ?? false) }
                 }
             } else if let level = battery.primaryLevel {
                 HStack(spacing: Space.xs) {

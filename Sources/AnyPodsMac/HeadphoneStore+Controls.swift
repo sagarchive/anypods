@@ -207,6 +207,49 @@ extension HeadphoneStore {
         }
     }
 
+    // MARK: - Noise cancelling strength, wind noise, spatial audio, high quality audio
+
+    /// Mild / Moderate / Max style strength for noise cancelling, written and read back by the driver.
+    func setAncLevel(_ level: Int) {
+        let previous = deviceControls.noiseState
+        var wind: Bool?
+        if case .anc(_, _, let w)? = previous { wind = w }
+        deviceControls.setNoiseState(.anc(level: level, adaptive: nil, windReduction: wind))
+        if isDemoMode { return }
+        runCommand(onSuccess: {}, onFailure: { _ in self.deviceControls.setNoiseState(previous) }) { driver in
+            try await driver.perform(.setNoiseState(.anc(level: level)))
+        }
+    }
+
+    func setWindReduction(_ enabled: Bool) {
+        let previous = deviceControls.noiseState
+        var level: Int?
+        if case .anc(let l, _, _)? = previous { level = l }
+        deviceControls.setNoiseState(.anc(level: level, adaptive: nil, windReduction: enabled))
+        if isDemoMode { return }
+        runCommand(onSuccess: {}, onFailure: { _ in self.deviceControls.setNoiseState(previous) }) { driver in
+            try await driver.perform(.setNoiseState(.anc(level: nil, adaptive: nil, windReduction: enabled)))
+        }
+    }
+
+    func setSpatialAudio(_ enabled: Bool) {
+        let previous = deviceControls.spatialAudioOn
+        deviceControls.spatialAudioOn = enabled
+        if isDemoMode { return }
+        runCommand(onSuccess: {}, onFailure: { _ in self.deviceControls.spatialAudioOn = previous }) { driver in
+            try await driver.perform(.setSpatialAudio(enabled ? .fixed : .off))
+        }
+    }
+
+    func setHighQualityAudio(_ enabled: Bool) {
+        let previous = deviceControls.highQualityAudio
+        deviceControls.highQualityAudio = enabled
+        if isDemoMode { return }
+        runCommand(onSuccess: {}, onFailure: { _ in self.deviceControls.highQualityAudio = previous }) { driver in
+            try await driver.perform(.setCodecPriority(prioritizeQuality: enabled))
+        }
+    }
+
     func commitParametricBands(_ bands: [PEQBand]) {
         let previous = deviceControls.parametricBands
         if isDemoMode {
@@ -214,6 +257,7 @@ extension HeadphoneStore {
             selectEqPreset("custom")
             return
         }
+        deviceControls.parametricBands = bands   // the graph moves now; a refused write puts it back
         runCommand(
             onSuccess: { self.deviceControls.parametricBands = bands },
             onFailure: { _ in self.deviceControls.parametricBands = previous }
@@ -221,5 +265,66 @@ extension HeadphoneStore {
             try await driver.perform(.setParametricEqualizer(bands))
         }
     }
+
+    // MARK: Universal sound profiles
+
+    /// This device's bands as (frequencies, gains, range, step), whatever kind of EQ it has. `nil` when the curve cannot be shaped.
+    private var curveBands: (freqs: [Double], gains: [Double], range: ClosedRange<Double>, step: Double)? {
+        if case .parametric(_, let gain, _, _, _) = deviceControls.equalizerConfiguration, !deviceControls.parametricBands.isEmpty {
+            let bands = deviceControls.parametricBands
+            return (bands.map(\.frequencyHz), bands.map(\.gainDb), gain.minimum...gain.maximum, 0.1)
+        }
+        guard !eqBands.isEmpty, eqBands.count == eqBandLabels.count else { return nil }
+        return (ProEqualizerCard.frequencies(for: eqBandLabels), eqBands.map(Double.init),
+                Double(eqRange.lowerBound)...Double(eqRange.upperBound), 1)
+    }
+
+    /// Writes gains to whichever kind of EQ the device has.
+    private func writeCurve(_ gains: [Double]) {
+        if case .parametric = deviceControls.equalizerConfiguration, !deviceControls.parametricBands.isEmpty {
+            commitParametricBands(zip(deviceControls.parametricBands, gains).map {
+                PEQBand(filterType: $0.filterType, frequencyHz: $0.frequencyHz, gainDb: $1, qFactor: $0.qFactor)
+            })
+        } else {
+            eqBands = gains.map { Int($0.rounded()) }
+            eqPreset = "custom"
+            commitEqBands()
+        }
+    }
+
+    /// Applies one of the universal profiles, read at this device's own bands (see `SoundProfile`). Same names on every device.
+    func applyProfile(_ profile: SoundProfile) {
+        guard let bands = curveBands else { return }
+        writeCurve(profile.gains(at: bands.freqs, range: bands.range, step: bands.step))
+    }
+
+    /// The profile the current curve matches. `nil` = Custom (or a built-in preset is in use, which no profile matches).
+    func activeProfile() -> SoundProfile? {
+        guard let bands = curveBands, usesOwnCurve else { return nil }
+        return SoundProfile.matching(bands.gains, at: bands.freqs, range: bands.range, step: bands.step)
+    }
+
+    /// True unless one of the headphone's built-in presets is in charge of the sound.
+    var usesOwnCurve: Bool { eqPreset == nil || eqPreset == "custom" || eqPresets.isEmpty }
+
+    /// The user's own curve for this device, saved whenever an edit leaves every profile (so Custom can bring it back).
+    var savedCustomCurve: [Double]? {
+        guard let key = customCurveKey, let curve = UserDefaults.standard.array(forKey: key) as? [Double],
+              curve.count == curveBands?.gains.count else { return nil }
+        return curve
+    }
+
+    func applySavedCustomCurve() {
+        if let curve = savedCustomCurve { writeCurve(curve) }
+    }
+
+    /// Called after a hand edit is committed: keeps the curve as this device's Custom unless it equals a profile.
+    func rememberCustomCurveIfNeeded() {
+        guard let key = customCurveKey, let bands = curveBands, usesOwnCurve,
+              SoundProfile.matching(bands.gains, at: bands.freqs, range: bands.range, step: bands.step) == nil else { return }
+        UserDefaults.standard.set(bands.gains, forKey: key)
+    }
+
+    private var customCurveKey: String? { (activeDevice?.name).map { "hh.customCurve.\($0)" } }
 }
 #endif

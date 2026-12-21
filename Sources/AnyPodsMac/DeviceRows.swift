@@ -179,7 +179,7 @@ private struct SwitcherRow: View {
                 if selected { Image(systemName: "checkmark").font(.hhCaption.weight(.semibold)) }
             }
             .padding(.horizontal, Space.md)
-            .padding(.vertical, Space.xs + 2)
+            .padding(.vertical, Space.sm)   // 28 glyph + 2x8 = 44, the list-row height
             .background(hover.on ? Theme.well : .clear, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
             .contentShape(Rectangle())
         }

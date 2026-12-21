@@ -44,6 +44,8 @@ public enum DriverError: Error, LocalizedError, Sendable {
     case transportUnavailable(String)
     case malformedResponse(String)
     case deviceRejected(String)
+    /// The earbuds refused because they are not being worn (realme answers status 0x0E while the buds are in the case).
+    case notWorn
     case timeout
 
     public var errorDescription: String? {
@@ -53,6 +55,7 @@ public enum DriverError: Error, LocalizedError, Sendable {
         case .transportUnavailable(let value): "Bluetooth transport unavailable: \(value)"
         case .malformedResponse(let value): "The headset returned an invalid response: \(value)"
         case .deviceRejected(let value): "The headset rejected the command: \(value)"
+        case .notWorn: "Wear the earbuds to change this"
         case .timeout: "The headset did not respond before the timeout."
         }
     }

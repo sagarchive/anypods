@@ -120,13 +120,14 @@ private struct MultipointHostRow: View {
                 HStack(spacing: Space.xs) {
                     if host.connected {
                         if !host.isCurrentSource {
-                            Button("Use") { store.performMultipoint(.switchSource, on: host) }
+                            Button { store.performMultipoint(.switchSource, on: host) } label: { Text("Use").frame(minWidth: 40) }
                                 .buttonStyle(ProminentPillStyle(compact: true))
                         }
-                        Button("Disconnect") { store.performMultipoint(.disconnect, on: host) }
+                        // One width for the row's main action, so Connect and Disconnect line up down the list.
+                        Button { store.performMultipoint(.disconnect, on: host) } label: { Text("Disconnect").frame(minWidth: 64) }
                             .buttonStyle(NeutralPillStyle(compact: true))
                     } else {
-                        Button("Connect") { store.performMultipoint(.connect, on: host) }
+                        Button { store.performMultipoint(.connect, on: host) } label: { Text("Connect").frame(minWidth: 64) }
                             .buttonStyle(NeutralPillStyle(compact: true))
                     }
 

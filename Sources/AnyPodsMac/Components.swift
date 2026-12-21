@@ -109,22 +109,62 @@ struct BatteryRing: View {
 }
 
 /// Gliding segmented control for Noise Control modes. Only displays modes the headset actually reported.
+/// Every group of buttons uses this: one row, or equal rows (2x2, 3x2, 3x3), each cell the same width. See `ButtonGrid`.
+struct EvenRows<Item, Content: View>: View {
+    let items: [Item]
+    let maxPerRow: Int
+    var spacing: CGFloat = Space.sm
+    @ViewBuilder let content: (Item) -> Content
+
+    var body: some View {
+        VStack(spacing: spacing) {
+            ForEach(ButtonGrid.rows(items.count, maxPerRow: maxPerRow), id: \.lowerBound) { row in
+                HStack(spacing: spacing) {
+                    ForEach(row, id: \.self) { content(items[$0]).frame(maxWidth: .infinity) }
+                }
+            }
+        }
+    }
+}
+
 struct ModePicker: View {
     let modes: [NoiseControlMode]
     let selection: NoiseControlMode?
     var compact = false
+    /// The notch card: its height is fixed, so the picker must stay one row (icons only if names do not fit).
+    var oneRow = false
     let onSelect: (NoiseControlMode) -> Void
     @Namespace private var glide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
+    private final class Width: ObservableObject { @Published var value: CGFloat = 0 }
+    @StateObject private var width = Width()
 
     private func bounceTrigger(_ selected: Bool) -> Bool { selected && !compact && !reduceMotion }
 
+    /// Every label keeps 8 pt inside its tile (owner rule: text never touches a button's edge). First layout that allows it:
+    /// one row with full names, one row with short names, then 2x2 with full names. Never shrink-to-fit text. The notch card
+    /// has a fixed height, so `oneRow` stays one row and drops to icons (with tooltips) when even short names do not fit.
+    private var layout: (perRow: Int, short: Bool, iconsOnly: Bool) {
+        let font = NSFont.systemFont(ofSize: NSFont.preferredFont(forTextStyle: .subheadline).pointSize, weight: .medium)
+        func fits(_ perRow: Int, short: Bool) -> Bool {
+            guard width.value > 0 else { return perRow == modes.count && short == compact }
+            let tile = (width.value - 8 - CGFloat(perRow - 1) * 4) / CGFloat(perRow)
+            let widest = modes.map { ((short ? $0.shortTitle : $0.title) as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+            return widest + 2 * Space.sm <= tile
+        }
+        if !compact, fits(modes.count, short: false) { return (modes.count, false, false) }
+        if fits(modes.count, short: true) { return (modes.count, true, false) }
+        if oneRow { return (modes.count, true, true) }
+        if modes.count % 2 == 0, modes.count > 2, fits(2, short: false) { return (2, false, false) }
+        return (modes.count, true, false)
+    }
+
     var body: some View {
         let radius: CGFloat = compact ? 12 : Radius.group
+        let layout = layout
         // Equal columns: an HStack sizes tiles by their label, so "Noise Cancellation" came out wider than "Off".
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: max(modes.count, 1)), spacing: 4) {
-            ForEach(modes, id: \.self) { mode in
+        EvenRows(items: modes, maxPerRow: layout.perRow, spacing: 4) { mode in
                 let selected = mode == selection
                 Button { onSelect(mode) } label: {
                     VStack(spacing: compact ? 3 : 6) {
@@ -134,12 +174,13 @@ struct ModePicker: View {
                             .contentTransition(.symbolEffect(.replace))
                             .symbolEffect(.bounce, options: .speed(1.4), value: bounceTrigger(selected))
                             .frame(height: compact ? 18 : 24) // glyphs differ in height; one slot keeps the labels on one line
-                        Text(compact ? mode.shortTitle : mode.title)
-                            .font(compact ? Font.hhMicro : Font.hhMicro.weight(.medium))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .padding(.horizontal, compact ? 0 : 6)
-                            .frame(height: 16)
+                        if !layout.iconsOnly {
+                            Text(layout.short ? mode.shortTitle : mode.title)
+                                .font(Font.hhMicro)
+                                .lineLimit(1)
+                                .padding(.horizontal, Space.sm)
+                                .frame(height: 16)
+                        }
                     }
                     .foregroundStyle(selected ? Theme.onInk : Color.secondary)
                     .frame(maxWidth: .infinity)
@@ -154,9 +195,9 @@ struct ModePicker: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScaleStyle())
+                .help(mode.title)
                 .accessibilityLabel(mode.title)
                 .accessibilityAddTraits(selected ? .isSelected : [])
-            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Noise control")
@@ -165,6 +206,9 @@ struct ModePicker: View {
         .animation(reduceMotion ? .easeInOut(duration: 0.12) : .spring(response: 0.32, dampingFraction: 0.86), value: selection)
         .padding(4)
         .background(Theme.well, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .background(GeometryReader { geo in
+            Color.clear.onAppear { width.value = geo.size.width }.onChange(of: geo.size.width) { _, w in width.value = w }
+        })
     }
 }
 
@@ -201,18 +245,26 @@ struct NeutralPillStyle: ButtonStyle {
     }
 }
 
-/// Apple-style press feedback: dips on touch-down, springs back on release.
+/// Apple-style press feedback for tiles and chips that draw their own fill: a hover lift (a Mac pointer hovers before it
+/// presses), a dip on touch-down, a spring back on release, dimmed when disabled.
 struct PressScaleStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { PressBody(configuration: configuration) }
 
     private struct PressBody: View {
         let configuration: ButtonStyleConfiguration
+        @StateObject private var hover = HoverBox()
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.colorScheme) private var scheme
 
         var body: some View {
             configuration.label
+                .brightness(hover.on && isEnabled ? (scheme == .dark ? 0.06 : -0.04) : 0)
+                .opacity(isEnabled ? 1 : 0.4)
                 .scaleEffect(configuration.isPressed && !reduceMotion ? 0.94 : 1)
                 .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+                .animation(.easeOut(duration: 0.12), value: hover.on)
+                .onHover { hover.on = $0 }
         }
     }
 }
@@ -312,29 +364,6 @@ struct SwitchRow: View {
         .frame(minHeight: Theme.pillCompact)
         .contentShape(Rectangle())
         .onTapGesture { isOn.toggle() }
-    }
-}
-
-/// Bluetooth RSSI signal strength bars.
-struct SignalBars: View {
-    let rssi: Int
-
-    private var level: Int {
-        if rssi >= -55 { return 4 }
-        if rssi >= -68 { return 3 }
-        if rssi >= -80 { return 2 }
-        return 1
-    }
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 2) {
-            ForEach(1...4, id: \.self) { bar in
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(bar <= level ? Color.green : Color.secondary.opacity(0.28))
-                    .frame(width: 3, height: 4 + CGFloat(bar) * 2.5)
-            }
-        }
-        .help("Bluetooth signal: \(rssi) dBm")
     }
 }
 
