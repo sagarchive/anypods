@@ -37,6 +37,7 @@ actor FakeULT900NHeadset: ByteTransport {
     private(set) var playbackIdx: UInt8 = 0
     private(set) var wearStatusByte: UInt8 = 0x00 // worn
     private(set) var speakToChatByte: UInt8 = 0x01 // OFF
+    private let modelName: String
     private(set) var autoPowerOffByte: UInt8 = 0x01 // 30m
     private(set) var autoPowerOffLastByte: UInt8 = 0x01
     private(set) var codecPriorityByte: UInt8 = 0x00 // LDAC / quality
@@ -52,8 +53,10 @@ actor FakeULT900NHeadset: ByteTransport {
         eqPresets: [(UInt8, String)] = [(0x00, ""), (0x10, ""), (0x16, ""), (0xA0, ""), (0xA1, "")],
         writeLag: Int = 0,
         ignoresSets: Bool = false,
-        buttonCapPayload: [UInt8]? = SonyStage1Tests.sampleF103Fixture
+        buttonCapPayload: [UInt8]? = SonyStage1Tests.sampleF103Fixture,
+        modelName: String = "WH-ULT900N"
     ) {
+        self.modelName = modelName
         self.t1Functions = t1Functions
         self.t2Functions = t2Functions
         self.eqBandCount = eqBandCount
@@ -113,7 +116,7 @@ actor FakeULT900NHeadset: ByteTransport {
         case (0x00, 0x00): return [0x01, 0x00, 0x02, 0x00, 0x01, 0x01]
         case (0x02, 0x00): return [0x03, 0x00, 0x00]
         case (0x04, 0x01):
-            let s = Array("WH-ULT900N".utf8)
+            let s = Array(modelName.utf8)
             return [0x05, 0x01, UInt8(s.count)] + s
         case (0x04, 0x02):
             let s = Array("1.2.3".utf8)
@@ -493,6 +496,21 @@ struct SonyStage1Tests {
             try await Task.sleep(for: .milliseconds(15))
         }
         #expect(await fake.sentFrames.count > before)
+    }
+
+    @Test func ultPowerSoundOnlyOnUltClassHeadsets() async throws {
+        // ULT WEAR: ULT mode offered, even if the user renamed it (the headset still reports its model).
+        let ult = SonyMDRDriver(timeout: .seconds(2)) { _ in FakeULT900NHeadset() }
+        try await ult.connect(to: DeviceIdentity(displayName: "My Headphones", brand: .sony))
+        await ult.waitForCompleteDiscovery()
+        #expect(try await ult.readCapabilities().support(for: .ultMode) != nil)
+
+        // A non-ULT Sony that shares the EQ+ULT command: no ULT card.
+        let xm = SonyMDRDriver(timeout: .seconds(2)) { _ in FakeULT900NHeadset(modelName: "WH-1000XM5") }
+        try await xm.connect(to: DeviceIdentity(displayName: "WH-1000XM5", brand: .sony))
+        await xm.waitForCompleteDiscovery()
+        #expect(try await xm.readCapabilities().support(for: .ultMode) == nil)
+        #expect(try await xm.readCapabilities().support(for: .equalizerPresets) != nil)   // EQ itself is unaffected
     }
 
     @Test func speakToChatAutoPowerOffAudioSafeListeningAndLRBatteryVectors() async throws {

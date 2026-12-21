@@ -739,7 +739,7 @@ final class HeadphoneStore {
             if !eqEditing, eqTask == nil, eqBandsHold.accepts(eq.bands) { eqBands = eq.bands }
         }
         deviceControls.apply(snapshot: snapshot, acceptNoise: acceptedNoise)
-        if let ult = snapshot.ultMode, ultHold.accepts(ult) {
+        if supportsUltMode, let ult = snapshot.ultMode, ultHold.accepts(ult) {
             // Changed on the headset itself (its button), not by this app: tell the user, as for a noise-mode change.
             let changedOnHeadset = ultMode != nil && ultMode != ult
             ultMode = ult

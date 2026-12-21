@@ -374,12 +374,21 @@ public actor SonyMDRDriver: HeadphoneDriver {
         onUnsolicited?(buildSnapshot())   // tells the app to pick up the new capabilities
     }
 
+    /// ULT Power Sound exists only on Sony's ULT-class products. The shared EQ+ULT command (0x53) is not proof on its own,
+    /// so require "ULT" in the Bluetooth name or in the model name the headset reports (a renamed headset still counts),
+    /// or the ULT-button command (0x58), which only ULT products advertise.
+    private var isUltClass: Bool {
+        [identity?.displayName, identity?.model].contains { $0?.uppercased().contains("ULT") == true }
+            || discovery.hasT1(.ultSoundEffectAssign)
+    }
+
     private func makeCapabilities(buttonCaps: [ButtonCapability], autoPowerOffOptions: [Int], supportsMultipointList: Bool) -> HeadphoneCapabilities {
+        let features = isUltClass ? draft.features : draft.features.filter { $0.feature != .ultMode }
         let eqConfig: EqualizerConfiguration? = (!draft.eqPresets.isEmpty && !draft.eqBandLabels.isEmpty && draft.eqRange != nil)
             ? .graphic(bandLabels: draft.eqBandLabels, range: draft.eqRange!, step: 1.0, presets: draft.eqPresets)
             : (!draft.eqPresets.isEmpty ? .presetOnly(presets: draft.eqPresets) : nil)
         return HeadphoneCapabilities(
-            features: draft.features,
+            features: features,
             noiseModes: draft.modes,
             ambientLevelRange: draft.modes.isEmpty ? nil : IntegerRange(minimum: 0, maximum: SonyV2.maxAmbientLevel),
             equalizerBandCount: draft.eqBandCount,
