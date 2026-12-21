@@ -92,7 +92,7 @@ extension SonyMDRDriver {
 
     /// Sony headsets ACK writes immediately and apply them ~10–200 ms later.
     /// Poll read-back until the headset reports the expected state or attempts exhaust.
-    func confirm<T>(_ read: () async throws -> T, until agrees: (T) -> Bool) async throws -> T {
+    func confirm<T: Sendable>(_ read: () async throws -> T, until agrees: (T) -> Bool) async throws -> T {
         try Task.checkCancellation()
         var latest = try await read()
         var attempts = 0
