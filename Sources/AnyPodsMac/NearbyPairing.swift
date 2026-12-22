@@ -38,6 +38,7 @@ final class NearbyPairing: NSObject {
     @ObservationIgnored private var inquiry: IOBluetoothDeviceInquiry?
     @ObservationIgnored private var pairing: IOBluetoothDevicePair?
     @ObservationIgnored private var lastInquiry = Date.distantPast
+    @ObservationIgnored private var inquiryGap = 25.0
     @ObservationIgnored private var lastCaseHUD = Date.distantPast
     @ObservationIgnored private var announced: Set<String> = []
     @ObservationIgnored nonisolated(unsafe) private var wantsScan = false
@@ -45,11 +46,10 @@ final class NearbyPairing: NSObject {
 
     nonisolated private static let fastPair = CBUUID(string: "FE2C")
 
-    /// The BLE listener for "headset in pairing mode nearby" runs only while it can matter: no audio headset is connected
-    /// and the Mac is awake. A scan with duplicates wakes the CPU and shares the radio with your audio several times a
-    /// second, so it is off the moment a headset is connected and across sleep.
+    /// The BLE listener runs only while a card could show (`EnergyPolicy`): off once a headphone is connected, across
+    /// sleep, in Low Power Mode and with pop-ups turned off.
     /// Classic Bluetooth inquiry (finding a headset in pairing mode) disturbs audio that is streaming, so it only runs
-    /// while nothing is connected. Listening for an opened case is passive and always allowed.
+    /// while nothing is connected.
     @ObservationIgnored var allowsInquiry = true
 
     func setActive(_ on: Bool) {
@@ -142,7 +142,10 @@ extension NearbyPairing: CBCentralManagerDelegate {
         case .pairingMode:
             pauseScan(central, for: 30)
             Task { @MainActor in
-                guard self.allowsInquiry, Date().timeIntervalSince(self.lastInquiry) > 25, !self.isPairing else { return }
+                guard self.allowsInquiry, !self.isPairing else { return }
+                let step = EnergyPolicy.inquiryGap(current: self.inquiryGap, sinceLast: Date().timeIntervalSince(self.lastInquiry))
+                self.inquiryGap = step.nextGap
+                guard step.mayStart else { return }
                 trace("nearby: Fast Pair pairing-mode advert, rssi \(RSSI) tx \(tx.map(String.init) ?? "-")")
                 self.scanNow()
             }

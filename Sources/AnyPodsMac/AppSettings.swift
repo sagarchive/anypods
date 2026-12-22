@@ -26,8 +26,12 @@ final class AppSettings {
     private let defaults = UserDefaults.standard
 
     var showConnectionHUD: Bool {
-        didSet { defaults.set(showConnectionHUD, forKey: "hh.showConnectionHUD") }
+        didSet {
+            defaults.set(showConnectionHUD, forKey: "hh.showConnectionHUD")
+            onPopupsChanged?()   // pop-ups off = nothing to listen for
+        }
     }
+    @ObservationIgnored var onPopupsChanged: (() -> Void)?
     /// Nothing about a headset shows (menu bar icon, window device) while none is connected.
     var hideWhenDisconnected: Bool {
         didSet { defaults.set(hideWhenDisconnected, forKey: "hh.hideWhenDisconnected") }

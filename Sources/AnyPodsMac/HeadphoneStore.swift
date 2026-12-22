@@ -14,7 +14,6 @@ struct PairedAudioDevice: Identifiable, Hashable {
     let formFactor: DeviceFormFactor
     var isConnected: Bool
     var isConnecting: Bool = false
-    var rssi: Int?
     var battery: BatterySnapshot?
     var batterySource: String?
     var isActiveOutput: Bool = false
@@ -164,6 +163,7 @@ final class HeadphoneStore {
         }
 
         setupHotkeys()
+        settings.onPopupsChanged = { [weak self] in self?.updateNearbyScanning() }
 
         if ProcessInfo.processInfo.environment["ANYPODS_DEMO"] != nil {
             loadDemo(DemoFixtures.make())
@@ -329,6 +329,7 @@ final class HeadphoneStore {
 
         connectingIDs.remove(norm)
         if skipAddress == addr { skipAddress = nil }
+        retryDelay = 3   // something happened: retrying is worth it again
         refreshDeviceList()
 
         if selectedDeviceID == nil || devices.first(where: { $0.id == selectedDeviceID })?.isConnected != true {
@@ -419,11 +420,6 @@ final class HeadphoneStore {
             let connected = dev.isConnected()
             let formFactor = DeviceFormFactor.infer(name: devName, minorClass: UInt32(dev.deviceClassMinor))
             let brand = HeadphoneBrand.infer(fromName: devName)
-            let rssiVal: Int? = connected ? {
-                let r = Int(dev.rawRSSI())
-                return (r < 0 && r > -127) ? r : nil
-            }() : nil
-
             let audioOut = audio.outputDevice(matchingName: devName, address: rawAddr)
             let isOut = audioOut?.id == audio.defaultOutputID && audioOut != nil
 
@@ -451,7 +447,6 @@ final class HeadphoneStore {
                 formFactor: formFactor,
                 isConnected: connected,
                 isConnecting: connectingIDs.contains(norm),
-                rssi: rssiVal,
                 battery: bat,
                 batterySource: src,
                 isActiveOutput: isOut,
@@ -465,7 +460,7 @@ final class HeadphoneStore {
             if a.isActiveOutput != b.isActiveOutput { return a.isActiveOutput }
             return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
-        devices = list
+        if list != devices { devices = list }   // no redraw of every surface for an unchanged list
         updateNearbyScanning()
 
         // Keep active headset's fallback battery updated even for audio-only devices (AirPods/Beats/realme).
@@ -533,6 +528,7 @@ final class HeadphoneStore {
 
             trace("openConnection succeeded for \(target.name)")
             if self.skipAddress == target.address { self.skipAddress = nil }
+            self.retryDelay = 3
             try? await Task.sleep(for: .milliseconds(700))
             self.audio.refreshAll()
             if self.settings.autoSwitchAudioOutput {
@@ -595,6 +591,7 @@ final class HeadphoneStore {
 
     func retryControlChannel() {
         skipAddress = nil
+        retryDelay = 3
         Task { @MainActor in
             await activeDriver?.disconnect()
             activeDriver = nil
@@ -620,13 +617,19 @@ final class HeadphoneStore {
     }
 
     private func scheduleRetry() {
-        tickSoon(after: retryDelay)
-        retryDelay = min(retryDelay * 2, 60)
+        guard let wait = EnergyPolicy.retryWait(retryDelay) else {
+            trace("control channel still refused: no more retries until a connect, wake or panel open")
+            phase = .audioOnly   // stop saying "Opening control channel…" (and pulsing) when nothing is being opened
+            return
+        }
+        tickSoon(after: wait)
+        retryDelay *= 2
     }
 
     /// The user looked: refresh once if the data is old. Replaces polling in the background.
     func refreshIfStale() {
         guard !demo, !asleep, Date().timeIntervalSince(lastPoll) > 60 else { return }
+        retryDelay = 3
         Task { await tick() }
     }
 
@@ -645,6 +648,7 @@ final class HeadphoneStore {
                 guard let self else { return }
                 self.asleep = false
                 self.screenAsleep = false
+                self.retryDelay = 3
                 self.updateNearbyScanning()
                 self.tickSoon(after: 2)   // the radio needs a moment after wake; the OS connect event usually beats this
             }
@@ -670,13 +674,14 @@ final class HeadphoneStore {
         }
     }
 
-    /// Listen for an opened case while the Mac and screen are awake and Low Power Mode is off, also when another headset
-    /// is connected (the radio filter is in hardware). The heavier search for a headset in pairing mode runs only while
-    /// nothing is connected.
+    /// Adverts are listened for only when a card could show (see `EnergyPolicy`); a connected speaker does not count as
+    /// headphones. The heavier search for a headset in pairing mode also needs nothing at all to be connected.
     func updateNearbyScanning() {
-        let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         nearby.allowsInquiry = !devices.contains { $0.isConnected }
-        nearby.setActive(!asleep && !screenAsleep && !lowPower && !demo)
+        nearby.setActive(!demo && EnergyPolicy.shouldListenForAdverts(
+            popupsOn: settings.showConnectionHUD,
+            headphonesConnected: devices.contains { $0.isConnected && $0.formFactor != .speaker },
+            asleep: asleep, screenAsleep: screenAsleep, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled))
     }
 
     // MARK: Driver Supervision
@@ -865,7 +870,11 @@ final class HeadphoneStore {
         }
         let prevMode = noiseMode
         applySnapshot(snapshot)
-        refreshDeviceList()
+        // The earbuds push every few seconds. Update their row only: rebuilding the list re-reads every paired device.
+        if let address = activeAddress, let i = devices.firstIndex(where: { $0.id == Self.normalize(address) }), devices[i].battery != battery {
+            devices[i].battery = battery
+            devices[i].batterySource = batterySource
+        }
         if let newMode = noiseMode, let prevMode, newMode != prevMode, settings.showConnectionHUD, !connectIsSettling {
             ConnectionMonitor.shared.showHUD(store: self, reason: .modeChanged(newMode))
         }

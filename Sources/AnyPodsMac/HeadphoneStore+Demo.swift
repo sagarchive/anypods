@@ -38,7 +38,7 @@ enum DemoFixtures {
 
         let devices = [
             PairedAudioDevice(id: ultID, name: budsDemo ? "realme Buds Air 5 Pro" : "ULT WEAR", address: ultID, brand: budsDemo ? .realme : .sony, formFactor: budsDemo ? .earbuds : .overEar,
-                              isConnected: true, rssi: -52, battery: ultBattery, batterySource: "Sony MDR v2",
+                              isConnected: true, battery: ultBattery, batterySource: "Sony MDR v2",
                               isActiveOutput: true, audioSampleRate: 48_000),
             PairedAudioDevice(id: podsID, name: "AirPods Pro", address: podsID, brand: .apple, formFactor: .earbuds,
                               isConnected: false, battery: podsBattery, batterySource: "macOS Bluetooth"),
@@ -90,12 +90,12 @@ enum DemoFixtures {
                 FeatureSupport(.transparency, confidence: .protocolKnown),
                 FeatureSupport(.equalizerPresets, confidence: .protocolKnown),
                 FeatureSupport(.customEqualizer, confidence: .protocolKnown),
-                FeatureSupport(.ultMode, confidence: .protocolKnown),
-                FeatureSupport(.buttonSoundEffects, confidence: .protocolKnown),
                 FeatureSupport(.gestureConfiguration, confidence: .protocolKnown),
                 FeatureSupport(.multipoint, confidence: .protocolKnown),
                 FeatureSupport(.bassBoost, confidence: .protocolKnown),
             ] + (budsDemo ? [] : [
+                FeatureSupport(.ultMode, confidence: .protocolKnown),
+                FeatureSupport(.buttonSoundEffects, confidence: .protocolKnown),
                 FeatureSupport(.ambientLevel, confidence: .protocolKnown),
                 FeatureSupport(.ambientVoiceFocus, confidence: .protocolKnown),
             ]) + (budsDemo ? [

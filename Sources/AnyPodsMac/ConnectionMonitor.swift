@@ -226,14 +226,14 @@ final class ConnectionMonitor: NSObject {
                 try? await Task.sleep(for: .milliseconds(250))
             }
             try? await Task.sleep(for: .milliseconds(2600))
-            await self?.closeWhenCursorIsAway()
+            self?.closeWhenCursorIsAway()
         }
     }
 
-    /// Waits while the cursor is on the card, then closes. A card nobody is looking at does not stay on screen.
-    private func closeWhenCursorIsAway() async {
-        while hovering, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(250)) }
-        guard !Task.isCancelled else { return }
+    /// Closes unless the cursor is on the card. Leaving the card restarts the close timer (see `setExpanded`), so nothing
+    /// has to keep checking where the cursor is.
+    private func closeWhenCursorIsAway() {
+        guard !Task.isCancelled, !hovering else { return }
         dismiss()
     }
 
@@ -241,7 +241,7 @@ final class ConnectionMonitor: NSObject {
         dismissTask?.cancel()
         dismissTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
-            await self?.closeWhenCursorIsAway()
+            self?.closeWhenCursorIsAway()
         }
     }
 

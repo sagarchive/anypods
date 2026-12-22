@@ -19,23 +19,26 @@ It is a menu-bar app: no Dock icon, no window until you ask for one.
 
 | | |
 |---|---|
-| **Menu-bar panel** | One click from the menu bar: noise mode, Transparency level (where the headphones report one), ULT mode, equalizer, output switching. |
-| **Notch pill** | When headphones connect, a pill grows out of the notch with the name and battery. Hover it for noise modes. It tells you when a button press on the headphones changed something. |
-| **Settings & EQ** | Equalizer (presets and custom bands), button and touch remapping, multipoint device management, preferences (including opt-in auto-pause on removal) and a diagnostics log. Pages only appear when the connected headset reports support. |
-| **Fast connect** | Opens the control channel in about a second, shows the essentials first and loads the rest in the background. Writes nothing to the headphones until you change something. |
-| **Easy on the battery** | No polling timers and no constant Bluetooth scanning. The app wakes for connect, disconnect, sleep and wake events and when you open it. It scans for nearby headphones only while none is connected. |
-| **Honest controls** | Only what your headphones actually report is shown. Every change is read back from the device before the UI says it worked. |
-| **Works with any headphones** | Output switching, battery and *Stereo audio lock* (stops macOS dropping to call-quality audio when the Mac mic is in use) work with every Bluetooth headset. |
+| **Menu-bar panel** | Noise mode, battery (left bud, case and right bud for earbuds), equalizer, ULT mode, spatial audio and output switching. Controls your headphones don't report are left out. |
+| **Notch pill** | Grows out of the notch when headphones connect, with the noise modes one click away. It also shows up when a button on the headphones changes something. |
+| **Case-open card** | With no other headphones connected, open the case of your earbuds and their battery appears, with a Connect button. Headphones in pairing mode get a Pair button (not yet tried with a real headset). |
+| **One equalizer** | Flat, Bass, Warm, Vocal and Bright mean the same curve on every headphone with adjustable bands, fitted to its own frequencies and range. Drag any band and it becomes your Custom curve, saved per headphone. The maker's own presets sit in a separate menu. |
+| **Settings & EQ** | The full equalizer, button and touch remapping, multipoint devices, scenes (noise mode and sound settings saved for one-tap recall), low-battery alerts, preferences and a diagnostics log. |
+| **Stays out of the way** | With nothing connected the menu-bar icon hides (you can turn that off). Controls are ready about a second after connecting, and nothing is written to the headphones until you change something. |
+| **Any Bluetooth headset** | Output switching, battery where macOS can read it, and *Stereo audio lock*, which stops macOS dropping to call-quality audio when the Mac mic is in use. |
 
 <p align="center">
-  <img src="Assets/screenshots/panel-light.png" alt="Menu-bar panel, light" width="260">
+  <img src="Assets/screenshots/panel-light.png" alt="Menu-bar panel with realme earbuds, light" width="260">
   &nbsp;
-  <img src="Assets/screenshots/panel-dark.png" alt="Menu-bar panel, dark" width="260">
+  <img src="Assets/screenshots/panel-dark.png" alt="Menu-bar panel with Sony headphones, dark" width="260">
 </p>
 
 <table align="center">
   <tr>
-    <td valign="top"><img src="Assets/screenshots/pill.png" alt="Notch pill, expanded" width="330"></td>
+    <td valign="top">
+      <img src="Assets/screenshots/pill.png" alt="Notch pill, expanded" width="330"><br>
+      <img src="Assets/screenshots/pill-case.png" alt="Case-open card with earbud and case battery" width="330">
+    </td>
     <td valign="top">
       <img src="Assets/screenshots/pill-transparency.png" alt="Notch pill after a noise-mode change" width="330"><br>
       <img src="Assets/screenshots/pill-ult.png" alt="Notch pill after an ULT change" width="330">
@@ -55,7 +58,7 @@ Support is per protocol, and each row says how far it has been tested. If you ha
 | **Other Sony headphones on Sony's current protocol** (newer WH and WF models) | Expected to work, untested | Whatever the model reports. Controls it does not answer are simply not shown |
 | **Sony WH-1000XM4 and older** | Not supported yet | Likely use Sony's older protocol. Falls back to the universal controls below |
 | **Nothing and CMF** | Implemented from protocol analysis, untested on hardware | Noise control, battery, low-latency mode, EQ (presets, 3-band, 8-band), touch gestures, wear detection, multipoint, Ultra Bass, spatial audio, LDAC, find my buds. Only what the headset answers for is shown |
-| **realme Buds (Air 5 Pro and related)** | Implemented from protocol analysis, untested on hardware | Battery, noise control, EQ (presets, 6-band), Dynamic Bass, touch remapping, feature switches, multipoint |
+| **realme Buds Air 5 Pro** (related realme buds may work) | Partly tested on hardware | Tested: battery, noise cancelling / Adaptive / Transparency / Off, game mode, case-open card. Awaiting hardware check: noise cancelling strength by ear, EQ presets and custom EQ, Dynamic Bass, touch remapping, multipoint, LDAC, spatial audio |
 | **Bose (QuietComfort and others on BMAP)** | Implemented from protocol analysis, untested on hardware | Battery, noise modes, EQ, button mapping, multipoint. Newer models make Bose require a cloud sign-in for some writes (name, multipoint toggle, auto-off); AnyPods reports those as needing sign-in and does not attempt it |
 | **Sennheiser (MOMENTUM, ACCENTUM and others on GAIA)** | Implemented from protocol analysis, untested on hardware | Battery, noise control, EQ, touch remapping, wear detection, auto power-off, multipoint |
 | **JBL (Harman protocols)** | Implemented from protocol analysis, untested on hardware | Battery, noise modes, EQ, touch gestures, multipoint |
@@ -63,9 +66,11 @@ Support is per protocol, and each row says how far it has been tested. If you ha
 | **Apple AirPods and Beats** | macOS controls them | Listed with battery. AnyPods links to System Settings for Spatial Audio and the rest |
 | **Everything else** | Universal controls only | Output switching, battery where macOS can read it, Stereo audio lock. Volume stays on the Mac's own keys, as macOS applies it only while audio plays |
 
-Drivers marked untested were built from analysis of the vendors' own apps and checked against simulated headsets, never a real one. If you own one of these, running it with `ANYPODS_DEBUG=1` and sending the trace is the most useful thing you can do. Destructive commands (factory reset, firmware update, calibration) are blocked in every driver.
+Where a row says untested, the driver was built from analysis of the vendors' own apps and checked against simulated headsets, never a real one. If you own one of these, running it with `ANYPODS_DEBUG=1` and sending the trace is the most useful thing you can do. Destructive commands (factory reset, firmware update, calibration) are blocked in every driver.
 
 ## Install
+
+The `main` branch is ahead of the latest release. The case-open card, the shared equalizer and the realme fixes are there if you [build from source](#build-from-source).
 
 ### Homebrew
 
@@ -90,10 +95,10 @@ Verify a download: `shasum -a 256 <file>` should match the `.sha256` file next t
 
 ### Using it
 
-- **Click the menu-bar icon** for the panel. The icon shows a headphone glyph and the battery level (you can switch the number off in Settings).
+- **Click the menu-bar icon** for the panel. The icon appears when headphones connect and shows the battery level (both behaviours are in Settings).
 - **`⌃⌥N`** cycles noise modes from anywhere. **`⌃⌥H`** shows the pill.
 - **Settings & EQ** opens from the panel footer, the pill's arrow button, or `⌘,`.
-- Connecting headphones only shows the pill. The window never opens by itself.
+- Connecting headphones shows the pill. The window never opens by itself.
 
 ## Privacy
 
@@ -104,9 +109,15 @@ Everything stays on your Mac. AnyPods makes no network requests and has no accou
 Requires macOS 14 or later and a Swift 6 toolchain. The Command Line Tools are enough. Xcode is only needed to notarize.
 
 ```bash
-swift test                      # protocol and driver tests (no hardware needed)
+swift test                      # protocol and driver tests, no hardware needed
 swift run AnyPods               # ANYPODS_DEMO=1 shows the full UI with canned data
 ./Scripts/package-app.sh        # dist/AnyPods.app plus a .zip, a .dmg and their checksums (universal)
+```
+
+With only the Command Line Tools, `swift test` can fail on a missing `TestingMacros` plugin. Use:
+
+```bash
+swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
 ```
 
 Handy environment variables while developing:
@@ -115,16 +126,17 @@ Handy environment variables while developing:
 |---|---|
 | `ANYPODS_DEBUG=1` | Trace the connection and every Bluetooth frame on stderr |
 | `ANYPODS_DEMO=1` | Run with demo devices, no hardware |
+| `ANYPODS_DEMO_BUDS=1` | With the above, demo earbuds instead of over-ear headphones |
 | `ANYPODS_SNAPSHOT=<dir>` | Render every surface to PNG (light and dark) and exit |
 | `ANYPODS_OPENWINDOW=<seconds>` | Open Settings & EQ after a delay |
 
 ## How it works
 
-- **`AnyPodsCore`** is portable Swift 6: the device and capability model, bundled JSON model profiles (`Sources/AnyPodsCore/Resources/`), wire-format codecs and protocol drivers (Sony MDR v2, Nothing NT Link). Drivers are tested against simulated headsets, including late-applying writes and button-press notifications.
+- **`AnyPodsCore`** is portable Swift 6: the device and capability model, bundled JSON model profiles (`Sources/AnyPodsCore/Resources/`), wire-format codecs and protocol drivers for Sony, Nothing, realme, Bose, Sennheiser and JBL. Drivers are tested against simulated headsets, including late-applying writes and button-press notifications.
 - **`AnyPodsMac`** is the SwiftUI and AppKit app: Bluetooth discovery, registry-driven driver attachment, Classic RFCOMM and CoreBluetooth BLE GATT transports, CoreAudio, the status item and panel, the notch pill and the Settings window.
 - A driver asks the headphones what they support at connect and builds the UI from the answer, so a control only appears when the headphones answered for it.
 - Nothing is written at connect. Every write is read back and checked before the UI settles.
-- Power: event-driven. No repeating timers, reconnect retries back off (3 s up to 60 s) with timer tolerance so macOS can coalesce wakeups, and a refresh within 3 s of the last read costs no Bluetooth traffic.
+- Power: no polling and no repeating timers. A refused control channel is retried five times over about a minute and a half, then left until you connect, wake the Mac or open the panel. Headphone adverts (for the case-open and pairing cards) are listened for only while pop-ups are on and no headphones are connected, never during sleep or in Low Power Mode.
 - `anypods-sdpdump "<name>"` prints a paired headset's Bluetooth services, read-only. It is the first thing to run when adding a model.
 
 ## Adding your headphones
@@ -133,19 +145,17 @@ A good report includes the exact model, firmware version, macOS and Mac model, w
 
 ## Roadmap
 
-- [x] Sony MDR v2: noise control, dynamic EQ & ULT, battery, button notifications
-- [x] Sony MDR v2 Stage 1: button/touch presets, wear auto-pause, multipoint, Speak-to-Chat, Auto Power-Off, LDAC/DSEE, Safe Listening (awaiting hardware verification)
-- [x] Nothing / CMF NT Link driver (noise control, battery, low latency)
-- [x] Bundled JSON model profiles and CoreBluetooth BLE GATT transport foundation
-- [x] Menu-bar panel, notch pill, Settings window (Sound, Buttons, Multipoint), global hotkeys
+- [x] Sony, Nothing / CMF, realme, Bose, Sennheiser and JBL drivers
+- [x] Menu-bar panel, notch pill, case-open card, Settings window, global hotkeys
+- [x] One equalizer across headphones, scenes, low-battery alerts
+- [ ] Hardware verification for each brand
 - [ ] Sony's older protocol (WH-1000XM4 and earlier)
-- [x] Nothing / CMF, realme, Bose, Sennheiser and JBL drivers (untested on hardware)
-- [ ] Hardware verification for each brand, then Samsung control
+- [ ] Samsung Galaxy Buds control
 - [ ] Notarized releases and auto-update
 
 ## Disclaimer
 
-AnyPods is independent community software. It is not affiliated with, endorsed by or sponsored by Apple, Sony, Nothing, CMF, Bose, JBL or any other manufacturer. Brand and product names are used only to identify compatibility. It never touches firmware. Use it at your own risk.
+AnyPods is independent community software. It is not affiliated with, endorsed by or sponsored by Apple, Sony, Nothing, CMF, realme, Bose, Sennheiser, JBL, Samsung or any other manufacturer. Brand and product names are used only to identify compatibility. It never touches firmware. Use it at your own risk.
 
 ## License
 
