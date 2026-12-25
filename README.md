@@ -136,8 +136,9 @@ Handy environment variables while developing:
 - **`AnyPodsMac`** is the SwiftUI and AppKit app: Bluetooth discovery, registry-driven driver attachment, Classic RFCOMM and CoreBluetooth BLE GATT transports, CoreAudio, the status item and panel, the notch pill and the Settings window.
 - A driver asks the headphones what they support at connect and builds the UI from the answer, so a control only appears when the headphones answered for it.
 - Nothing is written at connect. Every write is read back and checked before the UI settles.
-- Power: no polling and no repeating timers. A refused control channel is retried five times over about a minute and a half, then left until you connect, wake the Mac or open the panel. Headphone adverts (for the case-open and pairing cards) are listened for only while pop-ups are on and no headphones are connected, never during sleep or in Low Power Mode.
+- Power: no polling and no repeating timers. A refused control channel is retried five times over about a minute and a half, then left until you connect, wake the Mac or open the panel. Headphone adverts (for the case-open and pairing cards) are listened for only while pop-ups are on and no headphones are connected, never during sleep or in Low Power Mode. While other Fast Pair headphones are in range, that listener restarts every 15 to 30 seconds (every 2 for half a minute after a nearby case opens or closes); with none in range it only waits.
 - `anypods-sdpdump "<name>"` prints a paired headset's Bluetooth services, read-only. It is the first thing to run when adding a model.
+- `anypods-nearbyprobe` measures what the pop-up cards depend on (advert timing, signal strength, how long a search takes) with a headset in pairing mode next to the Mac. Read-only.
 
 ## Adding your headphones
 

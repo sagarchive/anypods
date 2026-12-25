@@ -7,7 +7,8 @@ let package = Package(
     products: [
         .library(name: "AnyPodsCore", targets: ["AnyPodsCore"]),
         .executable(name: "AnyPods", targets: ["AnyPodsMac"]),
-        .executable(name: "anypods-sdpdump", targets: ["AnyPodsSDPDump"])
+        .executable(name: "anypods-sdpdump", targets: ["AnyPodsSDPDump"]),
+        .executable(name: "anypods-nearbyprobe", targets: ["AnyPodsNearbyProbe"])
     ],
     targets: [
         .target(
@@ -20,6 +21,7 @@ let package = Package(
         // ponytail: dev tool, Swift 5 mode to skip actor-isolation ceremony around IOBluetooth delegates
         .executableTarget(name: "AnyPodsSDPDump", dependencies: ["AnyPodsCore"],
                           swiftSettings: [.swiftLanguageMode(.v5)]),
+        .executableTarget(name: "AnyPodsNearbyProbe", swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "AnyPodsCoreTests", dependencies: ["AnyPodsCore"])
     ]
 )

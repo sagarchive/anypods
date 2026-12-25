@@ -146,6 +146,9 @@ final class HeadphoneStore {
     @ObservationIgnored private var connectingIDs: Set<String> = []
 
     let nearby = NearbyPairing()
+    /// The paired device whose case just opened, while it is still expected to connect without being asked.
+    private var waitingForAutoConnect: String?
+    func isWaitingForAutoConnect(_ device: PairedAudioDevice) -> Bool { waitingForAutoConnect == device.id && !device.isConnected }
     let sceneStore = SceneStore()
     let batteryMonitor = BatteryAlertMonitor()
 
@@ -177,6 +180,7 @@ final class HeadphoneStore {
             guard let self, self.settings.showConnectionHUD else { return }
             ConnectionMonitor.shared.showHUD(store: self, reason: .nearby(headset))
         }
+        nearby.onWithdrawn = { ConnectionMonitor.shared.dismissNearby() }
         nearby.onPaired = { [weak self] device in
             self?.selectedDeviceID = Self.normalize(device.addressString ?? "")
             self?.show("Paired with \(device.name ?? "your headphones")")
@@ -185,19 +189,17 @@ final class HeadphoneStore {
             guard let self, self.settings.showConnectionHUD else { return }
             self.refreshDeviceList()   // the cached list can be a few seconds old; ask the system now
             if self.pairedDevice(matching: name)?.isConnected == true { return }   // already connected: nothing to offer
-            let reason = ConnectionMonitor.HUDReason.caseOpened(name: name, battery: battery)
-            guard self.pairedDevice(matching: name) != nil else {
-                ConnectionMonitor.shared.showHUD(store: self, reason: reason)
-                return
-            }
-            // A paired device usually connects by itself about a second after the lid opens. Offer Connect only if it
-            // has not: then there is one card, the connected one, and no "ready to connect" flash before it.
+            // A paired device usually connects by itself about a second after the lid opens. Its card is up from the first
+            // moment, says so, and turns into the connected card. Connect is offered only if that has not happened.
+            let paired = self.pairedDevice(matching: name)
+            self.waitingForAutoConnect = paired?.id
+            ConnectionMonitor.shared.showHUD(store: self, reason: .caseOpened(name: name, battery: battery))
+            guard let paired else { return }
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(2600))
-                guard let self else { return }
+                guard let self, self.waitingForAutoConnect == paired.id else { return }
                 self.refreshDeviceList()
-                if self.pairedDevice(matching: name)?.isConnected == true { return }
-                ConnectionMonitor.shared.showHUD(store: self, reason: reason)
+                self.waitingForAutoConnect = nil
             }
         }
         observeSleepAndWake()
@@ -529,8 +531,12 @@ final class HeadphoneStore {
             trace("openConnection succeeded for \(target.name)")
             if self.skipAddress == target.address { self.skipAddress = nil }
             self.retryDelay = 3
-            try? await Task.sleep(for: .milliseconds(700))
-            self.audio.refreshAll()
+            // CoreAudio publishes the new route a moment after the link comes up: take it as soon as it is there.
+            for _ in 0..<15 {
+                self.audio.refreshAll()
+                if self.audio.outputDevice(matchingName: target.name, address: target.address) != nil { break }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
             if self.settings.autoSwitchAudioOutput {
                 self.routeAudioTo(target)
             }
