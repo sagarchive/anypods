@@ -65,7 +65,11 @@ public enum EqualizerMath {
         let x = p.map { log2($0.hz) }, y = p.map(\.db), n = p.count
         var m = [Double](repeating: 0, count: n)
         if n > 1 {
-            let d = (0..<(n - 1)).map { (y[$0 + 1] - y[$0]) / max(x[$0 + 1] - x[$0], 1e-9) }
+            // In steps on purpose: as one expression, Swift 6.1 gives up on type-checking it and CI fails to build.
+            let d: [Double] = (0..<(n - 1)).map { i in
+                let rise = y[i + 1] - y[i], run = x[i + 1] - x[i]
+                return rise / max(run, 1e-9)
+            }
             m[0] = d[0]; m[n - 1] = d[n - 2]
             for k in 1..<(n - 1) { m[k] = d[k - 1] * d[k] <= 0 ? 0 : (d[k - 1] + d[k]) / 2 }
             for k in 0..<(n - 1) {
