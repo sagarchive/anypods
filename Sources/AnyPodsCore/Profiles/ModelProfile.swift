@@ -179,6 +179,27 @@ public enum ModelProfileLoader {
         try bundledBrandFiles.map { try loadBundled(named: $0) }
     }
 
+    /// The model behind a 3-byte Google Fast Pair model ID, if a bundled profile lists it. Lets a pairing card carry the
+    /// right name from the first packet, before the headset has been found over classic Bluetooth.
+    public static func modelName(fastPairID: UInt32) -> String? {
+        namesByFastPairID[String(format: "%06X", fastPairID)]
+    }
+
+    private static let namesByFastPairID: [String: String] = {
+        let models = bundledBrandFiles.compactMap { try? loadBundled(named: $0) }.flatMap(\.models)
+        return Dictionary(models.flatMap { model in model.fastPairIDs.map { ($0.uppercased(), model.name) } },
+                          uniquingKeysWith: { first, _ in first })
+    }()
+
+    /// Whether a name read over classic Bluetooth belongs to the model on the pairing card. Ignores case, spaces and
+    /// punctuation, and a brand prefix on either side ("Buds Air 5 Pro" is "realme Buds Air 5 Pro").
+    public static func isSameModel(_ a: String?, _ b: String?) -> Bool {
+        func plain(_ s: String?) -> String { (s ?? "").lowercased().filter { $0.isLetter || $0.isNumber } }
+        let a = plain(a), b = plain(b)
+        guard a.count >= 4, b.count >= 4 else { return a == b && !a.isEmpty }
+        return a.hasSuffix(b) || b.hasSuffix(a)
+    }
+
     public static func decodeAndValidate(_ data: Data) throws -> BrandProfileBundle {
         let bundle = try JSONDecoder().decode(BrandProfileBundle.self, from: data)
         try validate(bundle)

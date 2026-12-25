@@ -79,7 +79,9 @@ final class ConnectionMonitor: NSObject {
     }
 
     private func admit(_ reason: HUDReason, userInitiated: Bool) -> PopupAdmission {
-        let shown = cardVisible ? Self.kind(current) : nil
+        var shown = cardVisible ? Self.kind(current) : nil
+        // The headset's own name can replace the one from its advert while the card is up; the connect event uses that one.
+        if case .nearby(let headset) = current, shown != nil { shown?.1 = shownStore?.nearby.latest(headset).name ?? headset.name }
         let incoming = Self.kind(reason)
         return PopupPolicy.admit(visible: shown?.0, visibleDevice: shown?.1, incoming: incoming.0, incomingDevice: incoming.1,
                                  userInitiated: userInitiated)
@@ -144,7 +146,7 @@ final class ConnectionMonitor: NSObject {
         let lifetime: Double = switch reason {
         case .modeChanged, .ultChanged, .sceneApplied: 2.4
         case .lowBattery: 5.5
-        case .caseOpened: 6.0
+        case .caseOpened: 8.5   // up to 2.6 s of it may pass waiting for the earbuds to connect by themselves
         case .connected: 3.6
         case .manual: 7.0
         case .nearby: 14.0
@@ -154,6 +156,11 @@ final class ConnectionMonitor: NSObject {
         } else {
             scheduleDismiss(after: lifetime)
         }
+    }
+
+    /// Takes a pairing card down, and leaves any other card alone.
+    func dismissNearby() {
+        if cardVisible, case .nearby = current { dismiss() }
     }
 
     func dismiss() {
@@ -334,7 +341,7 @@ private struct NotchPillView: View {
 
     private var deviceName: String {
         if case .connected(let name, _) = reason { return name }
-        if case .nearby(let headset) = reason { return headset.name }
+        if case .nearby(let headset) = reason { return store.nearby.latest(headset).name }
         if case .caseOpened(let name, _) = reason { return name ?? "Nearby earbuds" }   // the earbuds that sent the advert, never the app's selected device
         return store.name.isEmpty ? (store.selectedDevice?.name ?? "Headphones") : store.name
     }
@@ -383,7 +390,9 @@ private struct NotchPillView: View {
         case .modeChanged(let mode): return "Noise Control · \(mode.title)"
         case .ultChanged(let mode): return "ULT Power Sound · \(mode.title)"
         case .sceneApplied(let name): return "Scene · \(name)"
-        case .caseOpened(let name, _): return store.pairedDevice(matching: name) != nil ? "Ready to connect" : "Case open nearby"
+        case .caseOpened(let name, _):
+            guard let target = store.pairedDevice(matching: name) else { return "Case open nearby" }
+            return store.isWaitingForAutoConnect(target) ? "Connecting…" : "Ready to connect"
         case .nearby:
             switch store.nearby.status {
             case .pairing: return "Pairing…"
@@ -572,20 +581,22 @@ private struct NotchPillView: View {
             }
 
             if case .nearby(let headset) = reason {
+                let pairable = store.nearby.latest(headset).isPairable
                 Button { store.nearby.pair(headset) } label: {
-                    Text(store.nearby.isPairing ? "Pairing…" : "Pair").frame(maxWidth: .infinity)
+                    Text(store.nearby.isPairing ? "Pairing…" : pairable ? "Pair" : "Looking…").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(ProminentPillStyle(compact: true))
-                .disabled(store.nearby.isPairing)
+                .disabled(store.nearby.isPairing || !pairable)
             } else if case .caseOpened(let advertised, let bat) = reason {
                 // Left bud, case, right bud: drawn, in that order, each with its level underneath.
                 EarbudPartsRow(battery: bat)
                 if let target = store.pairedDevice(matching: advertised), !target.isConnected {
+                    let connecting = target.isConnecting || store.isWaitingForAutoConnect(target)
                     Button { store.connectDevice(target) } label: {
-                        Text(target.isConnecting ? "Connecting…" : "Connect").frame(maxWidth: .infinity)
+                        Text(connecting ? "Connecting…" : "Connect").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(ProminentPillStyle(compact: true))
-                    .disabled(target.isConnecting)
+                    .disabled(connecting)
                 }
             } else {
                 liveSlot

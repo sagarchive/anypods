@@ -21,7 +21,7 @@
       "name": "realme Buds Air 5 Pro",
       "formFactor": "earbuds",
       "productIDs": ["0x079A"],
-      "fastPairIDs": [],
+      "fastPairIDs": ["F78624"],
       "equalizer": {
         "kind": "graphic",
         "bandLabels": ["62 Hz", "180 Hz", "500 Hz", "1.5 kHz", "4 kHz", "12 kHz"],
