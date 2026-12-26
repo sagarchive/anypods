@@ -1,0 +1,518 @@
+> connect WF-1000XM6
+T 3e0c000000000200000e3c
+R 3e010100000000023c
+R 3e0c0000000006010002000101173c
+T 3e010100000000023c
+T 3e0c01000000020600153c
+R 3e010000000000013c
+R 3e0c010000001f07000e20002100220025005000580062006900d100d200e100e200fc00fe009c3c
+T 3e010000000000013c
+T 3e0e00000000020600163c
+R 3e010100000000023c
+R 3e0e000000000b070004300053005500f000ec3c
+T 3e010100000000023c
+T 3e0c01000000022200313c
+R 3e010000000000013c
+R 3e0c010000000423003d2c00703c
+T 3e010000000000013c
+T 3e0c00000000022201313c
+R 3e010100000000023c
+R 3e0c0000000006230146004101be3c
+T 3e010100000000023c
+T 3e0c01000000022202333c
+R 3e010000000000013c
+R 3e0c0100000004230228015f3c
+T 3e010000000000013c
+T 3e0c000000000266178b3c
+R 3e010100000000023c
+R 3e0c00000000076717010101010ca13c
+T 3e010100000000023c
+T 3e0c010000000250005f3c
+R 3e010000000000013c
+R 3e0c010000000b510006150300001600a0003d2d3c
+T 3e010000000000013c
+T 3e0c00000000025a00683c
+R 3e010100000000023c
+R 3e0c00000000035b00006a3c
+T 3e010100000000023c
+T 3e0c01000000025600653c
+R 3e010000000000013c
+R 3e0c010000000a5700a0060a0b0c0908074d3c
+T 3e010000000000013c
+T 3e0c000000000250409e3c
+R 3e010100000000023c
+R 3e0c000000000451400100a23c
+T 3e010100000000023c
+T 3e0c01000000025640a53c
+R 3e010000000000013c
+R 3e0c0100000009574003020003000501bb3c
+T 3e010000000000013c
+T 3e0c00000000020401133c
+R 3e010100000000023c
+R 3e0c000000000d05010a57462d31303030584d368f3c
+T 3e010100000000023c
+T 3e0c01000000020402153c
+R 3e010000000000013c
+R 3e0c0100000008050205322e302e31103c
+T 3e010000000000013c
+T 3e0c0000000002f00e0c3c
+R 3e010100000000023c
+R 3e0c0000000029f10e020000000200010000017100020020032021991001030001300101200220020000200121ff0000763c
+T 3e010100000000023c
+T 3e0c0100000002f60e133c
+R 3e010000000000013c
+R 3e0c0100000005f70e027120aa3c
+T 3e010000000000013c
+T 3e0c0000000002fa0e163c
+R 3e010100000000023c
+R 3e0c0000000009fb0e02710100202000d23c
+T 3e010100000000023c
+T 3e0c01000000026630a53c
+R 3e010000000000013c
+R 3e0c0100000003673001a83c
+T 3e010000000000013c
+T 3e0c0000000002f60c103c
+R 3e010100000000023c
+R 3e0c0000000003f70c01133c
+T 3e010100000000023c
+T 3e0c010000000226053a3c
+R 3e010000000000013c
+R 3e0c0100000004270501013f3c
+T 3e010000000000013c
+T 3e0c0000000002e600f43c
+R 3e010100000000023c
+R 3e0c0000000003e70001f73c
+T 3e010100000000023c
+T 3e0c0100000002e601f63c
+R 3e010000000000013c
+R 3e0c0100000003e70100f83c
+T 3e010000000000013c
+T 3e0c0000000002d0d1af3c
+R 3e010100000000023c
+R 3e0c0000000016d1d10100546f7563682073656e736f722070616e656cb23c
+T 3e010100000000023c
+T 3e0c0100000002d0d2b13c
+R 3e010000000000013c
+R 3e0c0100000027d1d20100436f6e6e65637420746f203220646576696365732073696d756c74616e656f75736c79283c
+T 3e010000000000013c
+T 3e0c0000000002d6d2b63c
+R 3e010100000000023c
+R 3e0c0000000004d7d20000b93c
+T 3e010100000000023c
+T 3e0e01000000023000413c
+R 3e010000000000013c
+R 3e0e01000000053100080201503c
+T 3e010000000000013c
+T 3e0e00000000023600463c
+R 3e010100000000023c
+R 3e0e000000001a37000131313a32323a33333a34343a35353a303100034d616300f53c
+T 3e010100000000023c
+T 3e0e0100000002f200033c
+R 3e010000000000013c
+R 3e0e0100000003f30003083c
+T 3e010000000000013c
+T 3e0e00000000025003633c
+R 3e010100000000023c
+R 3e0e000000000451030000663c
+T 3e010100000000023c
+T 3e0e01000000025205683c
+R 3e010000000000013c
+R 3e0e01000000035305006a3c
+T 3e010000000000013c
+T 3e0e000000000256056b3c
+R 3e010100000000023c
+R 3e0e00000000035705016e3c
+T 3e010100000000023c
+! features=[ambientLevel,ambientVoiceFocus,automaticPowerOff,battery,buttonSoundEffects,caseBattery,codecPriority,customEqualizer,equalizerPresets,firmwareInformation,gestureConfiguration,multipoint,noiseControl,perEarbudBattery,safeListening,speakToChat,transparency,upscaling,wearDetection]; modes=[off,noiseCancellation,transparency]; ambient=0...20; anc=-; wind=false; presets=[off'Off',bass'Bass Boost',custom'Custom']; bands=[Bass,400 Hz,1 kHz,2.5 kHz,6.3 kHz,16 kHz]; range=-10...10; buttons=[left_side left/touchSurface [hold,singleTap] [custom:sony_fn_0x99'Function 0x99',nextTrack'Next track',noiseControlCycle'Cycle noise control',none'No action',playPause'Play / Pause',voiceAssistant'Voice assistant'] [ambient_sound_control'Ambient Sound Control'[singleTap:noiseControlCycle'Cycle noise control'][],custom1'Custom 1'[][singleTap=playPause'Play / Pause'[playPause'Play / Pause',nextTrack'Next track',custom:sony_fn_0x99'Function 0x99'],hold=noiseControlCycle'Cycle noise control'[none'No action',noiseControlCycle'Cycle noise control',voiceAssistant'Voice assistant']]] ambient_sound_control,right_side right/button [doubleTap,singleTap] [] [playback_control'Playback Control'[doubleTap:nextTrack'Next track',singleTap:playPause'Play / Pause'][],no_function'Not Assigned'[][]] playback_control,nc_amb_button headset/button [shortPress] [custom:sony_fn_0x02'NC / Ambient',custom:sony_fn_0x03'NC / Off',custom:sony_fn_0x04'Ambient / Off',noiseControlCycle'Cycle noise control'] [nc_asm_off'Noise Cancel · Transparency · Off'[shortPress:noiseControlCycle'Cycle noise control'][],nc_asm'Noise Cancel · Transparency'[shortPress:custom:sony_fn_0x02'NC / Ambient'][],nc_off'Noise Cancel · Off'[shortPress:custom:sony_fn_0x03'NC / Off'][],asm_off'Transparency · Off'[shortPress:custom:sony_fn_0x04'Ambient / Off'][]] nc_asm_off]; hosts=true; bass=-; autooff=[5,15,30,60,180]
+= battery=L70/false R65/true C40/true D60/false; mode=transparency; noise=transparency(12,true); game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> noise transparency
+T 3e0c01000000076817010101010ca33c
+R 3e010000000000013c
+R 3e0c01000000076917010101010ca43c
+T 3e010000000000013c
+T 3e0c000000000266178b3c
+R 3e010100000000023c
+R 3e0c00000000076717010101010ca13c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=transparency; noise=transparency(12,true); game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> ambient 14
+T 3e0c01000000076817010101010ea53c
+R 3e010000000000013c
+R 3e0c01000000076917010101010ea63c
+T 3e010000000000013c
+T 3e0c000000000266178b3c
+R 3e010100000000023c
+R 3e0c00000000076717010101010ea33c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=transparency; noise=transparency(14,true); game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> voice on
+T 3e0c01000000076817010101010ea53c
+R 3e010000000000013c
+R 3e0c01000000076917010101010ea63c
+T 3e010000000000013c
+T 3e0c000000000266178b3c
+R 3e010100000000023c
+R 3e0c00000000076717010101010ea33c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=transparency; noise=transparency(14,true); game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> noise off
+T 3e0c010000000768170100000000943c
+R 3e010000000000013c
+R 3e0c010000000769170100000000953c
+T 3e010000000000013c
+T 3e0c000000000266178b3c
+R 3e010100000000023c
+R 3e0c000000000767170100000000923c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=off; noise=off; game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> ambient 99
+T 3e0c010000000768170101010114ab3c
+R 3e010000000000013c
+R 3e0c010000000769170101010114ac3c
+T 3e010000000000013c
+T 3e0c000000000266178b3c
+R 3e010100000000023c
+R 3e0c000000000767170101010114a93c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=transparency; noise=transparency(20,true); game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> see 3 voice
+T 3e0c0100000007681701010101039a3c
+R 3e010000000000013c
+R 3e0c0100000007691701010101039b3c
+T 3e010000000000013c
+T 3e0c000000000266178b3c
+R 3e010100000000023c
+R 3e0c000000000767170101010103983c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=transparency; noise=transparency(3,true); game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> see 0
+T 3e0c010000000768170101010000963c
+R 3e010000000000013c
+R 3e0c010000000769170101010000973c
+T 3e010000000000013c
+T 3e0c000000000266178b3c
+R 3e010100000000023c
+R 3e0c000000000767170101010000943c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=transparency; noise=transparency(0,false); game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> noise noiseCancellation
+T 3e0c010000000768170101000000953c
+R 3e010000000000013c
+R 3e0c010000000769170101000000963c
+T 3e010000000000013c
+T 3e0c000000000266178b3c
+R 3e010100000000023c
+R 3e0c000000000767170101000000933c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> anc 1
+T 3e0c010000000768170101000000953c
+R 3e010000000000013c
+R 3e0c010000000769170101000000963c
+T 3e010000000000013c
+T 3e0c000000000266178b3c
+R 3e010100000000023c
+R 3e0c000000000767170101000000933c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> preset bass
+T 3e0c0100000004580016007f3c
+R 3e010000000000013c
+R 3e0c010000000a590016060a0b0c090807c53c
+T 3e010000000000013c
+T 3e0c00000000025600643c
+R 3e010100000000023c
+R 3e0c000000000a570016060a0b0c090807c23c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=bass[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> preset custom
+T 3e0c010000000a5800a0060a0b0c0908074e3c
+R 3e010000000000013c
+R 3e0c010000000a5900a0060a0b0c0908074f3c
+T 3e010000000000013c
+T 3e0c00000000025600643c
+R 3e010100000000023c
+R 3e0c000000000a5700a0060a0b0c0908074c3c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[0,1,2,-1,-2,-3]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> bands 1,2,3,-4,-5,-6
+T 3e0c010000000a5800a0060b0c0d060504483c
+R 3e010000000000013c
+R 3e0c010000000a5900a0060b0c0d060504493c
+T 3e010000000000013c
+T 3e0c00000000025600643c
+R 3e010100000000023c
+R 3e0c000000000a5700a0060b0c0d060504463c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[1,2,3,-4,-5,-6]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> bands 11,-11,0.5
+T 3e0c010000000a5800a00614000b0a0a0a523c
+R 3e010000000000013c
+R 3e0c010000000a5900a00614000b0a0a0a533c
+T 3e010000000000013c
+T 3e0c00000000025600643c
+R 3e010100000000023c
+R 3e0c000000000a5700a00614000b0a0a0a503c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> ult ult1
+X unsupported
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'true,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> effect ult2 off
+T 3e0c01000000025640a53c
+R 3e010000000000013c
+R 3e0c0100000009574003020003000501bb3c
+T 3e010000000000013c
+T 3e0c0000000009584003020003010501bc3c
+R 3e010100000000023c
+R 3e0c0000000009594003020003010501bd3c
+T 3e010100000000023c
+T 3e0c01000000025640a53c
+R 3e010000000000013c
+R 3e0c0100000009574003020003010501bc3c
+T 3e010000000000013c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> effect ult1 off
+T 3e0c00000000025640a43c
+R 3e010100000000023c
+R 3e0c0000000009574003020003010501bb3c
+T 3e010100000000023c
+X unsupported
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'false]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> effect flat on
+T 3e0c01000000025640a53c
+R 3e010000000000013c
+R 3e0c0100000009574003020003010501bc3c
+T 3e010000000000013c
+T 3e0c0000000009584003020003010500bb3c
+R 3e010100000000023c
+R 3e0c0000000009594003020003010500bc3c
+T 3e010100000000023c
+T 3e0c01000000025640a53c
+R 3e010000000000013c
+R 3e0c0100000009574003020003010500bb3c
+T 3e010000000000013c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> keypreset nc_amb_button nc_off
+T 3e0c0000000003683003aa3c
+R 3e010100000000023c
+R 3e0c0000000003693003ab3c
+T 3e010100000000023c
+T 3e0c01000000026630a53c
+R 3e010000000000013c
+R 3e0c0100000003673003aa3c
+T 3e010000000000013c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> keypreset nc_amb_button nope
+X unsupported
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> unbind headset button shortPress
+T 3e0c0000000003683001a83c
+R 3e010100000000023c
+R 3e0c0000000003693001a93c
+T 3e010100000000023c
+T 3e0c01000000026630a53c
+R 3e010000000000013c
+R 3e0c0100000003673001a83c
+T 3e010000000000013c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> keypreset left_side custom1
+T 3e0c0000000002f60e123c
+R 3e010100000000023c
+R 3e0c0000000005f70e027120a93c
+T 3e010100000000023c
+T 3e0c0100000005f80e027120ab3c
+R 3e010000000000013c
+R 3e0c0100000005f90e027120ac3c
+T 3e010000000000013c
+T 3e0c0000000002f60e123c
+R 3e010100000000023c
+R 3e0c0000000005f70e027120a93c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> bind left touchSurface hold voiceAssistant
+T 3e0c010000000bfc0e027102002010302000173c
+R 3e010000000000013c
+R 3e0c010000000bfd0e027102002010302000183c
+T 3e010000000000013c
+T 3e0c0000000002fa0e163c
+R 3e010100000000023c
+R 3e0c000000000bfb0e027102002010302000153c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> bind left touchSurface hold volumeUp
+X unsupported
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=false; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> speak on
+T 3e0c0100000004f80c0001163c
+R 3e010000000000013c
+R 3e0c0100000004f90c0001173c
+T 3e010000000000013c
+T 3e0c0000000002f60c103c
+R 3e010100000000023c
+R 3e0c0000000004f70c0001143c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=30; speak=true; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> autooff 15
+T 3e0c010000000428050404463c
+R 3e010000000000013c
+R 3e0c010000000429050404473c
+T 3e010000000000013c
+T 3e0c00000000022605393c
+R 3e010100000000023c
+R 3e0c000000000427050404443c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=15; speak=true; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> autooff none
+T 3e0c010000000428051104533c
+R 3e010000000000013c
+R 3e0c010000000429051104543c
+T 3e010000000000013c
+T 3e0c00000000022605393c
+R 3e010100000000023c
+R 3e0c000000000427051104513c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=true; limit=true/1; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> quality on
+T 3e0c0100000003e80000f83c
+R 3e010000000000013c
+R 3e0c0100000003e90000f93c
+T 3e010000000000013c
+T 3e0c0000000002e600f43c
+R 3e010100000000023c
+R 3e0c0000000003e70000f63c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=true; limit=true/1; codec=LDAC / Quality/true; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> upscale off
+T 3e0c0100000003e80100f93c
+R 3e010000000000013c
+R 3e0c0100000003e90100fa3c
+T 3e010000000000013c
+T 3e0c0000000002e601f53c
+R 3e010100000000023c
+R 3e0c0000000003e70100f73c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=true/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=true; limit=true/1; codec=LDAC / Quality/true; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> multipoint off
+T 3e0c0100000004d8d20001bc3c
+R 3e010000000000013c
+R 3e0c0100000004d9d20001bd3c
+T 3e010000000000013c
+T 3e0c0000000002d6d2b63c
+R 3e010100000000023c
+R 3e0c0000000004d7d20001ba3c
+T 3e010100000000023c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=true; limit=true/1; codec=LDAC / Quality/true; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> host connect 11:22:33:44:55:01
+T 3e0e01000000143d2c000131313a32323a33333a34343a35353a3031e13c
+R 3e010000000000013c
+T 3e0e00000000023600463c
+R 3e010100000000023c
+R 3e0e010000001a37000131313a32323a33333a34343a35353a303100034d616300f63c
+T 3e010000000000013c
+T 3e0e01000000023600473c
+R 3e010000000000013c
+R 3e0e000000001a37000131313a32323a33333a34343a35353a303100034d616300f53c
+T 3e010100000000023c
+T 3e0e00000000023600463c
+R 3e010100000000023c
+R 3e0e010000001a37000131313a32323a33333a34343a35353a303100034d616300f63c
+T 3e010000000000013c
+T 3e0e01000000023600473c
+R 3e010000000000013c
+R 3e0e000000001a37000131313a32323a33333a34343a35353a303100034d616300f53c
+T 3e010100000000023c
+T 3e0e00000000023600463c
+R 3e010100000000023c
+R 3e0e010000001a37000131313a32323a33333a34343a35353a303100034d616300f63c
+T 3e010000000000013c
+T 3e0e01000000023600473c
+R 3e010000000000013c
+R 3e0e000000001a37000131313a32323a33333a34343a35353a303100034d616300f53c
+T 3e010100000000023c
+T 3e0e00000000023600463c
+R 3e010100000000023c
+R 3e0e010000001a37000131313a32323a33333a34343a35353a303100034d616300f63c
+T 3e010000000000013c
+T 3e0e01000000023600473c
+R 3e010000000000013c
+R 3e0e000000001a37000131313a32323a33333a34343a35353a303100034d616300f53c
+T 3e010100000000023c
+T 3e0e00000000023600463c
+R 3e010100000000023c
+R 3e0e010000001a37000131313a32323a33333a34343a35353a303100034d616300f63c
+T 3e010000000000013c
+T 3e0e01000000023600473c
+R 3e010000000000013c
+R 3e0e000000001a37000131313a32323a33333a34343a35353a303100034d616300f53c
+T 3e010100000000023c
+T 3e0e00000000023600463c
+R 3e010100000000023c
+R 3e0e010000001a37000131313a32323a33333a34343a35353a303100034d616300f63c
+T 3e010000000000013c
+T 3e0e01000000023600473c
+R 3e010000000000013c
+R 3e0e000000001a37000131313a32323a33333a34343a35353a303100034d616300f53c
+T 3e010100000000023c
+T 3e0e00000000023600463c
+R 3e010100000000023c
+R 3e0e010000001a37000131313a32323a33333a34343a35353a303100034d616300f63c
+T 3e010000000000013c
+X rejected
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=true; limit=true/1; codec=LDAC / Quality/true; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> limit on 2
+T 3e0e01000000035405006b3c
+R 3e010000000000013c
+R 3e0e00000000035505006b3c
+T 3e010100000000023c
+T 3e0e00000000025205673c
+R 3e010100000000023c
+R 3e0e01000000035305006a3c
+T 3e010000000000013c
+T 3e0e0100000003580502713c
+R 3e010000000000013c
+R 3e0e0000000003590502713c
+T 3e010100000000023c
+T 3e0e000000000256056b3c
+R 3e010100000000023c
+R 3e0e0100000003570502703c
+T 3e010000000000013c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=true; limit=true/2; codec=LDAC / Quality/true; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> limit off
+T 3e0e01000000035405016c3c
+R 3e010000000000013c
+R 3e0e00000000035505016c3c
+T 3e010100000000023c
+T 3e0e00000000025205673c
+R 3e010100000000023c
+R 3e0e01000000035305016b3c
+T 3e010000000000013c
+= battery=L70/false R65/true C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=true; limit=false/2; codec=LDAC / Quality/true; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> hear t1 250128013200
+P 3e0c0000000006250128013200933c
+T 3e010100000000023c
+= battery=L40/true R50/false C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:nc_asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=true; limit=false/2; codec=LDAC / Quality/true; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> hear t1 693004
+P 3e0c0000000003693004ac3c
+T 3e010100000000023c
+= battery=L40/true R50/false C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=true; limit=false/2; codec=LDAC / Quality/true; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> hear t1 f90c01
+P 3e0c0000000003f90c01153c
+T 3e010100000000023c
+= battery=L40/true R50/false C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=false; limit=false/2; codec=LDAC / Quality/true; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> hear t1 e90001
+P 3e0c0000000003e90001f93c
+T 3e010100000000023c
+= battery=L40/true R50/false C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=-; speak=false; limit=false/2; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> hear t1 29050000
+P 3e0c0000000004290500003d2e3c
+T 3e010100000000023c
+= battery=L40/true R50/false C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'false/false]; wear=leftOnly; autooff=5; speak=false; limit=false/2; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> hear t2 39000131313a32323a33333a34343a35353a303103034d616301
+P 3e0e000000001a39000131313a32323a33333a34343a35353a303103034d616301fb3c
+T 3e010100000000023c
+= battery=L40/true R50/false C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult1'ULT 1'true,ult2'ULT 2'false,flat'Flat'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'true/false]; wear=leftOnly; autooff=5; speak=false; limit=false/2; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
+> hear t1 5940010100
+P 3e0c00000000055940010100ac3c
+T 3e010100000000023c
+= battery=L40/true R50/false C40/true D60/false; mode=noiseCancellation; noise=anc(-,false,false); game=-; eq=custom[10,-10,1,0,0,0]; ult=-; ultButton=[ult'ULT'true]; bindings=[left.touchSurface.singleTap:playPause'Play / Pause',left.touchSurface.hold:voiceAssistant'Voice assistant']; presets=[left_side:custom1,nc_amb_button:asm_off,right_side:playback_control]; multipoint=false/2[11:22:33:44:55:01'Mac'true/false]; wear=leftOnly; autooff=5; speak=false; limit=false/2; codec=Stable Connection/false; upscale=false; spatial=-; bass=-; firmware=2.0.1
