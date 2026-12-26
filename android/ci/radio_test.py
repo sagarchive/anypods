@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""The whole way over (virtual) air: a software headset in pairing mode next to an emulated TV, through Android's own
+Bluetooth stack. Run it after tv_test.py, on an emulator with Bluetooth (API 30 and later). Needs `pip install bumble[android]`.
+
+    python3 android/ci/radio_test.py
+"""
+import re
+import sys
+import time
+
+from tv import APP, adb, api, card_is_up, focus, focused, heard, key, log, no_crash, sh, shot, texts, until, value
+from virtual_headset import NAME, OFF, TRANSPARENCY, VirtualHeadset
+
+if "android.hardware.bluetooth" not in sh("pm list features"):
+    print(f"API {api}: this emulator has no Bluetooth, nothing to test")
+    sys.exit()
+
+adb("logcat", "-c")
+key("HOME")
+headset = VirtualHeadset(sys.argv[1] if len(sys.argv) > 1 else "android-netsim")
+headset.power_on()
+time.sleep(1)
+
+print("the headset goes into pairing mode")
+start = float(sh("date +%s.%N").strip()) if api >= 26 else time.time()
+headset.pairing_mode(True)
+until("the card is up", card_is_up, 30)
+line = next(l for l in log().splitlines() if "card nearby" in l)
+print(f"  {float(line.split()[0]) - start:.2f} s from the first advert to the card")
+until("with its name and a button", lambda: {NAME, "Pair"} <= set(texts()))
+shot("20-radio-card")
+until("the search behind the card found it", lambda: any("connection from" in l for l in headset.log) or heard("searching")(), 20)
+
+print("one press on the remote")
+key("DPAD_CENTER")
+
+
+def paired():
+    """Some Android versions ask once more, in their own dialog."""
+    now = texts()
+    if NAME not in now or "Pair" in now:
+        for button in ("Pair", "PAIR", "OK", "Yes", "Allow"):
+            if button in now and "AnyPods card" not in focus():
+                print(f"  Android asks: {now}")
+                shot("21-system-question")
+                key("DPAD_CENTER")
+                break
+    return re.search("paired with", log())
+
+
+until("the TV is paired with it", paired, 60)
+headset.pairing_mode(False)
+shot("22-paired")
+
+print("sound and controls")
+by_itself = True
+try:
+    end = time.time() + 12
+    while time.time() < end and not re.search("connected: ", log()):
+        time.sleep(0.5)
+    by_itself = bool(re.search("connected: ", log()))
+finally:
+    print(f"  Android connected the sound by itself: {by_itself}")
+if not by_itself:
+    headset.reconnect()   # what earbuds do when they come out of the case
+until("the TV sends its sound there", heard(f"connected: {NAME}"), 40)
+until("the control link is up", lambda: "control link" in headset.log, 30)
+sh(f"am start -W -n {APP}/.MainActivity")
+until("its controls are on the screen", lambda: (value("Mode") == "Noise cancelling"), 30)
+assert "Game mode (less delay)" in texts() or "Sound" in texts(), texts()
+shot("23-radio-controls")
+key("DPAD_RIGHT", "DPAD_RIGHT")
+until("a press on the remote reaches the headset", lambda: headset.noise == TRANSPARENCY, 10)
+until("and the screen shows what the headset answered", lambda: value("Mode") == "Transparency")
+
+print("a press on the headset")
+key("HOME")
+time.sleep(1.5)
+headset.press_noise_button(OFF)
+until("the TV shows it", heard("card modeChanged: Noise control off"))
+shot("24-radio-mode-card")
+no_crash()
+print(f"PASSED over the air on API {api}")

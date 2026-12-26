@@ -1,0 +1,118 @@
+"""Looks at an Android TV and presses its remote, with nothing but adb."""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+APP = "dev.anypods.tv"
+shots = Path("shots")
+shots.mkdir(exist_ok=True)
+
+
+def adb(*args, check=True, binary=False):
+    done = subprocess.run(["adb", *args], capture_output=True, timeout=180)
+    if check and done.returncode:
+        raise RuntimeError(f"adb {args}: {done.stderr.decode()}{done.stdout.decode()}")
+    return done.stdout if binary else done.stdout.decode(errors="replace")
+
+
+def sh(command, check=True):
+    return adb("shell", command, check=check)
+
+
+def key(*names, gap=0.25):
+    for name in names:
+        sh(f"input keyevent KEYCODE_{name}")
+        time.sleep(gap)
+
+
+def shot(name):
+    (shots / f"api{api}-{name}.png").write_bytes(adb("exec-out", "screencap", "-p", binary=True))
+
+
+def until(what, test, seconds=15.0):
+    end = time.time() + seconds
+    while True:
+        value = test()
+        if value:
+            print(f"  ok  {what}", flush=True)
+            return value
+        if time.time() > end:
+            shot("failed")
+            print(adb("logcat", "-d", "-s", "AnyPods:*", "AndroidRuntime:E"))
+            print(sh("dumpsys window windows | grep -E 'Window #|mCurrentFocus|mFocusedApp'", check=False))
+            print([(n.get("text"), n.get("focused")) for n in screen() if n.get("text")])
+            sys.exit(f"FAILED on API {api}: {what}")
+        time.sleep(0.2)
+
+
+def screen():
+    """Everything in the window that has the remote."""
+    sh("rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml", check=False)
+    text = sh("cat /sdcard/w.xml", check=False)
+    try:
+        return list(ET.fromstring(text[text.index("<?xml"):]).iter("node"))
+    except (ValueError, ET.ParseError):
+        return []
+
+
+def texts():
+    return [n.get("text") for n in screen() if n.get("text")]
+
+
+def focused():
+    """The line or button the remote stands on, as one string."""
+    for n in screen():
+        if n.get("focused") == "true":
+            return n.get("content-desc") or n.get("text") or ""
+    return ""
+
+
+def log():
+    return adb("logcat", "-d", "-v", "epoch", "-s", "AnyPods:*")
+
+
+def heard(pattern):
+    return lambda: re.search(pattern, log())
+
+
+def windows():
+    return sh("dumpsys window windows", check=False)
+
+
+def card_is_up():
+    return "AnyPods card" in windows()
+
+
+def focus():
+    return "\n".join(l for l in windows().splitlines() if "mCurrentFocus" in l) or sh("dumpsys window | grep mCurrentFocus", check=False)
+
+
+def no_crash():
+    crashes = adb("logcat", "-d", "-s", "AndroidRuntime:E")
+    assert APP not in crashes, crashes
+
+
+def demo(*extras):
+    sh(f"am broadcast -n {APP}/.DemoReceiver " + " ".join(extras))
+
+
+def go_to(line, direction="DOWN"):
+    """Moves the remote until it stands on `line`."""
+    for _ in range(60):
+        now = focused()
+        if now.startswith(line):
+            return now
+        key(f"DPAD_{direction}", gap=0.1)
+    shot("failed")
+    sys.exit(f"FAILED on API {api}: never reached '{line}', last was '{now}'")
+
+
+api = int(sh("getprop ro.build.version.sdk"))
+
+
+def value(line):
+    now = focused()
+    return now[len(line) + 2:] if now.startswith(line + ", ") else None
