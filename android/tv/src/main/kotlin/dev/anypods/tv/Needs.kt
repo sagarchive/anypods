@@ -18,9 +18,10 @@ val Context.bluetooth: BluetoothAdapter? get() = (getSystemService(Context.BLUET
 
 /** What the TV still has to allow, in the order the setup rows ask for it. */
 enum class Need(val title: String, val why: String) {
-    bluetooth("Turn Bluetooth on", "AnyPods needs it to find and control headphones."),
     nearbyDevices("Allow Bluetooth", "To find and control headphones."),
     location("Allow location", "This Android version only lets apps look for Bluetooth headphones with it. AnyPods never reads where you are."),
+    /** After [nearbyDevices]: without that permission, Android 12 refuses even to ask for this. */
+    bluetooth("Turn Bluetooth on", "AnyPods needs it to find and control headphones."),
     locationSwitch("Turn location on", "While it is off, this Android version hides nearby headphones from every app."),
     overlay("Allow cards over other apps", "Without it, cards show only as plain text messages."),
     locationAlways("Allow location all the time", "Only for cards after the TV restarts, before AnyPods was opened once.");

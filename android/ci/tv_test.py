@@ -42,6 +42,19 @@ if has_bluetooth and "Turn Bluetooth on" not in texts():
     until("the scan runs", heard("listening for headphones"))
 shot("2-home")
 
+if has_bluetooth:
+    print("Bluetooth goes off and on")
+    sh("svc bluetooth disable")
+    until("the app says so", lambda: "Turn Bluetooth on" in texts())
+    go_to("Turn Bluetooth on", "UP")
+    key("DPAD_CENTER")
+    until("Android asks to turn it on", lambda: f"{APP}/" not in focus() and "null" not in focus())
+    shot("2b-turn-on")
+    key("BACK")
+    sh("svc bluetooth enable")
+    until("the app listens again", lambda: len(re.findall("AnyPods *: listening for headphones", log())) >= 2, 30)
+    until("and the line is gone", lambda: (t := texts()) and "Turn Bluetooth on" not in t)
+
 print("a headset in pairing mode, while another app is on screen")
 key("HOME")
 time.sleep(2)

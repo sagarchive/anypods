@@ -111,7 +111,7 @@ class MainActivity : Activity() {
         val permissions = Need.permissions(need)
         when {
             permissions.isNotEmpty() -> requestPermissions((permissions + if (need == Need.nearbyDevices) Need.alongside else emptyList()).toTypedArray(), 1)
-            need == Need.bluetooth -> open(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) || open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            need == Need.bluetooth -> open(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) || open(Intent(Settings.ACTION_SETTINGS))
             need == Need.locationSwitch -> open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) || open(Intent(Settings.ACTION_SETTINGS))
             need == Need.overlay -> if (!open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))) explainOverlay()
         }
