@@ -8,7 +8,7 @@ import re
 import sys
 import time
 
-from tv import APP, adb, allow_everything, api, card_is_up, focus, focused, heard, install, key, log, no_crash, sh, shot, texts, until, value, windows
+from tv import APP, adb, allow_everything, api, card_is_up, focus, focused, heard, install, key, log, no_crash, screen, sh, shot, texts, until, value, windows
 from virtual_headset import NAME, OFF, TRANSPARENCY, VirtualHeadset
 
 google = "com.google.android.feature.FAST_PAIRING" in sh("pm list features")
@@ -42,16 +42,28 @@ print("one press on the remote")
 key("DPAD_CENTER")
 
 
+ways = iter([
+    lambda n: key("DPAD_CENTER"), lambda n: key("ENTER"), lambda n: key("DPAD_UP", "DPAD_CENTER"), lambda n: sh("input tap %d %d" % middle(n)),
+    lambda n: sh("input keyevent --longpress KEYCODE_DPAD_CENTER"),
+] * 3)
+
+
+def middle(node):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+
 def paired():
     """Some Android versions ask once more, in their own dialog."""
-    now = texts()
-    if NAME not in now or "Pair" in now:
-        for button in ("Pair", "PAIR", "OK", "Yes", "Allow"):
-            if button in now and "AnyPods card" not in focus():
-                print(f"  Android asks: {now}")
-                shot("21-system-question")
-                key("DPAD_CENTER")
-                break
+    if re.search("paired with", log()):
+        return True
+    nodes = screen()
+    button = next((n for n in nodes if n.get("text") in ("Pair", "PAIR", "OK", "Yes", "Allow")), None)
+    if button is not None and "AnyPods card" not in focus():
+        print("  ", time.strftime("%H:%M:%S"), focus().strip()[-90:], [(n.get("class").split(".")[-1], n.get("text"), "F" if n.get("focused") == "true" else "", "C" if n.get("clickable") == "true" else "", n.get("bounds")) for n in nodes if n.get("text") or n.get("focused") == "true" or n.get("clickable") == "true"])
+        shot("21-system-question")
+        next(ways)(button)
+        time.sleep(1)
     return re.search("paired with", log())
 
 
