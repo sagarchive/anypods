@@ -45,15 +45,14 @@ jobs:
       matrix:
         include:
           # A walk through the app with the remote. The debug build can play headphones without any radio.
-          - { test: tv_test, build: debug, api: 25, target: android-tv }   # Fire OS 6
-          - { test: tv_test, build: debug, api: 28, target: android-tv }   # Android 9, Fire OS 7
-          - { test: tv_test, build: debug, api: 30, target: android-tv }   # Android 11, Fire OS 8
-          - { test: tv_test, build: debug, api: 31, target: android-tv }   # Android 12: new Bluetooth permissions
-          - { test: tv_test, build: debug, api: 34, target: google-tv }   # Android 14, Fire OS 14
           # The release build over (virtual) air. Older emulators do not put their Bluetooth on the shared virtual radio.
-          - { test: radio_test, build: release, api: 31, target: android-tv }
-          - { test: radio_test, build: release, api: 34, target: google-tv }
-    name: ${{ matrix.test }}, API ${{ matrix.api }}
+          - { test: radio_test, build: release, api: 31, target: android-tv, n: 1 }
+          - { test: radio_test, build: release, api: 31, target: android-tv, n: 2 }
+          - { test: radio_test, build: release, api: 31, target: android-tv, n: 3 }
+          - { test: radio_test, build: release, api: 31, target: android-tv, n: 4 }
+          - { test: radio_test, build: release, api: 31, target: android-tv, n: 5 }
+          - { test: radio_test, build: release, api: 31, target: android-tv, n: 6 }
+    name: ${{ matrix.test }}, API ${{ matrix.api }} ${{ matrix.n }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -73,4 +72,4 @@ jobs:
           script: python3 android/ci/${{ matrix.test }}.py "$(find out -name 'tv-${{ matrix.build }}.apk')"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "shots-${{ matrix.test }}-${{ matrix.api }}", path: shots }
+        with: { name: "shots-${{ matrix.test }}-${{ matrix.api }}-${{ matrix.n }}", path: shots }

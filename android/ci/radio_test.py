@@ -31,6 +31,17 @@ def explain():
 
 
 on_failure.append(explain)
+
+
+def system_stack():
+    print(adb("root", check=False).strip())
+    time.sleep(2)
+    adb("wait-for-device")
+    out = sh("debuggerd -b $(pidof system_server) | grep -v '^$' | head -60; dumpsys activity processes | grep -iE 'anr|notresponding' | head; dumpsys audio | grep -iE 'a2dp|sco' | head -20; uptime", check=False)
+    print("SYSTEM", out[:9000])
+
+
+on_failure.append(system_stack)
 time.sleep(1)
 
 print("the headset goes into pairing mode")

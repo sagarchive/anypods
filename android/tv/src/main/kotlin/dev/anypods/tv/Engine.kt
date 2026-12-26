@@ -228,6 +228,13 @@ class Engine(private val context: Context) : PairingRadio.Events, AudioLinks.Eve
     override fun connected(device: BluetoothDevice, now: Boolean) {
         if (!device.isHeadphones() || device.address in headsets) return
         Trace.add("connected: ${device.label}")
+        fun probe(at: String) {
+            val fresh = adapter?.getRemoteDevice(device.address)
+            Trace.add("PROBE $at from intent ${device.uuids?.size}, fresh ${fresh?.uuids?.size}, bonded ${adapter?.bondedDevices?.firstOrNull { it == device }?.uuids?.size}")
+        }
+        probe("now")
+        main.postDelayed({ probe("1s"); Trace.add("PROBE fetch intent=${device.fetchUuidsWithSdp()} fresh=${adapter?.getRemoteDevice(device.address)?.fetchUuidsWithSdp()}") }, 1000)
+        main.postDelayed({ probe("9s") }, 9000)
         val headset = ConnectedHeadset(device.address, device.name ?: "Headphones")
         headset.systemBattery = audio.systemBattery(device)
         attach(headset, announce = now)
