@@ -161,7 +161,7 @@ class VirtualHeadset:
         data = bytes(core.AdvertisingData([(core.AdvertisingData.SERVICE_DATA_16_BIT_UUID, FAST_PAIR.to_bytes(2, "little") + payload)]))
         # The virtual radio has no distance: signals arrive as strong as they were sent. This is a headset half a metre away.
         parameters = AdvertisingParameters(
-            AdvertisingEventProperties(is_legacy=True, is_connectable=True, is_scannable=True), 100, 100, advertising_tx_power=-48,
+            AdvertisingEventProperties(is_legacy=True, is_connectable=True, is_scannable=True), 100, 100, advertising_tx_power=-48 & 0xFF,   # Bumble packs this signed field as unsigned
         )
         self.advert = self.do(self.device.create_advertising_set(parameters, advertising_data=data))
 

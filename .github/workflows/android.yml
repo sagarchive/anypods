@@ -69,6 +69,20 @@ jobs:
           script: |
             python3 android/ci/tv_test.py "$(find out -name 'tv-debug.apk')"
             if ${{ matrix.radio || false }}; then python3 android/ci/radio_test.py; fi
+      - name: Screenshots in the log
+        if: always()
+        run: |
+          pip install --user --break-system-packages pillow >/dev/null
+          python3 - <<'P'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*.png")):
+              try:
+                  im = Image.open(f).convert("RGB"); im.thumbnail((1280, 720)); b = io.BytesIO(); im.save(b, "JPEG", quality=72)
+                  t = base64.b64encode(b.getvalue()).decode()
+                  for i in range(0, len(t), 4000): print("SHOT", f.split("/")[-1], t[i:i + 4000])
+              except Exception as e: print(f, e)
+          P
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "shots-${{ matrix.api }}", path: shots }
