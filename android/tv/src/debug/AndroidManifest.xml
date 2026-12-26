@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <!-- Debug builds only. Lets `adb shell am broadcast` play headphones, for tests on TVs without any. -->
+        <receiver android:name=".DemoReceiver" android:exported="true" tools:ignore="ExportedReceiver" />
+    </application>
+</manifest>
