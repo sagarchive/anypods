@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
 """The whole way over (virtual) air: a software headset in pairing mode next to an emulated TV, through Android's own
-Bluetooth stack. Run it after tv_test.py, on an emulator whose Bluetooth goes through netsim (API 31 and later). Needs `pip install bumble[android]`.
+Bluetooth stack. Run it on an emulator whose Bluetooth goes through netsim (API 31 and later). Needs `pip install bumble[android]`.
 
-    python3 android/ci/radio_test.py
+    python3 android/ci/radio_test.py android/tv/build/outputs/apk/debug/tv-debug.apk
 """
 import re
 import sys
 import time
 
-from tv import APP, adb, api, card_is_up, focus, focused, heard, key, log, no_crash, sh, shot, texts, until, value, windows
+from tv import APP, adb, allow_everything, api, card_is_up, focus, focused, heard, install, key, log, no_crash, sh, shot, texts, until, value, windows
 from virtual_headset import NAME, OFF, TRANSPARENCY, VirtualHeadset
 
 google = "com.google.android.feature.FAST_PAIRING" in sh("pm list features")
 print(f"API {api}: Google's own pairing card on this TV: {google}")
 if google:
     print("  (ours is off by default there)")
-adb("logcat", "-c")
+install(sys.argv[1])
+allow_everything()
+until("the app listens", heard("listening for headphones"))
 key("HOME")
-headset = VirtualHeadset(sys.argv[1] if len(sys.argv) > 1 else "android-netsim")
+headset = VirtualHeadset("android-netsim")
 headset.power_on()
 time.sleep(1)
 
@@ -53,7 +55,12 @@ def paired():
     return re.search("paired with", log())
 
 
-until("the TV is paired with it", paired, 60)
+try:
+    until("the TV is paired with it", paired, 60)
+except SystemExit:
+    print(focus(), "stands on:", focused())
+    print("\n".join(l[:200] for l in adb("logcat", "-d").splitlines() if re.search("(?i)bond|pairing|ssp|btm_sec|btif_dm|IntentFirewall", l))[-9000:])
+    raise
 headset.pairing_mode(False)
 shot("22-paired")
 

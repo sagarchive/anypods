@@ -116,3 +116,25 @@ api = int(sh("getprop ro.build.version.sdk"))
 def value(line):
     now = focused()
     return now[len(line) + 2:] if now.startswith(line + ", ") else None
+
+
+def install(apk):
+    print(f"API {api}: {sh('getprop ro.product.model').strip()}, {sh('getprop ro.product.cpu.abilist').strip()}")
+    adb("uninstall", APP, check=False)
+    adb("install", apk)
+    adb("logcat", "-c")
+    sh("input keyevent KEYCODE_WAKEUP", check=False)
+
+
+def allow_everything():
+    sh(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
+    if api >= 31:
+        wanted = ["BLUETOOTH_SCAN", "BLUETOOTH_CONNECT"]
+    else:
+        wanted = ["ACCESS_FINE_LOCATION"] + (["ACCESS_BACKGROUND_LOCATION"] if api in (29, 30) else [])
+        sh("settings put secure location_mode 3", check=False)
+    for permission in wanted:
+        sh(f"pm grant {APP} android.permission.{permission}")
+    sh("svc bluetooth enable", check=False)
+    sh(f"am force-stop {APP}")
+    sh(f"am start -W -n {APP}/.MainActivity")

@@ -10,14 +10,9 @@ import re
 import sys
 import time
 
-from tv import APP, adb, api, card_is_up, demo, focus, focused, go_to, heard, key, log, no_crash, screen, sh, shot, texts, until, value
+from tv import APP, adb, allow_everything, api, card_is_up, demo, focus, focused, go_to, heard, install, key, log, no_crash, screen, sh, shot, texts, until, value, windows
 
-apk = sys.argv[1]
-print(f"API {api}: {sh('getprop ro.product.model').strip()}, {sh('getprop ro.product.cpu.abilist').strip()}")
-adb("uninstall", APP, check=False)
-adb("install", apk)
-adb("logcat", "-c")
-sh("input keyevent KEYCODE_WAKEUP", check=False)
+install(sys.argv[1])
 
 print("first start, nothing allowed yet")
 sh(f"am start -W -n {APP}/.MainActivity")
@@ -25,16 +20,15 @@ until("the setup lines are there", lambda: "Finish setting up" in texts())
 until("the remote stands on the first one", lambda: focused() in [n.get("content-desc") for n in screen() if n.get("content-desc")])
 shot("1-setup")
 
+print("a headset, before cards are allowed")
+if api >= 26:
+    demo("--es advert 0060c608a6654f80110033645a50", "--es from early")
+    until("a text message says it instead", lambda: "Toast" in windows(), 5)
+    shot("1b-text-message")
+    assert not card_is_up()
+
 print("everything allowed")
-sh(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
-wanted = ["BLUETOOTH_SCAN", "BLUETOOTH_CONNECT"] if api >= 31 else ["ACCESS_FINE_LOCATION"] + (["ACCESS_BACKGROUND_LOCATION"] if api in (29, 30) else [])
-for permission in wanted:
-    sh(f"pm grant {APP} android.permission.{permission}")
-if api < 31:
-    sh("settings put secure location_mode 3", check=False)
-sh("svc bluetooth enable", check=False)
-sh(f"am force-stop {APP}")
-sh(f"am start -W -n {APP}/.MainActivity")
+allow_everything()
 until("the setup lines are gone", lambda: (t := texts()) and "Allow cards over other apps" not in t and "Allow Bluetooth" not in t and "Allow location" not in t)
 until("the service stays up", lambda: "isForeground=true" in sh(f"dumpsys activity services {APP}"))
 has_bluetooth = "android.hardware.bluetooth" in sh("pm list features") and "This TV has no Bluetooth." not in texts()
