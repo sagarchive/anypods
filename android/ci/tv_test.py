@@ -10,7 +10,7 @@ import re
 import sys
 import time
 
-from tv import APP, adb, allow_everything, api, card_is_up, demo, focus, focused, go_to, heard, install, key, log, no_crash, screen, sh, shot, texts, until, value, windows
+from tv import APP, adb, allow_everything, api, card_is_up, demo, focus, focused, go_to, heard, install, key, log, no_crash, screen, sh, shot, texts, until, value, wait_for_boot, windows
 
 install(sys.argv[1])
 
@@ -140,9 +140,7 @@ until("they are gone", heard("disconnected: WH-ULT900N"))
 print("the TV restarts")
 adb("logcat", "-c")
 adb("reboot")
-time.sleep(5)
-adb("wait-for-device")
-until("the TV is back", lambda: sh("getprop sys.boot_completed", check=False).strip() == "1", 240)
+wait_for_boot()
 assert "allow" in sh(f"appops get {APP} SYSTEM_ALERT_WINDOW"), "the TV forgot that cards may show over other apps"
 until("the app is back by itself", lambda: "isForeground=true" in sh(f"dumpsys activity services {APP}", check=False), 120)
 if has_bluetooth:

@@ -1,4 +1,5 @@
 """Looks at an Android TV and presses its remote, with nothing but adb."""
+import os
 import re
 import subprocess
 import sys
@@ -53,13 +54,40 @@ def until(what, test, seconds=15.0):
         time.sleep(0.2)
 
 
+def wait_for_boot():
+    time.sleep(5)
+    adb("wait-for-device")
+    until("the TV is back", lambda: sh("getprop sys.boot_completed", check=False).strip() == "1", 240)
+
+
+def start_over():
+    """Now and then the emulated Android 12 stops answering uiautomator for good, while the app runs on. Nothing can be read
+    from the screen then, so the TV is restarted and the test starts again, once."""
+    if os.environ.get("STARTED_OVER"):
+        sys.exit(f"FAILED on API {api}: Android's screen reader stopped answering, twice")
+    print("  Android's screen reader stopped answering: restarting the TV and starting over", flush=True)
+    os.environ["STARTED_OVER"] = "1"
+    adb("reboot")
+    wait_for_boot()
+    os.execv(sys.executable, [sys.executable, *sys.argv])
+
+
+unread = 0
+
+
 def screen():
     """Everything in the window that has the remote."""
+    global unread
     sh("rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml", check=False)
     text = sh("cat /sdcard/w.xml", check=False)
     try:
         nodes = list(ET.fromstring(text[text.index("<?xml"):]).iter("node"))
+        unread = 0
     except (ValueError, ET.ParseError):
+        # One dump can fail while the screen changes. Five in a row, each after a timeout of 5 s, cannot be that.
+        unread += 1
+        if unread >= 5 and "Timeout while connecting UiAutomation" in adb("logcat", "-d", "-s", "AndroidRuntime:E"):
+            start_over()
         return []
     # The emulators' own apps crash now and then, and their dialog covers everything. One about AnyPods stays, and fails the test.
     crashed = next((n.get("text") for n in nodes if re.search("has stopped|keeps stopping|isn't responding", n.get("text") or "")), None)
