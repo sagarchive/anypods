@@ -59,7 +59,8 @@ try:
     until("the TV is paired with it", paired, 60)
 except SystemExit:
     print(focus(), "stands on:", focused())
-    print("\n".join(l[:200] for l in adb("logcat", "-d").splitlines() if re.search("(?i)bond|pairing|ssp|btm_sec|btif_dm|IntentFirewall", l))[-9000:])
+    print("\n".join(l[:200] for l in adb("logcat", "-d").splitlines() if re.search("(?i)bond|pairing|ssp|btm_sec|btif_dm|IntentFirewall", l) and "dex2oat" not in l and "app_process" not in l)[-7000:])
+    print("\n".join(headset.packets.lines[-90:]))
     raise
 headset.pairing_mode(False)
 shot("22-paired")

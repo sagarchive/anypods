@@ -5,7 +5,10 @@ like the recorded one in android/core/src/test/resources/conformance/realme.txt.
 (netsim) puts it in the same room as the emulated TV.
 """
 import asyncio
+import logging
+import re
 import threading
+import time
 from pathlib import Path
 
 from bumble import a2dp, avdtp, core, hci, rfcomm
@@ -45,6 +48,24 @@ def recorded_answers():
             answers[asked] = data
 
 
+class PacketLog(logging.Handler):
+    """The last pairing and connection packets, to print when a test fails."""
+
+    def __init__(self):
+        super().__init__(logging.DEBUG)
+        self.lines = []
+        logging.getLogger("bumble").setLevel(logging.DEBUG)
+        logging.getLogger("bumble").addHandler(self)
+        logging.getLogger("bumble").propagate = False
+
+    def emit(self, record):
+        text = re.sub(r"\x1b\[\d*m", "", record.getMessage())
+        if re.search("AUTHENTICATION|IO_CAPABILITY|CONFIRMATION|PAIRING|LINK_KEY|ENCRYPTION|CONNECTION_|DISCONNECT|SDP|AVDTP|xception", text):
+            self.lines.append(f"{time.strftime('%H:%M:%S')} {' '.join(text.split())[:220]}")
+        if record.levelno >= logging.WARNING:
+            self.lines.append(f"{record.levelname}: {text[:300]} {record.exc_info or ''}")
+
+
 class VirtualHeadset:
     """Everything here runs on its own thread; the methods below can be called from any."""
 
@@ -52,6 +73,7 @@ class VirtualHeadset:
         self.transport = transport
         self.noise = NOISE_CANCELLING
         self.log = []
+        self.packets = PacketLog()
         self.link = None
         self.advert = None
         self.answers = recorded_answers()
