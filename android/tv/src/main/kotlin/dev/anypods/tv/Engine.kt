@@ -226,17 +226,23 @@ class Engine(private val context: Context) : PairingRadio.Events, AudioLinks.Eve
         val headset = ConnectedHeadset(device.address, device.name ?: "Headphones")
         headset.systemBattery = audio.systemBattery(device)
         attach(headset, announce = now)
-        findControls(headset, device, attempts = 4)
+        openSession(headset, device)
+        if (headset.session != null) return
+        Trace.add("${device.label} has ${device.uuids.orEmpty().size} services Android knows; asking again")
+        device.fetchUuidsWithSdp()   // servicesKnown follows, if Android gets an answer
+        main.postDelayed({ guessControls(headset, device) }, 3000)
     }
 
-    /** Android asks a headset for its services once, while pairing. When that went wrong, the control service is missing from its list. */
-    private fun findControls(headset: ConnectedHeadset, device: BluetoothDevice, attempts: Int) {
-        if (headsets[headset.address] !== headset || headset.session != null) return
-        openSession(headset, device)
-        if (headset.session != null || attempts == 0) return
-        Trace.add("asking ${device.label} for its services, ${device.uuids.orEmpty().size} known")
-        device.fetchUuidsWithSdp()   // servicesKnown follows
-        main.postDelayed({ findControls(headset, device, attempts - 1) }, 7000)
+    /**
+     * Android asks a headset for its services once, while pairing, and can end up with an empty list for good (seen with
+     * Android 12). Opening a service by its number works all the same, because that looks it up again.
+     */
+    private fun guessControls(headset: ConnectedHeadset, device: BluetoothDevice) {
+        if (headsets[headset.address] !== headset || headset.session != null || !device.uuids.isNullOrEmpty()) return
+        val guesses = DriverRegistry.standard.guess(DeviceIdentity(headset.name).brand).ifEmpty { return }
+        Trace.add("trying the ${guesses.first().registration.id} controls without the list")
+        var attempt = 0
+        openSession(headset, guesses.first().registration) { RfcommTransport(device, UUID.fromString(guesses[attempt++ % guesses.size].serviceUUID)) }
     }
 
     private fun servicesKnown(device: BluetoothDevice) {

@@ -89,6 +89,10 @@ class DriverRegistry(private val registrations: List<DriverRegistration>) {
             ?.let { Match(it, GENERIC_SPP) }
     }
 
+    /** For a headset whose services Android does not know: what its maker's headsets would offer. Never the generic port. */
+    fun guess(brand: HeadphoneBrand): List<Match> = registrations.filter { brand in it.brands }
+        .flatMap { r -> r.serviceUUIDs.map { it.uppercase() }.filter { it != GENERIC_SPP }.map { Match(r, it) } }
+
     companion object {
         const val GENERIC_SPP = "00001101-0000-1000-8000-00805F9B34FB"
     }

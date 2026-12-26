@@ -123,5 +123,7 @@ class CardsTest {
         assertEquals("realme.tl", drivers.resolve(listOf("0000079a-d102-11e1-9b23-00025b00a5a5"), HeadphoneBrand.unknown)?.registration?.id)
         assertEquals("sony.mdr.v2", drivers.resolve(listOf("956C7B26-D49A-4BA8-B03F-B17D393CB6E2"), HeadphoneBrand.unknown)?.registration?.id)
         assertNull(drivers.resolve(listOf(DriverRegistry.GENERIC_SPP), HeadphoneBrand.sony))
+        assertEquals(listOf("realme.tl", "realme.tl"), drivers.guess(HeadphoneBrand.realme).map { it.registration.id })
+        assertTrue(drivers.guess(HeadphoneBrand.unknown).isEmpty())
     }
 }
