@@ -24,7 +24,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Core tests, lint and both builds
         working-directory: android
-        run: ./gradlew :tv:assembleDebug
+        run: ./gradlew :core:test :tv:lintDebug :tv:assembleDebug :tv:assembleRelease
       - name: What lint found
         if: failure()
         run: cat android/tv/build/reports/lint-results-debug.txt || true
@@ -44,6 +44,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { test: tv_test, api: 25, target: android-tv }   # Fire OS 6
+          - { test: tv_test, api: 28, target: android-tv }   # Android 9, Fire OS 7
+          - { test: tv_test, api: 30, target: android-tv }   # Android 11, Fire OS 8
+          - { test: tv_test, api: 31, target: android-tv }   # Android 12: new Bluetooth permissions
+          - { test: tv_test, api: 34, target: google-tv }   # Android 14, Fire OS 14
           # The same over (virtual) air. Older emulators do not put their Bluetooth on the shared virtual radio.
           - { test: radio_test, api: 31, target: android-tv }
           - { test: radio_test, api: 34, target: google-tv }
