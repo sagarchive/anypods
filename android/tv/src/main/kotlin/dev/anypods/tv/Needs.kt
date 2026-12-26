@@ -4,6 +4,7 @@ import android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.BLUETOOTH_SCAN
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -37,6 +38,9 @@ enum class Need(val title: String, val why: String) {
             locationAlways -> if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) listOf(ACCESS_BACKGROUND_LOCATION) else emptyList()
             else -> emptyList()
         }
+
+        /** Asked for along with [nearbyDevices]: from Android 13 on, text messages from the background need it. Fine without. */
+        val alongside: List<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(POST_NOTIFICATIONS) else emptyList()
 
     }
 

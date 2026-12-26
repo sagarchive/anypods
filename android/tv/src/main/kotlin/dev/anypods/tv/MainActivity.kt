@@ -69,9 +69,9 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
-        val refused = results.isEmpty() || results.any { it != android.content.pm.PackageManager.PERMISSION_GRANTED }
         // Android stops asking after two refusals and answers "no" by itself.
-        if (refused && permissions.none(::shouldShowRequestPermissionRationale)) openAppSettings()
+        val refused = permissions.filter { it !in Need.alongside && checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (refused.isNotEmpty() && refused.none(::shouldShowRequestPermissionRationale)) openAppSettings()
         WatchService.start(this)
         engine.start()
     }
@@ -108,7 +108,7 @@ class MainActivity : Activity() {
     private fun settle(need: Need) {
         val permissions = Need.permissions(need)
         when {
-            permissions.isNotEmpty() -> requestPermissions(permissions.toTypedArray(), 1)
+            permissions.isNotEmpty() -> requestPermissions((permissions + if (need == Need.nearbyDevices) Need.alongside else emptyList()).toTypedArray(), 1)
             need == Need.bluetooth -> open(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) || open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
             need == Need.locationSwitch -> open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) || open(Intent(Settings.ACTION_SETTINGS))
             need == Need.overlay -> if (!open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))) explainOverlay()

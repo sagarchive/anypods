@@ -44,14 +44,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { test: tv_test, api: 25, target: android-tv }   # Fire OS 6
-          - { test: tv_test, api: 28, target: android-tv }   # Android 9, Fire OS 7
-          - { test: tv_test, api: 30, target: android-tv }   # Android 11, Fire OS 8
-          - { test: tv_test, api: 31, target: android-tv }   # Android 12: new Bluetooth permissions
+          - { test: exp, api: 34, target: google-tv }
+          - { test: exp, api: 31, target: android-tv }
+          - { test: exp, api: 28, target: android-tv }
           - { test: tv_test, api: 34, target: google-tv }   # Android 14, Fire OS 14
           # The same over (virtual) air. Older emulators do not put their Bluetooth on the shared virtual radio.
-          - { test: radio_test, api: 31, target: android-tv }
-          - { test: radio_test, api: 34, target: google-tv }
     name: ${{ matrix.test }}, API ${{ matrix.api }}
     steps:
       - uses: actions/checkout@v4

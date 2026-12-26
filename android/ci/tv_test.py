@@ -22,8 +22,13 @@ shot("1-setup")
 
 print("a headset, before cards are allowed")
 if api >= 26:
+    if api >= 33:
+        sh(f"pm grant {APP} android.permission.POST_NOTIFICATIONS")
+    key("HOME")
+    time.sleep(2)
     demo("--es advert 0060c608a6654f80110033645a50", "--es from early")
     until("a text message says it instead", lambda: "Toast" in windows(), 5)
+    time.sleep(0.8)
     shot("1b-text-message")
     assert not card_is_up()
 

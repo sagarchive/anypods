@@ -3,6 +3,7 @@ package dev.anypods.tv
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.Context
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.Gravity
 import android.view.KeyEvent
@@ -29,7 +30,7 @@ internal class ControlRowsView(private val context: Context, private val change:
         is ControlRow.Toggle -> Row(row.id, row.title, if (row.on) "On" else "Off", step = { if ((it > 0) != row.on) change(row.command(it > 0), false) }) { change(row.command(!row.on), false) }
         is ControlRow.Choice -> {
             fun pick(i: Int, settling: Boolean) = change(row.options[i].command, settling)
-            Row(row.id, row.title, row.selected?.let { row.options[it].title } ?: "–", step = { by ->
+            Row(row.id, row.title, row.selected?.let { row.options[it].title } ?: row.none, step = { by ->
                 val next = row.selected?.plus(by) ?: 0
                 if (next in row.options.indices) pick(next, true)
             }) { Panel(context, row.title, null, row.options.map { it.title }, row.selected ?: 0) { pick(it, false) }.show() }
@@ -45,16 +46,23 @@ internal class ControlRowsView(private val context: Context, private val change:
     }
 }
 
+/** Keeps the line the remote stands on away from the edges, so that the next ones can be seen and no TV cuts it off. */
+@SuppressLint("ViewConstructor")
+internal open class RoomyScroll(context: Context) : ScrollView(context) {
+    init { isVerticalScrollBarEnabled = false }
+    override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect): Int =
+        super.computeScrollDeltaToGetChildRectOnScreen(Rect(rect).apply { inset(0, -minOf(context.dp(110), (this@RoomyScroll.height - rect.height()) / 2)) })
+}
+
 /** Lines in a column. The remote's focus stays on the same line while values change, and close by when lines come and go. */
 @SuppressLint("ViewConstructor")
-internal class RowList(context: Context) : ScrollView(context) {
+internal class RowList(context: Context) : RoomyScroll(context) {
     private val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private var ids = emptyList<String>()
     /** Until the remote was used, the first line is the one to stand on: the headset's controls can arrive a second late. */
     private var used = false
 
     init {
-        isVerticalScrollBarEnabled = false
         isFocusable = false
         clipToPadding = false
         setPadding(0, context.dp(36), 0, context.dp(36))
@@ -136,7 +144,7 @@ internal class RowView(context: Context, val isHeader: Boolean) : LinearLayout(c
         value.text = if (focused && now?.step != null && now.fraction == null) "‹  ${now.value}  ›" else now?.value
     }
 
-    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: android.graphics.Rect?) {
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
         if (!isHeader) paint()
     }
@@ -163,7 +171,7 @@ internal class Panel(context: Context, private val heading: String, private val 
             column.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             if (i == selected) row.requestFocus()
         }
-        val scroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false; isFillViewport = true; setBackgroundColor(Ui.tile); addView(column) }
+        val scroll = RoomyScroll(context).apply { isFillViewport = true; setBackgroundColor(Ui.tile); addView(column) }
         val frame = FrameLayout(context).apply { addView(scroll, FrameLayout.LayoutParams(context.dp(400), MATCH_PARENT, Gravity.END)) }
         setContentView(frame, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }

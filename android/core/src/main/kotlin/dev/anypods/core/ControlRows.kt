@@ -11,7 +11,8 @@ sealed interface ControlRow {
     data class Header(override val id: String, override val title: String) : ControlRow
     data class Info(override val id: String, override val title: String, val value: String) : ControlRow
     data class Toggle(override val id: String, override val title: String, val on: Boolean, val command: (Boolean) -> HeadphoneCommand) : ControlRow
-    data class Choice(override val id: String, override val title: String, val options: List<Option>, val selected: Int?) : ControlRow
+    /** [none] is what to show while no option fits what the headset reports. */
+    data class Choice(override val id: String, override val title: String, val options: List<Option>, val selected: Int?, val none: String = "–") : ControlRow
     data class Level(override val id: String, override val title: String, val range: IntRange, val value: Int, val label: String, val command: (Int) -> HeadphoneCommand) : ControlRow
     /** [confirm] asks first, for what cannot be undone from here. */
     data class Action(override val id: String, override val title: String, val command: HeadphoneCommand, val confirm: String? = null) : ControlRow
@@ -88,7 +89,7 @@ object ControlRows {
         val gains = labels.indices.map { eq?.bands?.getOrNull(it) ?: 0 }
         val frequencies = SoundProfile.frequencies(labels)
         val active = if (hasPresets && eq?.preset?.startsWith("custom") != true) null else SoundProfile.matching(gains, frequencies, range)
-        add(choice("eq.profile", "Sound profile", SoundProfile.all.map { ControlRow.Option(it.title, HeadphoneCommand.SetEqualizerBands(it.gains(frequencies, range))) }, SoundProfile.all.indexOf(active)))
+        add(choice("eq.profile", "Sound profile", SoundProfile.all.map { ControlRow.Option(it.title, HeadphoneCommand.SetEqualizerBands(it.gains(frequencies, range))) }, SoundProfile.all.indexOf(active)).copy(none = if (hasPresets && eq?.preset?.startsWith("custom") != true) "–" else "Custom"))
         labels.forEachIndexed { i, label ->
             add(ControlRow.Level("eq.band.$i", label, range, gains[i], signed(gains[i])) { v -> HeadphoneCommand.SetEqualizerBands(gains.mapIndexed { n, g -> (if (n == i) v else g).toDouble() }) })
         }
@@ -109,7 +110,7 @@ object ControlRows {
             }
         }
         if (caps.has(buttonSoundEffects)) for (slot in now.ultButton.orEmpty()) {
-            add(ControlRow.Toggle("ultbutton.${slot.id}", "ULT button: ${slot.title}", slot.enabled) { HeadphoneCommand.SetButtonSoundEffect(slot.id, it) })
+            add(ControlRow.Toggle("ultbutton.${slot.id}", "ULT button includes ${slot.title}", slot.enabled) { HeadphoneCommand.SetButtonSoundEffect(slot.id, it) })
         }
     }
 
