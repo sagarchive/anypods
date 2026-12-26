@@ -49,6 +49,7 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        list.startOver()
         engine.observe(refresh)
         engine.start()
         engine.wake()

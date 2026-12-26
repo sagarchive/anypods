@@ -71,10 +71,13 @@ internal class RowList(context: Context) : RoomyScroll(context) {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean { used = true; return super.dispatchKeyEvent(event) }
 
+    /** The screen was opened again, perhaps hours later: start at the top, not where the remote was left. */
+    fun startOver() { used = false; ids = emptyList() }
+
     fun show(rows: List<Row>) {
         val now = rows.map { it.id }
         if (now != ids) {
-            val old = ids.withIndex().associate { (i, id) -> id to column.getChildAt(i) as RowView }
+            val old = if (ids.isEmpty()) emptyMap() else ids.withIndex().associate { (i, id) -> id to column.getChildAt(i) as RowView }
             val focused = ids.getOrNull(column.indexOfChild(column.focusedChild))
             val position = ids.indexOf(focused)
             column.removeAllViews()

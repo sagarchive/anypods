@@ -42,17 +42,19 @@ if has_bluetooth and "Turn Bluetooth on" not in texts():
     until("the scan runs", heard("listening for headphones"))
 shot("2-home")
 
-if has_bluetooth:
+sh("svc bluetooth disable", check=False)   # not every Android lets adb do this
+time.sleep(3)
+if has_bluetooth and sh("settings get global bluetooth_on").strip() == "0":
     print("Bluetooth goes off and on")
-    sh("svc bluetooth disable")
     until("the app says so", lambda: "Turn Bluetooth on" in texts())
     go_to("Turn Bluetooth on", "UP")
     key("DPAD_CENTER")
-    until("Android asks to turn it on", lambda: f"{APP}/" not in focus() and "null" not in focus())
+    until("Android asks to turn it on", lambda: "com.android.tv.settings" in focus())
     shot("2b-turn-on")
-    key("BACK")
+    sh("am force-stop com.android.tv.settings")
     sh("svc bluetooth enable")
     until("the app listens again", lambda: len(re.findall("AnyPods *: listening for headphones", log())) >= 2, 30)
+    sh(f"am start -W -n {APP}/.MainActivity")
     until("and the line is gone", lambda: (t := texts()) and "Turn Bluetooth on" not in t)
 
 print("a headset in pairing mode, while another app is on screen")
@@ -89,7 +91,7 @@ until("and goes by itself", lambda: not card_is_up(), 10)
 print("their controls, by remote")
 sh(f"am start -W -n {APP}/.MainActivity")
 until("the controls are there", lambda: "Noise control" in texts())
-until("the remote stands on the first one", lambda: focused().startswith("Mode"))
+until("the remote stands on the first one, wherever it was before", lambda: focused().startswith("Mode"))
 assert value("Mode") == "Noise cancelling", focused()
 shot("6-controls")
 key("DPAD_RIGHT")
