@@ -44,11 +44,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { test: exp, api: 34, target: google-tv }
-          - { test: exp, api: 31, target: android-tv }
-          - { test: exp, api: 28, target: android-tv }
-          - { test: tv_test, api: 34, target: google-tv }   # Android 14, Fire OS 14
-          # The same over (virtual) air. Older emulators do not put their Bluetooth on the shared virtual radio.
+          # A walk through the app with the remote. The debug build can play headphones without any radio.
+          - { test: tv_test, build: debug, api: 25, target: android-tv }   # Fire OS 6
+          - { test: tv_test, build: debug, api: 28, target: android-tv }   # Android 9, Fire OS 7
+          - { test: tv_test, build: debug, api: 30, target: android-tv }   # Android 11, Fire OS 8
+          - { test: tv_test, build: debug, api: 31, target: android-tv }   # Android 12: new Bluetooth permissions
+          - { test: tv_test, build: debug, api: 34, target: google-tv }   # Android 14, Fire OS 14
+          # The release build over (virtual) air. Older emulators do not put their Bluetooth on the shared virtual radio.
+          - { test: radio_test, build: release, api: 31, target: android-tv }
+          - { test: radio_test, build: release, api: 34, target: google-tv }
     name: ${{ matrix.test }}, API ${{ matrix.api }}
     steps:
       - uses: actions/checkout@v4
@@ -66,7 +70,7 @@ jobs:
           arch: x86
           profile: tv_1080p
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -packet-streamer-endpoint default
-          script: python3 android/ci/${{ matrix.test }}.py "$(find out -name 'tv-debug.apk')"
+          script: python3 android/ci/${{ matrix.test }}.py "$(find out -name 'tv-${{ matrix.build }}.apk')"
       - name: Screenshots in the log
         if: always()
         run: |
@@ -76,7 +80,7 @@ jobs:
           from PIL import Image
           for f in sorted(glob.glob("shots/*.png")):
               try:
-                  im = Image.open(f).convert("RGB"); im.thumbnail((1280, 720)); b = io.BytesIO(); im.save(b, "JPEG", quality=72)
+                  im = Image.open(f).convert("RGB"); im.thumbnail((1280, 720)); b = io.BytesIO(); im.save(b, "JPEG", quality=92)
                   t = base64.b64encode(b.getvalue()).decode()
                   for i in range(0, len(t), 4000): print("SHOT", f.split("/")[-1], t[i:i + 4000])
               except Exception as e: print(f, e)

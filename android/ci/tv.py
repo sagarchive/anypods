@@ -132,7 +132,8 @@ def install(apk):
 
 
 def allow_everything():
-    sh(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
+    # Android 14 writes this to disk so late that a power cut would undo it. The second command writes it now.
+    sh(f"appops set {APP} SYSTEM_ALERT_WINDOW allow; appops write-settings")
     if api >= 31:
         wanted = ["BLUETOOTH_SCAN", "BLUETOOTH_CONNECT"]
     else:

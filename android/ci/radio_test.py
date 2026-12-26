@@ -2,7 +2,7 @@
 """The whole way over (virtual) air: a software headset in pairing mode next to an emulated TV, through Android's own
 Bluetooth stack. Run it on an emulator whose Bluetooth goes through netsim (API 31 and later). Needs `pip install bumble[android]`.
 
-    python3 android/ci/radio_test.py android/tv/build/outputs/apk/debug/tv-debug.apk
+    python3 android/ci/radio_test.py android/tv/build/outputs/apk/release/tv-release.apk
 """
 import re
 import sys

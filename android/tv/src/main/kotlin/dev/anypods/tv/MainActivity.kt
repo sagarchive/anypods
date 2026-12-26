@@ -87,6 +87,7 @@ class MainActivity : Activity() {
             headset == null -> if (engine.settings.cards) "Open the case next to the TV, or put headphones in pairing mode." else "Cards are switched off."
             headset.problem != null -> headset.problem
             !headset.hasControls -> "Connected. AnyPods does not know how to control this model yet."
+            headset.isSilent -> "Connected, but its controls do not answer. The maker's app on a phone may be using them. AnyPods keeps trying."
             headset.capabilities == null -> "Connected. Reading its settings…"
             else -> "Connected"
         }
@@ -117,7 +118,7 @@ class MainActivity : Activity() {
 
     /** Some TVs left this settings screen out. The permission can then only be given from a computer. */
     private fun explainOverlay() {
-        Panel(this, "This TV has no screen for it", "Turn on USB or network debugging and run this once on a computer:\n\nadb shell appops set $packageName SYSTEM_ALERT_WINDOW allow\n\nUntil then cards show as plain text messages.", listOf("OK"), 0) {}.show()
+        Panel(this, "This TV has no screen for it", "Turn on USB or network debugging and run this once on a computer:\n\nadb shell \"appops set $packageName SYSTEM_ALERT_WINDOW allow; appops write-settings\"\n\nUntil then cards show as plain text messages.", listOf("OK"), 0) {}.show()
     }
 
     private fun open(intent: Intent): Boolean = try { startActivityForResult(intent, 2); true } catch (_: RuntimeException) { false }

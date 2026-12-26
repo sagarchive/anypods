@@ -130,7 +130,7 @@ adb("reboot")
 time.sleep(5)
 adb("wait-for-device")
 until("the TV is back", lambda: sh("getprop sys.boot_completed", check=False).strip() == "1", 240)
-print("  cards over other apps:", sh(f"appops get {APP} SYSTEM_ALERT_WINDOW", check=False).strip())
+assert "allow" in sh(f"appops get {APP} SYSTEM_ALERT_WINDOW"), "the TV forgot that cards may show over other apps"
 until("the app is back by itself", lambda: "isForeground=true" in sh(f"dumpsys activity services {APP}", check=False), 120)
 if has_bluetooth:
     until("and listens again", heard("listening for headphones"), 60)

@@ -41,6 +41,9 @@ class ConnectedHeadset(val address: String, val name: String) {
     /** The last thing that went wrong, in words for the screen. */
     var problem: String? = null; internal set
     val hasControls get() = session != null
+    internal var failures = 0
+    /** Connected for sound, but the control link keeps failing. Usually a phone app is holding it. */
+    val isSilent get() = failures >= 3
     val state: HeadphoneSnapshot? get() = real?.let(changes::shown)
     val battery: BatterySnapshot? get() = real?.battery ?: systemBattery?.let { BatterySnapshot(device = it) }
     val formFactor get() = FormFactor.infer(name)
@@ -306,6 +309,7 @@ class Engine(private val context: Context) : PairingRadio.Events, AudioLinks.Eve
     override fun state(session: HeadsetSession, capabilities: HeadphoneCapabilities, snapshot: HeadphoneSnapshot) {
         val headset = of(session) ?: return
         val before = headset.state
+        headset.failures = 0
         headset.capabilities = capabilities
         headset.real = snapshot
         batteryChanged(headset)
@@ -324,6 +328,7 @@ class Engine(private val context: Context) : PairingRadio.Events, AudioLinks.Eve
 
     override fun lost(session: HeadsetSession) {
         val headset = of(session) ?: return
+        headset.failures += 1
         headset.changes.clear()
         headset.capabilities = null
         headset.real = null
