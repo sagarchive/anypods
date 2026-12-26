@@ -100,9 +100,40 @@ Verify a download: `shasum -a 256 <file>` should match the `.sha256` file next t
 - **Settings & EQ** opens from the panel footer, the pill's arrow button, or `⌘,`.
 - Connecting headphones shows the pill. The window never opens by itself.
 
+### On Android TV
+
+AnyPods for TV brings the same cards and controls to Android TV, Google TV and Fire TV, driven with the remote. It is new and **has not been tried on a real TV or with real headphones yet**, only on emulated ones (see [below](#how-the-tv-app-is-tested)).
+
+<p align="center">
+  <img src="Assets/screenshots/tv-controls.jpg" alt="AnyPods on a TV: earbud batteries on the left, noise control and equalizer on the right" width="640">
+</p>
+<p align="center">
+  <img src="Assets/screenshots/tv-card.jpg" alt="Card over another app: realme Buds Air 5 Pro, ready to pair with this TV" width="400">
+</p>
+
+- **Cards over any app.** Headphones in pairing mode get a Pair button, an opened case shows its battery. A card takes the remote only while it has a button, and Back closes it.
+- **Controls** for Sony headphones on the current protocol and realme earbuds, the same as in the table above: noise control, equalizer and sound profiles, button remapping, multipoint and the rest. Nothing, Bose, Sennheiser and JBL are not in the TV app yet.
+- **Everything else** gets cards, pairing and, where Android knows it, the battery.
+
+There is no release yet. [Build it](#build-from-source), or take `anypods-tv` from the latest *Android TV* run under Actions, and install it with `adb install tv-release.apk`. Builds from Actions are signed with a throwaway key, so uninstall the old one first.
+
+| TV | Works? |
+|---|---|
+| Android TV and Google TV, Android 7.1 and later | Yes |
+| Fire TV with Fire OS 6, 7, 8 or 14 | It should, on the same Android versions. Not tried |
+| Fire TV Stick 4K Select, HD (2026), 4K (2026) and later | No. They run [Vega OS](https://developer.amazon.com/apps-and-games/build/fire-tv), which has no Android apps |
+| Set-top boxes from TV providers | Only if the box lets you install your own apps. Many do not |
+
+Things to know:
+
+- **Cards need a permission** the app asks for on first start. Some TVs, among them Android 9, have no screen for it. Then run this once from a computer: `adb shell "appops set dev.anypods.tv SYSTEM_ALERT_WINDOW allow; appops write-settings"`. Without the permission, cards show as short text messages.
+- **Up to Android 11** apps may only look for Bluetooth headphones with the location permission and location switched on. AnyPods never reads your location.
+- **On a few TVs Google shows its own pairing card** (Chromecast with Google TV, Google TV Streamer and Onn 4K Plus, for example). AnyPods' own starts switched off there.
+- **Your TV may ask once more** before it pairs, and may not let apps connect or disconnect paired headphones. AnyPods then opens the TV's settings.
+
 ## Privacy
 
-Everything stays on your Mac. AnyPods makes no network requests and has no account, analytics or telemetry. It reads your paired Bluetooth devices and talks to the ones you use. See [PRIVACY.md](PRIVACY.md).
+Everything stays on your Mac or TV. AnyPods makes no network requests and has no account, analytics or telemetry. It reads your paired Bluetooth devices and talks to the ones you use. See [PRIVACY.md](PRIVACY.md).
 
 ## Build from source
 
@@ -118,6 +149,15 @@ With only the Command Line Tools, `swift test` can fail on a missing `TestingMac
 
 ```bash
 swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
+```
+
+The TV app needs JDK 17 or later and the Android SDK:
+
+```bash
+cd android
+./gradlew :core:test                                   # protocols and pairing logic, on any computer
+./gradlew :tv:assembleRelease                          # tv/build/outputs/apk/release/tv-release.apk
+python3 ci/tv_test.py tv/build/outputs/apk/debug/tv-debug.apk      # walks through the app on a connected TV or emulator
 ```
 
 Handy environment variables while developing:
@@ -140,6 +180,14 @@ Handy environment variables while developing:
 - `anypods-sdpdump "<name>"` prints a paired headset's Bluetooth services, read-only. It is the first thing to run when adding a model.
 - `anypods-nearbyprobe` measures what the pop-up cards depend on (advert timing, signal strength, how long a search takes) with a headset in pairing mode next to the Mac. Read-only.
 
+### How the TV app is tested
+
+`android/core` is a Kotlin copy of the Fast Pair, Sony and realme code, because many TV boxes are too small and too old for a Swift runtime. Three things keep it honest, all on every push:
+
+- **Same bytes.** `AndroidConformanceTests` records whole conversations between the Swift drivers and simulated headsets, and what every Swift parser makes of damaged packets. The Kotlin code has to reproduce those files byte for byte. After a deliberate protocol change, regenerate them with `ANYPODS_WRITE_CONFORMANCE=1 swift test --filter AndroidConformance`.
+- **Real remote keys.** `android/ci/tv_test.py` walks through the app on emulated TVs with Android 7.1, 9, 11, 12 and 14, including a restart.
+- **Real Bluetooth stack.** `android/ci/radio_test.py` puts a software headset next to an emulated TV with Android 12 and 14. It advertises, gets paired from the card, plays the headset's side of the control protocol, and checks that a key press on the TV arrives.
+
 ## Adding your headphones
 
 A good report includes the exact model, firmware version, macOS and Mac model, what you tried, and whether the headphones confirmed each change. Run the app with `ANYPODS_DEBUG=1`, reproduce the problem, and attach the trace. Look it over before posting: device names often contain your own name. A similar model name is not evidence of compatibility.
@@ -149,7 +197,8 @@ A good report includes the exact model, firmware version, macOS and Mac model, w
 - [x] Sony, Nothing / CMF, realme, Bose, Sennheiser and JBL drivers
 - [x] Menu-bar panel, notch pill, case-open card, Settings window, global hotkeys
 - [x] One equalizer across headphones, scenes, low-battery alerts
-- [ ] Hardware verification for each brand
+- [x] Android TV app (Sony and realme)
+- [ ] Hardware verification for each brand, and of the TV app
 - [ ] Sony's older protocol (WH-1000XM4 and earlier)
 - [ ] Samsung Galaxy Buds control
 - [ ] Notarized releases and auto-update

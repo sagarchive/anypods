@@ -1,0 +1,991 @@
+fastpair f78624 pairing 16221732
+fastpair 0060c608a6654f80110033646464 account true L100/false R100/false C100/false D-/-
+fastpair 004201020304110934ff64e4 account false L-/- R100/false C100/true D-/-
+fastpair 0000 -
+fastpair 004201020304800934ff64e4 -
+fastpair f78624 pairing 16221732
+fastpair f5007d pairing 16056445
+fastpair 6318ff pairing 6494463
+fastpair 808624 pairing 8422948
+fastpair f7e780 pairing 16246656
+fastpair 0060c608a6654f80110020646464 account true -
+fastpair 808624 pairing 8422948
+fastpair 004201022a0304110934ff64e4 -
+fastpair ff00 -
+fastpair - -
+fastpair f7867fa1 -
+fastpair 004201020304110934ff account false -
+fastpair - -
+fastpair 00ff -
+fastpair 0042010203ff110934ff64e4 account false L-/- R100/false C100/true D-/-
+fastpair 0060c608a6654f431100336464 account true -
+fastpair 004201028804110934ff account false -
+fastpair 0030c5 pairing 12485
+fastpair 0042b501a90304110934ff647f -
+fastpair f7860524 -
+fastpair ff1e -
+fastpair 004201020304110934ff64c6 account false L-/- R100/false C70/true D-/-
+fastpair 0060e808a6654f80115e33646464 account true L100/false R100/false C100/false D-/-
+fastpair 00e660c608a6654f8011003364643c -
+fastpair c3ff86 pairing 12844934
+realme.stream aa0f000006810708000003015802db0346 [33030/7/0003015802db0346]
+realme.stream aa930100000d01c88c00aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa [269/200/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+realme.stream aaaa0100 []
+realme.stream aa930100000d01c88c00aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa87aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaf9aaaa7faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa [269/200/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa87aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaf9aaaa7faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+realme.stream aa0f000006810708000003015802db034946 [33030/7/0003015802db0349]
+realme.stream aa930100000d01c88c00aaaaaa80aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa []
+realme.stream aa930100000d01c88c00aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa81aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa [269/200/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa81aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+realme.stream aaaaff15 []
+realme.stream aa37aa01 []
+realme.stream aa930100000d01c88c00aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa91aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa89aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa [269/200/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa91aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa89aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+realme.stream 610f000006810708000003015802db0346 []
+realme.stream aa930100000d01c88c00aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa80aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa [269/200/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa80aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+realme.stream 72aaaade00 []
+realme.stream a7aa []
+realme.stream aa930100000d01c88c00aaaaaaaa7faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa [269/200/aaaaaaaa7faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+realme.stream aa1001 []
+realme.stream 000f320006818008000003015802db0346 []
+realme.stream aa0f000006810708000003015802 []
+realme.stream aa []
+realme.stream aa0f000006810708000003615802db0346 [33030/7/0003615802db0346]
+realme.stream aa930100000d01c88c00aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa [269/200/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+realme.stream aa010100 []
+realme.stream aa0f000006819308000003015802db0346 [33030/147/0003015802db0346]
+realme.stream aa32000006810708000003015802db []
+realme.stream aa0f000006810708007f03015801db0346 [33030/7/7f03015801db0346]
+realme.stream aa930100000d01c88c00aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa89aaaaaa [269/200/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa89aaaaaa]
+realme.stream aa0f007c06810708000003015802 []
+realme.stream 02aaaae9 []
+realme.stream aa930100000d01c88c00aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa [269/200/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+realme.stream 8daa0100 []
+realme.battery 0003015802db0346 L88/false R91/true C70/false D-/-
+realme.battery 0003017f02640300 L-/- R100/false C-/- D-/-
+realme.battery 00010380 L-/- R-/- C0/true D-/-
+realme.battery 0001518080 -
+realme.battery f4010380 -
+realme.battery 000103 -
+realme.battery 0003017f02640300 L-/- R100/false C-/- D-/-
+realme.battery 0003007f0264 -
+realme.battery 0003015802d0 -
+realme.battery 0003555802db -
+realme.battery 0003017202640300 L-/- R100/false C-/- D-/-
+realme.battery 0003e65802db03 -
+realme.battery 0003017f02420300 L-/- R66/false C-/- D-/-
+realme.battery 00290103dd -
+realme.battery 0003011c02db650346 L28/false R91/true C-/- D-/-
+realme.battery 002a0109035b -
+realme.battery 00f9017f0264ff00 -
+realme.battery 0001270380 -
+realme.battery 000301ff02640300 L-/- R100/false C-/- D-/-
+realme.battery 00030158021ddb0346 L88/false R29/false C-/- D-/-
+realme.battery ee00 -
+realme.battery 00 -
+realme.battery 007f017f02643e00 -
+realme.battery 00039d5802db03 -
+realme.battery 009e03017202db0346 -
+realme.battery 0003017f029c64037f L-/- R28/true C-/- D-/-
+realme.battery 00640380 -
+realme.battery 35010380 -
+realme.battery 000803 -
+realme.battery 00e93e4e02db0346 -
+realme.batteryEvent 0102013202b2 L50/false R50/true C-/- D-/-
+realme.batteryEvent 0102013202b2 L50/false R50/true C-/- D-/-
+realme.batteryEvent ff02013202b2 -
+realme.batteryEvent 01ff2b3202b2 -
+realme.batteryEvent 01020132c2b2 L50/false R-/- C-/- D-/-
+realme.batteryEvent 01020132c4b2 L50/false R-/- C-/- D-/-
+realme.batteryEvent 01026e320284 L-/- R4/true C-/- D-/-
+realme.batteryEvent 0001013202b2 -
+realme.batteryEvent d32802013202b2 -
+realme.batteryEvent 010201327fb2 L50/false R-/- C-/- D-/-
+realme.batteryEvent 010201327f -
+realme.batteryEvent 010280327fb2 -
+realme.batteryEvent 010d013202b2 -
+realme.batteryEvent 01020132cbb2 L50/false R-/- C-/- D-/-
+realme.batteryEvent 9a020132b4b2 -
+realme.batteryEvent 01e202ae3202b2 -
+realme.batteryEvent 012002403202b2 -
+realme.batteryEvent 01020132 -
+realme.batteryEvent 01a5027c013202b2 -
+realme.batteryEvent 0102c001c602b2 -
+realme.batteryEvent 01022f3a32021ab2 -
+realme.batteryEvent 0102017f029e L-/- R30/true C-/- D-/-
+realme.batteryEvent 0102013202c6b2 L50/false R70/true C-/- D-/-
+realme.batteryEvent 01020132 -
+realme.batteryEvent 0102ff3202b2 L-/- R50/true C-/- D-/-
+realme.batteryEvent 01029301d6021cb2 -
+realme.batteryEvent 005a020132f2b2 -
+realme.batteryEvent 0101013202b2 L50/false R-/- C-/- D-/-
+realme.batteryEvent 0002010002b2 -
+realme.batteryEvent 01f70100bfb2 -
+realme.noise 00010101 off off
+realme.noise 00010102 transparency(-,-) transparency
+realme.noise 00010104 anc(3,-,-) noiseCancellation
+realme.noise 00010108 anc(-,true,-) adaptive
+realme.noise 00010110 anc(2,-,-) noiseCancellation
+realme.noise 00010120 anc(1,-,-) noiseCancellation
+realme.noise 00010140 - -
+realme.noise 1501939f08 - -
+realme.noise 01010148 - -
+realme.noise 00016f75 - -
+realme.noise 003c010101 off off
+realme.noise 500001930140 - -
+realme.noise 5b8001b701 - -
+realme.noise 000101dd - -
+realme.noise 00 - -
+realme.noise - - -
+realme.noise 00017f0186 off off
+realme.noise ff01 - -
+realme.noise 0001f708 anc(-,true,-) adaptive
+realme.noise 00ffe902 transparency(-,-) transparency
+realme.noise 00600140 - -
+realme.noise 000145c9 - -
+realme.noise 000174c7 - -
+realme.noise a600 - -
+realme.noise 0056010140 off off
+realme.noise 3e00010109 - -
+realme.noise b853050140 - -
+realme.noise 0001879402 - -
+realme.noise 0001 - -
+realme.noise 000101b540 - -
+realme.noiseEvent 03010108 00010108
+realme.noiseEvent 03 -
+realme.noiseEvent ff010108 -
+realme.noiseEvent 0300cd08 0000cd08
+realme.noiseEvent 7103010144 -
+realme.noiseEvent 03 -
+realme.noiseEvent f70301fc08 -
+realme.noiseEvent 00010108 -
+realme.noiseEvent 036ab9 -
+realme.noiseEvent 25e7010008 -
+realme.noiseEvent 0301 -
+realme.noiseEvent 0c0301 -
+realme.noiseEvent 0301ec514008 0001ec514008
+realme.noiseEvent 0301 -
+realme.noiseEvent 03804201 00804201
+realme.noiseEvent ff03010108 -
+realme.noiseEvent 0301 -
+realme.noiseEvent 03000108 00000108
+realme.noiseEvent 030101be 000101be
+realme.noiseEvent 03019d08 00019d08
+realme.noiseEvent 03230180 00230180
+realme.noiseEvent 2b010108 -
+realme.noiseEvent 0301011ffd08 0001011ffd08
+realme.noiseEvent 03dc01 -
+realme.noiseEvent 03012908 00012908
+realme.noiseEvent 030101b308 000101b308
+realme.noiseEvent f3ca0108 -
+realme.noiseEvent 03990108 00990108
+realme.noiseEvent 48fa010168 -
+realme.noiseEvent 030101b1 000101b1
+realme.preset 0000 serenade
+realme.preset 0003 pure_bass
+realme.preset 0004 custom
+realme.preset 0100 -
+realme.preset 0193 -
+realme.preset 548600 -
+realme.preset - -
+realme.preset 7f0003 -
+realme.preset 21438003 -
+realme.preset - -
+realme.preset 11 -
+realme.preset - -
+realme.preset 00 -
+realme.preset 0000 serenade
+realme.preset 00ff custom
+realme.preset - -
+realme.preset 00e3 custom
+realme.preset ce4c03 -
+realme.preset 001c custom
+realme.preset - -
+realme.preset a600 -
+realme.preset 001b custom
+realme.preset ffff -
+realme.preset ffc403 -
+realme.preset 0067 custom
+realme.preset 0136 -
+realme.preset 9d0604 -
+realme.preset 00bc custom
+realme.preset 0104 -
+realme.preset - -
+realme.customEq 000101fa060105c38974c3a9043e0002fa00ffe80300803e06 [true/-6/6/1/c38974c3a9/[62, 250, 1000, 16000]/[2, -1, 0, 6]/02fa060105c38974c3a9043e0002fa00ffe80300803e06]
+realme.customEq 000201fa060105c38974c3a9043e0002fa00ffe80300803e0601fa060105c38974c3a9043e0002fa00ffe80300803e06 [true/-6/6/1/c38974c3a9/[62, 250, 1000, 16000]/[2, -1, 0, 6]/02fa060105c38974c3a9043e0002fa00ffe80300803e06,true/-6/6/1/c38974c3a9/[62, 250, 1000, 16000]/[2, -1, 0, 6]/02fa060105c38974c3a9043e0002fa00ffe80300803e06]
+realme.customEq 000101fa060105c38974c3a9043e00024b00ffe88a00803e06 [true/-6/6/1/c38974c3a9/[62, 75, 35560, 16000]/[2, -1, 0, 6]/02fa060105c38974c3a9043e00024b00ffe88a00803e06]
+realme.customEq 00b101fa060105c38974c3a9043e0002fa00ffe8 -
+realme.customEq 000101fa060105c38974c3a9043e8002fa00ffe80300803e06 [true/-6/6/1/c38974c3a9/[32830, 250, 1000, 16000]/[2, -1, 0, 6]/02fa060105c38974c3a9043e8002fa00ffe80300803e06]
+realme.customEq 000201fa060105c38974c3a9043e0002a400ffe80300013e0601fa060105c38974c3a9043e0002fa00ffe80300 -
+realme.customEq 000201fa060105c38974c3a9043e0002fa00ffe80300803e0601fa0601d545c38974c3a9043e0002fa00ffe80300803e06 -
+realme.customEq 000101fa060105c38974c3a9043e0002fa00ffe8bd00803e0a [true/-6/6/1/c38974c3a9/[62, 250, 48616, 16000]/[2, -1, 0, 10]/02fa060105c38974c3a9043e0002fa00ffe8bd00803e06]
+realme.customEq 000201fa060105c38908c3a9043e0002fa00ffe80300803e06ac01fa060105c38974c3a9043e0002fa00ffe80300803e06 -
+realme.customEq 000101fa060105ff8974c3a9043e0002fa00ffe80300803e06 [true/-6/6/1/437573746f6d/[62, 250, 1000, 16000]/[2, -1, 0, 6]/02fa060106437573746f6d043e0002fa00ffe80300803e06]
+realme.customEq 000201fa060105c38974c3a9043e0002fa00ffe80300803e0601fa068005c38974c3a9043e0002fa00ffe80300 -
+realme.customEq 77000101fa060105c38974c3a9043e0002fa00ffe80300803e06 -
+realme.customEq 000101fa06017cc38922c3a9043e0002fa00ffe80300 -
+realme.customEq 000101fa060105c38974c3a9043e0002fa6b00ffbae80300 -
+realme.customEq 000201fa060105c38974c3a9043e0002fa00ffe80300800b3e0601fa060105c38974c3a9043e0002fa00ffe80300803e06 -
+realme.customEq 000101fa060105c38967c3a9043e0002fa00ffe8030080 -
+realme.customEq 000101fa069805c38974c3a9043e0002fa00ffe80300803e06 [true/-6/6/152/c38974c3a9/[62, 250, 1000, 16000]/[2, -1, 0, 6]/02fa069805c38974c3a9043e0002fa00ffe80300803e06]
+realme.customEq 000101fa060105c38974c3a9043e0002faf3ffe80300803e06 [true/-6/6/1/c38974c3a9/[62, 62458, 1000, 16000]/[2, -1, 0, 6]/02fa060105c38974c3a9043e0002faf3ffe80300803e06]
+realme.customEq 000101fa060105c38974c3a9043e0002fa00ff290300803e06 [true/-6/6/1/c38974c3a9/[62, 250, 809, 16000]/[2, -1, 0, 6]/02fa060105c38974c3a9043e0002fa00ff290300803e06]
+realme.customEq 000101fa06520105c38974c3a9049c0002fa00ffe8030080 -
+realme.customEq 000201fa060105c38974e4c3a9043e0002fa00ffe80300803e0601fa060105c38974c3a9043e0002fa00ffe80300803e06 -
+realme.customEq 800101fa060105c38974c3a9043e2902fa00ffe803000f3e06 -
+realme.customEq 008101fa060105c38974c3a9043e0002fa00ffe8030080 -
+realme.customEq 000101fa060105c38974c3a9043e0002fa00ffe803 -
+realme.customEq 0001b901fa7d0105c38974c3a9043e0002fa2c00ffe80300803e06 -
+realme.customEq 000101fa060105c38974c3a9043e0002fa00ffe8030080 -
+realme.customEq 000201fa060105c38974c3a9043e0002fa00ffe80300803e0601fa060105c38974c3a9043e0002fa00ffe8030080 -
+realme.customEq 00018dfac90105c38974c3a9043e0002fa72ffe80300803e06 [true/-6/-55/1/c38974c3a9/[62, 29434, 1000, 16000]/[2, -1, 0, 6]/02fac90105c38974c3a9043e00c9fa72c9e803c9803ec9]
+realme.customEq 00020118060105c38974c3a9043e0002fa00ffe80300803e0601fa060105c38974c3a9043e0002fa00ffe80300803e06 [true/24/6/1/c38974c3a9/[62, 250, 1000, 16000]/[2, -1, 0, 6]/0218060105c38974c3a9043e0006fa0006e80306803e06,true/-6/6/1/c38974c3a9/[62, 250, 1000, 16000]/[2, -1, 0, 6]/02fa060105c38974c3a9043e0002fa00ffe80300803e06]
+realme.customEq 000101fa060105c38974c3a9043e0002fa00ff070300803e -
+realme.bass 00fb0502 -5/5/2/fb0502
+realme.bass a0fb0502 -
+realme.bass 007fa002 -
+realme.bass 007aec02 -
+realme.bass 33eafb05ff -
+realme.bass 9700520502 -
+realme.bass 00fb8ab70502 -
+realme.bass 10fb0502 -
+realme.bass 00fb0102 -5/1/2/fb0101
+realme.bass 00 -
+realme.bass 01fb3c0565 -
+realme.bass 00fb05cf7f -5/5/-49/fb05fb
+realme.bass 00bd058f02 -67/5/-113/bd05bd
+realme.bass 00fb0501 -5/5/1/fb0501
+realme.bass 80fb0502 -
+realme.bass b8fb -
+realme.bass 00d80502 -40/5/2/d80502
+realme.bass 0c -
+realme.bass 00ff0502 -1/5/2/ff0502
+realme.bass fffbcc05 -
+realme.bass 00fb6d02 -5/109/2/fb6d02
+realme.bass a5fb0502 -
+realme.bass 00fb059902 -5/5/-103/fb05fb
+realme.bass 00ff14f2 -1/20/-14/ff14ff
+realme.bass 13f605e8 -
+realme.bass 00280554 -
+realme.bass a3fb23 -
+realme.bass - -
+realme.bass d900 -
+realme.bass 004e -
+realme.gestures 0003010102010201020601010408 [left.touchSurface.doubleTap:playPause'Play / Pause',right.touchSurface.doubleTap:nextTrack'Next track',left.touchSurface.hold:noiseControlCycle'Cycle noise control'][0101010201,0102010206,0101010408]
+realme.gestures 0002040405550204060d [both.button.doubleTapHold:custom:0x55'Action 0x55',right.button.swipeUp:lowLatencyToggle'Low latency mode'][0104040555,010204060d]
+realme.gestures 000301010201020102060101 -
+realme.gestures 0002970405550204060d [right.button.swipeUp:lowLatencyToggle'Low latency mode'][010204060d]
+realme.gestures 0102040405446204060d -
+realme.gestures 0002040405013d04060d [both.button.doubleTapHold:playPause'Play / Pause'][0104040501]
+realme.gestures ae03010180010201020601010408 -
+realme.gestures 0003010102010201020601760408 [left.touchSurface.doubleTap:playPause'Play / Pause',right.touchSurface.doubleTap:nextTrack'Next track'][0101010201,0102010206]
+realme.gestures 04be040405558e0204060d -
+realme.gestures 0002040426055502c3060d [][]
+realme.gestures 00030101020102017f060001c708 [left.touchSurface.doubleTap:playPause'Play / Pause'][0101010201]
+realme.gestures 000204ec055502 -
+realme.gestures 000204040555021ed1060d [both.button.doubleTapHold:custom:0x55'Action 0x55'][0104040555]
+realme.gestures 00030101ab02010201020601010408 [][]
+realme.gestures 000301fd020102010206010104 -
+realme.gestures 0002040405550256064f07 [both.button.doubleTapHold:custom:0x55'Action 0x55'][0104040555]
+realme.gestures 0003e6010102010201027f010104 [][]
+realme.gestures 00020404051a02ae060d [both.button.doubleTapHold:custom:0x1A'Action 0x1A'][010404051a]
+realme.gestures 8902040405550204060d -
+realme.gestures 0076010102010201828001010408 -
+realme.gestures 0003010102010201020601010408 [left.touchSurface.doubleTap:playPause'Play / Pause',right.touchSurface.doubleTap:nextTrack'Next track',left.touchSurface.hold:noiseControlCycle'Cycle noise control'][0101010201,0102010206,0101010408]
+realme.gestures 0003800102010201020601010408 [right.touchSurface.doubleTap:nextTrack'Next track',left.touchSurface.hold:noiseControlCycle'Cycle noise control'][0102010206,0101010408]
+realme.gestures 00030101020102010206010104e108 [left.touchSurface.doubleTap:playPause'Play / Pause',right.touchSurface.doubleTap:nextTrack'Next track',left.touchSurface.hold:custom:0xE1'Action 0xE1'][0101010201,0102010206,01010104e1]
+realme.gestures 0002040405557c04060d [both.button.doubleTapHold:custom:0x55'Action 0x55'][0104040555]
+realme.gestures 0002040405550204 -
+realme.gestures 000301017f500201020601010408 [right.touchSurface.doubleTap:nextTrack'Next track',left.touchSurface.hold:noiseControlCycle'Cycle noise control'][0102010206,0101010408]
+realme.gestures 002b010102010201020601010408 -
+realme.gestures 00030101020102c870020601010408 [left.touchSurface.doubleTap:playPause'Play / Pause'][0101010201]
+realme.gestures b7ab04040e550204060d -
+realme.gestures 0090010102010201020601010408 -
+realme.switches 0003080111001d01 [gameMode=true,dualConnection=false,dynamicBass=true]
+realme.switches 0003080180 -
+realme.switches a4037f0111001d01 -
+realme.switches 0003b5090111001d01 -
+realme.switches 0003080111008c01 [gameMode=true,dualConnection=false]
+realme.switches 0003ff0111001d01 [dualConnection=false,dynamicBass=true]
+realme.switches 0003085a0111001d01 [gameMode=true]
+realme.switches 0003080111fc -
+realme.switches 0003080111ffc201 [gameMode=true,dualConnection=true]
+realme.switches 007f03080111 -
+realme.switches 0003ff0111001d01 [dualConnection=false,dynamicBass=true]
+realme.switches 0003ba080111008001 -
+realme.switches a60003080111001d01 -
+realme.switches 0003089f01001d01 [gameMode=true,dynamicBass=true]
+realme.switches 0903000111001d01 -
+realme.switches 8d0308c111001d7f -
+realme.switches 7f03080111001d01 -
+realme.switches e1030801 -
+realme.switches 0003080111101d00 [gameMode=true,dualConnection=true,dynamicBass=false]
+realme.switches 0003080101001d01 [gameMode=true,dynamicBass=true]
+realme.switches 000308 -
+realme.switches 0003080111001d01 [gameMode=true,dualConnection=false,dynamicBass=true]
+realme.switches 0003ed0111001d01 [dualConnection=false,dynamicBass=true]
+realme.switches 0003080111 -
+realme.switches 0003080111cb1d1701 [gameMode=true,dualConnection=true,dynamicBass=true]
+realme.switches 000308011100b0 -
+realme.switches 0003086a011130 -
+realme.switches 000308011100781d01 [gameMode=true,dualConnection=false]
+realme.switches 00037f0111001d -
+realme.switches 00030801d3001d2c [gameMode=true,dynamicBass=true]
+realme.hosts 0002332211ccbbaa0a0201034d616306050403020107000002c3a9 [AA:BB:CC:11:22:33'Mac'true/true,01:02:03:04:05:06'{e9}'false/false]
+realme.hosts 0002ff221180bbaa0a020103d64d616306050403020107000002c3a9 [AA:BB:80:11:22:FF'Bluetooth Device'true/true,02:03:04:05:06:63''true/false]
+realme.hosts 00e602332211ccbbaa0a0201034d61630605040302010700ff02c3 [BB:CC:11:22:33:02'{3}'true/false]
+realme.hosts 0002332211ccbbaa0a0201034d616306050403026c07000002c3a9 [AA:BB:CC:11:22:33'Mac'true/true,6C:02:03:04:05:06'{e9}'false/false]
+realme.hosts 0002332211cc88bbaa0a0201e6034d616306050403020107000002c3 [BB:88:CC:11:22:33'Bluetooth Device'true/false,05:06:63:61:4D:03'{7}'true/false]
+realme.hosts 340002332211ccbbaa0a0201034d61631a050403020107000002c3a9 -
+realme.hosts 0002332211ccbbaa0a0201034d616306050403020107000002c3a9 [AA:BB:CC:11:22:33'Mac'true/true,01:02:03:04:05:06'{e9}'false/false]
+realme.hosts 0002332211ccbbaa0a0201034d616306050403020107000002c3a9 [AA:BB:CC:11:22:33'Mac'true/true,01:02:03:04:05:06'{e9}'false/false]
+realme.hosts 0002333b22ffccbbaa0a0201034d616306050403020107000002c3a9 [BB:CC:FF:22:3B:33'{3}'true/false]
+realme.hosts 0002332211ccbbaa0a0201034df86306050403020107000002c3a9 [AA:BB:CC:11:22:33'Bluetooth Device'true/true,01:02:03:04:05:06'{e9}'false/false]
+realme.hosts 00023322ffccbbaa0a1101034d616306050403020107000002c3a9 [AA:BB:CC:FF:22:33'Mac'true/true,01:02:03:04:05:06'{e9}'false/false]
+realme.hosts 0002332211ccbbaa0aca01034d6163bc050403020107000002b7a9 [AA:BB:CC:11:22:33'Mac'true/true,01:02:03:04:05:BC'Bluetooth Device'false/false]
+realme.hosts 0002332211ccbbaad90201014d616306050403020107000002c3b7 [AA:BB:CC:11:22:33'M'true/true,03:04:05:06:63:61''true/true]
+realme.hosts 0002332211ccbbaa0a0201034d616306050403020107000002 [AA:BB:CC:11:22:33'Mac'true/true]
+realme.hosts 0002332211cc99bbaa0a0201034d616306050403020107000002c3a9 [BB:99:CC:11:22:33'{3}'true/false]
+realme.hosts 009f332211ccbbaa0a02010314616306050403020107000002c3a9 [AA:BB:CC:11:22:33'{14}ac'true/true,01:02:03:04:05:06'{e9}'false/false]
+realme.hosts 0002800011ccbbaa0a0201034d612e06050403020107000002c3a9 [AA:BB:CC:11:00:80'Ma.'true/true,01:02:03:04:05:06'{e9}'false/false]
+realme.hosts 0002332211ccbbaa0a0201034d616306051303020107000002c3a9 [AA:BB:CC:11:22:33'Mac'true/true,01:02:03:13:05:06'{e9}'false/false]
+realme.hosts a50002332211ccbbaa0a0201034d616306050403020107000002c3a9 -
+realme.hosts 0002332211ccbbaa010201034d61630611050403020107000002c3a9 [AA:BB:CC:11:22:33'Mac'true/true,02:03:04:05:11:06''true/false]
+realme.hosts 0002092211cc62bbaa0a0201034d616306050403020107000002c3a9 [BB:62:CC:11:22:09'{3}'true/false]
+realme.hosts 0002332211ccbbaa0a0201034d616306050403020107000002c380 [AA:BB:CC:11:22:33'Mac'true/true,01:02:03:04:05:06'{c0}'false/false]
+realme.hosts 0002332211ccbb800a0201034d6163060504030201070000 [80:BB:CC:11:22:33'Mac'true/true]
+realme.hosts 3e0002332211ccbbaa0a0201034dba6306050498020107000002c3a9 -
+realme.hosts 0002332211ccbbaa0a0201034d61630605040302016d070000 [AA:BB:CC:11:22:33'Mac'true/true,01:02:03:04:05:06''true/false]
+realme.hosts 000233221106bbaa0a0201034d6163060504030201076700acc3a9 [AA:BB:06:11:22:33'Mac'true/true]
+realme.hosts 00ff332211cc80aa0a0201804d616306050403020107000002c3a9 []
+realme.hosts 0002332211ccbbaa0a0201034d6163846f050403020107000002c3 [AA:BB:CC:11:22:33'Mac'true/true,02:03:04:05:6F:84''true/false]
+realme.hosts 00023d2211ccbbaa0a0201034d616306050403020107970002c3a9 [AA:BB:CC:11:22:3D'Mac'true/true,01:02:03:04:05:06'{e9}'true/false]
+realme.hosts 0002332211ccbbaa0a0201034d61630605af0403020107000002c3a9 [AA:BB:CC:11:22:33'Mac'true/true,02:03:04:AF:05:06''true/false]
+sony.frame 3e0c010000000523003d2e3d2c3d2dec3c [12/1/23003e3c3d/3e0c010000000523003d2e3d2c3d2dec3c]
+sony.frame 3e010000000000013c [1/0/-/3e010000000000013c]
+sony.frame 3e0c010000000523003d2e3d2c3d2dec3c [12/1/23003e3c3d/3e0c010000000523003d2e3d2c3d2dec3c]
+sony.frame 3e017f0000120001 []
+sony.frame 3e010000000071013c []
+sony.frame 3e0c010000000523003d2e3d2c3d2dec []
+sony.frame 3e0100000000c000013c []
+sony.frame 3e0c010000000523003d2e3d2c0e2dec3c []
+sony.frame 3e010000000000013c [1/0/-/3e010000000000013c]
+sony.frame 3e0100000000006c3c []
+sony.frame 3e0100000000 []
+sony.frame 020c010000000523003d2e3d2c3d []
+sony.frame 3e0c010000000523003d2e3d773d2dcf3c []
+sony.frame 3e01000000580001253c []
+sony.frame 3e014000660000 []
+sony.frame 88010000000080013c []
+sony.frame 3e3f00000000000100 []
+sony.frame 9a0100000000000175 []
+sony.frame 8a0c7fee0000000523003d2e3d2c3d2dec3c []
+sony.frame ff01000000007f013c []
+sony.frame 3e085400000000013c []
+sony.frame 060c01004b000523003d2e3d2c3d []
+sony.frame 3e0c010000000523003d2e3d2c3d2dec []
+sony.frame 3e0c01000000052300532e3d2c3d2d []
+sony.frame ff800000000000013c []
+sony.frame 3e010000010000013c []
+sony.frame 3e0c010000000523003d0080003d2dec3c []
+sony.frame 3e0c010000000523003d193d2c3d2dec3c []
+sony.frame 3e00010000750523003d2e3d2c3d2dec69 []
+sony.frame 3e0100000f58 []
+sony.noise 67170101000000 noiseCancellation/0/false
+sony.noise 6717010101010c transparency/12/true
+sony.noise 69170100000000 off/0/false
+sony.noise 67e30101 -
+sony.noise 1c7f01b901000000 -
+sony.noise 69b00100ef00002b -
+sony.noise 67170101ff5f0c transparency/12/true
+sony.noise 6717c50129000000 -
+sony.noise 69170100ff0000 off/0/false
+sony.noise ff1701ef0000 -
+sony.noise 69170100 -
+sony.noise 6917e000800000 -
+sony.noise 6717010101 -
+sony.noise 6917012700 -
+sony.noise 00170101010187 -
+sony.noise 69170700 -
+sony.noise 6717010101e7010c transparency/1/true
+sony.noise 8c170101130159 -
+sony.noise 67170101540000 transparency/0/false
+sony.noise 671701b35b01 -
+sony.noise 01170100000000 -
+sony.noise e7441701000000 -
+sony.noise 69170100320000 off/0/false
+sony.noise 6717010101010c transparency/12/true
+sony.noise 671701010000d9 noiseCancellation/217/false
+sony.noise 671901000000d5 -
+sony.noise 67020101000000 -
+sony.noise 691701ff6f0000e4 transparency/0/false
+sony.noise 671701380101cd0c transparency/205/true
+sony.noise 7f1701010000 -
+sony.capability 5103061503030000160442617373a000 3/6/21/3/160[off'Off',bass'Bass Boost',custom'Custom']
+sony.capability 51000a0d0299024869a100 0/10/13/0/161[0x99'Hi',0xa1'Preset 0xA1']
+sony.capability 5100e6b302990248 -
+sony.capability 51000a0d0298634869a1d7 -
+sony.capability 51030615031900007e160442617373a000 -
+sony.capability 5103061556030000160442617373a000 3/6/21/86/160[off'Off',bass'Bass Boost',custom'Custom']
+sony.capability 51030615030300001604422e617373a000 -
+sony.capability 51000a0d029902486940a11a -
+sony.capability 5103061503030000160442617f73a0 -
+sony.capability 51000a0d02990248698000 0/10/13/0/-[0x99'Hi',0x80'Preset 0x80']
+sony.capability 6403060503030000160442617373a0fd -
+sony.capability 5103061503030000160442617373a01b -
+sony.capability 5103061503030000160442617373 -
+sony.capability 51000a0a0d0299024869a100 -
+sony.capability 51000a0d02c699024869 -
+sony.capability 51030615b7030000160442617373a000 3/6/21/183/160[off'Off',bass'Bass Boost',custom'Custom']
+sony.capability 51000a0d0299024869a1 -
+sony.capability 51b2061503030000160442617373a000 -
+sony.capability 51000a0d023a99024869a100 -
+sony.capability 5103061503a20065160442617373a000 -
+sony.capability 510306150303000016ff42617373a000 -
+sony.capability 51030615030300001604429f7373a9a07f -
+sony.capability 5100010d02990248011000 0/1/13/0/-[0x99'H{1}',bright'Bright']
+sony.capability 510306150303000016047f617373a000 3/6/21/3/160[off'Off',bass'Bass Boost',custom'Custom']
+sony.capability 510306f203030000160442610e73a000 3/6/242/3/160[off'Off',bass'Bass Boost',custom'Custom']
+sony.capability 5103061503030000160442617373a099 -
+sony.capability 51000a0d0299024869 -
+sony.capability 517f000d0299024869a100 -
+sony.capability 5103061503030000160442617373a0 -
+sony.capability 519d000a0d02990248b79400 -
+sony.labels 5b03041000010101900109c4020010 [Clear Bass,400 Hz,2.5 kHz,16 kHz]
+sony.labels 5b0304100001010190010901 -
+sony.labels 5b03041000010101900109c40200 -
+sony.labels 5b03041000010101900109c4020080 [Clear Bass,400 Hz,2.5 kHz,128 kHz]
+sony.labels 5b03041000010101900109 -
+sony.labels 5b03041000010101900109c4000010 [Clear Bass,400 Hz,2.5 kHz,Band 4]
+sony.labels 5b03041000010101900109 -
+sony.labels 5b6e041000010101900109c4000010 [Clear Bass,400 Hz,2.5 kHz,Band 4]
+sony.labels 5b03041000010101900109c4 -
+sony.labels 5b03041000010101900109c4022d0010 [Clear Bass,400 Hz,2.5 kHz,11520 kHz]
+sony.labels 5b03cb041000010101900109c4010010 -
+sony.labels 5b030410002c0101dd0170c4020010 [Band 1,477 Hz,28.9 kHz,16 kHz]
+sony.labels 5b03811000010101900109c4020010 -
+sony.labels 5b036c100001010190600109c4020010 -
+sony.labels 5b0304100001f4d9900109c4026010 [Clear Bass,Band 2,2.5 kHz,24592 kHz]
+sony.labels 5b51041000010101900109c4020010 [Clear Bass,400 Hz,2.5 kHz,16 kHz]
+sony.labels f903041000010101900109c4020010 -
+sony.labels 8f03041000010101900109c401 -
+sony.labels 5b03041000010101900109c4028143 [Clear Bass,400 Hz,2.5 kHz,33091 kHz]
+sony.labels 5b0304181000010101900109c43002 [Band 1,257 Hz,Band 3,Band 4]
+sony.labels 5b0304100cbc010101900109c40200 [Band 1,257 Hz,Band 3,Band 4]
+sony.labels 5b03041000e60101900109c402 -
+sony.labels 5b03041000800101900109 -
+sony.labels 5b030410000101019001b8c4020022 [Clear Bass,400 Hz,47.3 kHz,34 kHz]
+sony.labels 5b03041000010101900109c410020010 [Clear Bass,400 Hz,2.5 kHz,Band 4]
+sony.labels 5b030410f2010101900109c402 -
+sony.labels 5b03041000010101900155c4020010 [Clear Bass,400 Hz,22.0 kHz,16 kHz]
+sony.labels 240304104000010101900109c4 -
+sony.labels 5b03041000010101900109c40200b210 [Clear Bass,400 Hz,2.5 kHz,178 kHz]
+sony.labels 5b03041000010101900109c1020010 [Clear Bass,400 Hz,2.5 kHz,16 kHz]
+sony.plain 5700a0060a0b0c090807 custom[0,1,2,-1,-2,-3]
+sony.plain 59001601060a0b0c090807 bass[0,1,2,-1,-2,-3]
+sony.plain 5700a006cc0b0c090807 custom[194,1,2,-1,-2,-3]
+sony.plain 5700a0060a0b0c09610807 custom[0,1,2,-1,87,-2]
+sony.plain 5700a0060a0b0c090807 custom[0,1,2,-1,-2,-3]
+sony.plain 5700a0060a470b0c -
+sony.plain 5700a0060a0b0c098f3c custom[0,1,2,-1,133,50]
+sony.plain 59d81601060a0b0c090807 -
+sony.plain 5700a0060a0b0c0908 -
+sony.plain 591e1691060a0b0c09 -
+sony.plain 597fd41601060a0b0c090807 -
+sony.plain 5700a0060a0b0c0908 -
+sony.plain 59004616ff060a0b0c090807 -
+sony.plain e859001601800a0b80090807 -
+sony.plain 59001600060a0b0c092d0807 -
+sony.plain 5709a0067fba0c090807 -
+sony.plain 5900160106570b0c090807 bass[77,1,2,-1,-2,-3]
+sony.plain 5700a07f0a0b0c099607 -
+sony.plain 5700a0060a0b0c09 -
+sony.plain 59761601060a0b0c090807 -
+sony.plain 59008001060a0b0c310807 0x80[0,1,2,39,-2,-3]
+sony.plain 59001601060a0b740c0908 bass[0,1,106,2,-1,-2]
+sony.plain 59001601060a0b0c230007 bass[0,1,2,25,-10,-3]
+sony.plain 5700a00683060b0cba0807 custom[121,-4,1,2,176,-2]
+sony.plain 59001601060a0b0c bass[-4]
+sony.plain 0000a0060a0b0c090807 -
+sony.plain 5700a0060a0b0c09 -
+sony.plain 5700a0060a0b0c0908 -
+sony.plain 59321601060a0bcd -
+sony.plain 4a00a0060a0b0c098007 -
+sony.ult 5703a001060a0b0c090807 ult1/custom[0,1,2,-1,-2,-3]
+sony.ult 5903160200 ult2/bass[]
+sony.ult 5703a001800a0b0c090807 -
+sony.ult 5703a00106670b0c09d007 ult1/custom[93,1,2,-1,198,-3]
+sony.ult c80303 -
+sony.ult 4a597f -
+sony.ult 5703a001060a0b0c -
+sony.ult 5903cd026f -
+sony.ult 5703a001060a1b0b0c097f8007 ult1/custom[0,17,1,2,-1,117]
+sony.ult 59441671100200 -
+sony.ult 5703c001060a6c0c09 -
+sony.ult 5703a001060a0b0c010807 ult1/custom[0,1,2,-9,-2,-3]
+sony.ult 5703a001060a0b0c09 -
+sony.ult 590116 -
+sony.ult 5903bd160295 -
+sony.ult 5903771602 -
+sony.ult 57ffa001060a0b0c090807 -
+sony.ult 5903169a0200 -
+sony.ult 8603 -
+sony.ult 5903 -
+sony.ult 5703a0017d0a0b04090807 -
+sony.ult 590326167900 -
+sony.ult 7803160200 -
+sony.ult 0003160200 -
+sony.ult 8003 -
+sony.ult 380316 -
+sony.ult 5703a001060a0b0c097f2d ult1/custom[0,1,2,-1,117,35]
+sony.ult 5703a001060a0bdf090807 ult1/custom[0,1,213,-1,-2,-3]
+sony.ult de590316160200 -
+sony.ult 5903160216 -
+sony.ultButton 574003000002000301 [off'Off'true,ult1'ULT 1'true,ult2'ULT 2'false]584003000002000301
+sony.ultButton 57400300000200cb01 [off'Off'true,ult1'ULT 1'true]58400200000200
+sony.ultButton 5719406f03000002000301 --
+sony.ultButton f740037f00f102000301 --
+sony.ultButton 5740030000026200 --
+sony.ultButton 574003000002 --
+sony.ultButton 574008ea0000020c000301 --
+sony.ultButton 244003000002 --
+sony.ultButton 57214003000002000301 --
+sony.ultButton 579803000002000301 --
+sony.ultButton 57400300de0002000301 []584000
+sony.ultButton 574003000002000301 [off'Off'true,ult1'ULT 1'true,ult2'ULT 2'false]584003000002000301
+sony.ultButton 57f80300000200 --
+sony.ultButton 7d5740036aa402000301 --
+sony.ultButton 57400300b50200702401 [ult1'ULT 1'true]5840010200
+sony.ultButton 574003c59b0002000301 []584000
+sony.ultButton 57e40300007f --
+sony.ultButton 5740030100cb02006e01 [ult'ULT'true]5840010100
+sony.ultButton 57400300005202 --
+sony.ultButton 57401b0300000200030301 --
+sony.ultButton 57400346000200038a [ult1'ULT 1'true]5840010200
+sony.ultButton 574003000002000301 [off'Off'true,ult1'ULT 1'true,ult2'ULT 2'false]584003000002000301
+sony.ultButton 574003000000000301 [off'Off'true,off'Off'true,ult2'ULT 2'false]584003000000000301
+sony.ultButton 57400300007202 --
+sony.ultButton 577940030000c9000301 --
+sony.ultButton 574038033f0002 --
+sony.ultButton 5740037500eb000301 [ult2'ULT 2'false]5840010301
+sony.ultButton 57400300006c --
+sony.ultButton 004094000002000301 --
+sony.ultButton 57409e0300003e02 --
+sony.battery 23004e00 L1/- R2/- C3/false D78/false
+sony.battery 250132013c00 L50/true R60/false C3/false D4/true
+sony.battery 23025a01 L1/- R2/- C90/true D4/true
+sony.battery 2301ff002800 L-/false R40/false C3/false D4/true
+sony.battery 23004ee000 L1/- R2/- C3/false D78/true
+sony.battery 23025ade L1/- R2/- C90/true D4/true
+sony.battery 2501ff013c00 L-/true R60/false C3/false D4/true
+sony.battery 542301ff6e2800 -
+sony.battery 2300 -
+sony.battery 7f02 -
+sony.battery 2301ff001f00 L-/false R31/false C3/false D4/true
+sony.battery 790c32013c1c -
+sony.battery 7f004ee0 -
+sony.battery 250132d53c00 L50/true R60/false C3/false D4/true
+sony.battery 25017f013c00 L-/true R60/false C3/false D4/true
+sony.battery 2301d6ff002800 L-/true R0/true C3/false D4/true
+sony.battery ff00b200 -
+sony.battery f1025ab7 -
+sony.battery 30 -
+sony.battery ff025a58 -
+sony.battery 250f0132013c00 -
+sony.battery 23025a08 L1/- R2/- C90/true D4/true
+sony.battery 23025a -
+sony.battery 2301ff00013a L-/false R1/true C3/false D4/true
+sony.battery 2302 -
+sony.battery 60 -
+sony.battery 250100013c00 L0/true R60/false C3/false D4/true
+sony.battery 2301ff00 -
+sony.battery 2302a15a80 L1/- R2/- C-/true D4/true
+sony.battery 23 -
+sony.functions 070003200053016102 [32, 83, 97]
+sony.functions 000003200053010102 -
+sony.functions 070e0003200053016102 -
+sony.functions 07000320e00053016102 [0, 1, 32]
+sony.functions 07007f -
+sony.functions 0700ba03200053016102 -
+sony.functions 073fee200053016102 -
+sony.functions 070003b50053b6017502 [1, 83, 181]
+sony.functions d60700032000535e0161 -
+sony.functions 070003200053 -
+sony.functions fa07000320005301 -
+sony.functions 07000320005379226102 [32, 34, 83]
+sony.functions 07000320fff401 -
+sony.functions 0700032000531b016102 [1, 32, 83]
+sony.functions 07000320ff325301 -
+sony.functions 7f0003200053016102 -
+sony.functions 07ef008720da53016102 -
+sony.functions 07c83e200053016102 -
+sony.functions 070003200053 -
+sony.functions 07000320005301036102 [3, 32, 83]
+sony.functions 070003910053016102 [83, 97, 145]
+sony.functions a2070003200053016102 -
+sony.functions 0700032000537d01 -
+sony.functions 070064200053016102 -
+sony.functions 07000320005316619302 [32, 83, 97]
+sony.functions 07c100039220005301 -
+sony.functions 0780032000005301611702 -
+sony.functions 13fe07001d200053016102 -
+sony.functions 070003204486426102 [32, 97, 134]
+sony.functions 07000320380053016102 [0, 1, 32]
+sony.info 05010620584d360a00 584d36
+sony.info 05010620584d360a00 584d36
+sony.info 050106c320584d360a00 efbfbd20584d36
+sony.info ff05010620584d360a00 -
+sony.info 51010620583e4d360a00 -
+sony.info 0501460620584d360a49 -
+sony.info 05010620584d360a24 584d360a24
+sony.info 05010620584d360a00 584d36
+sony.info 9605010620584d36 -
+sony.info 0501062058f8b4360a 58efbfbdefbfbd36
+sony.info 05010620584d360a28 584d360a28
+sony.info 05010620a1584d361000 efbfbd584d36
+sony.info 0501062058564d36 -
+sony.info 05010620584d010a00 584d
+sony.info 05f60620584d36 -
+sony.info 05016c20584d360a -
+sony.info 050106fe20584d360a00 efbfbd20584d36
+sony.info 057f065e584d360a00 -
+sony.info 0501060058d14d360a00 58efbfbd4d36
+sony.info 05010620585e4d360a00 585e4d36
+sony.info 05010620584d8e0a00 584defbfbd
+sony.info 450106205808360a00 -
+sony.info a5010620584d360a00 -
+sony.info 05010620584d360aff 584d360aefbfbd
+sony.info 05cb0620584d360a00 -
+sony.info 05800620584d360a00 -
+sony.info 05010120584d360a00 -
+sony.info 0501063a20584d36 -
+sony.info 1505010620584d36 -
+sony.info c301062058b54d360a80 -
+sony.wearing f50000 worn
+sony.wearing f50001 unknown
+sony.wearing f50002 rightOnly
+sony.wearing f50003 leftOnly
+sony.wearing f50004 notWorn
+sony.wearing f50005 -
+sony.wearing f57f01 -
+sony.wearing f500c7 -
+sony.wearing f520008e04 -
+sony.wearing 0d009b -
+sony.wearing 000005 -
+sony.wearing f50001 unknown
+sony.wearing f56c0002 -
+sony.wearing f5ee0d -
+sony.wearing 7f490005 -
+sony.wearing f500 -
+sony.wearing 96 -
+sony.wearing ef7f0014 -
+sony.wearing f5001f03 -
+sony.wearing 2d43e900 -
+sony.wearing e100 -
+sony.wearing e5f5ff00 -
+sony.wearing - -
+sony.wearing f5e400 -
+sony.wearing fd0093 -
+sony.wearing f5951d -
+sony.wearing 80007a05 -
+sony.wearing f500 -
+sony.wearing f500 -
+sony.wearing 010000 -
+sony.settings f70200 true - - - - - - -
+sony.settings f90c01 false - - - - - - -
+sony.settings e70000 - true - - - - - -
+sony.settings e90101 - - true - - - - -
+sony.settings 530500 - - - true - - - -
+sony.settings 570503 - - - - 3 - - -
+sony.settings d7d10000 - - - - - 209/true - -
+sony.settings 3102080200 - - - - - - 2 -
+sony.settings 673002 - - - - - - - 2
+sony.settings 3143 - - - - - - - -
+sony.settings 750200 - - - - - - - -
+sony.settings 7c5701 - - - - - - - -
+sony.settings 7f0200 - - - - - - - -
+sony.settings 85bb0500 - - - - - - - -
+sony.settings 910500 - - - - - - - -
+sony.settings f97c01 - - - - - - - -
+sony.settings e73200 - - - - - - - -
+sony.settings 460503 - - - - - - - -
+sony.settings e472700101 - - - - - - - -
+sony.settings 55f9bf01 - - - - - - - -
+sony.settings 31dc - - - - - - - -
+sony.settings 530500 - - - true - - - -
+sony.settings - - - - - - - - -
+sony.settings 89 - - - - - - - -
+sony.settings ff0000 - - - - - - - -
+sony.settings 806b3002 - - - - - - - -
+sony.settings 5c - - - - - - - -
+sony.settings 570503 - - - - 3 - - -
+sony.settings dc00c900 - - - - - - - -
+sony.settings 800500 - - - - - - - -
+sony.autooff 27040101 30/1
+sony.autooff 29051103 -/3
+sony.autooff 27040404 15/4
+sony.autooff 29c80511ff -
+sony.autooff 2780cfff -
+sony.autooff 432704b80180 -
+sony.autooff 0b -
+sony.autooff 3d040101 -
+sony.autooff dd290511c280 -
+sony.autooff 2905 -
+sony.autooff 27ebb101 -
+sony.autooff 2704b50404 -
+sony.autooff 7f051129 -
+sony.autooff 004101 -
+sony.autooff 00 -
+sony.autooff 91040101 -
+sony.autooff 27e2040101 -
+sony.autooff 27b5 -
+sony.autooff 27010404 -
+sony.autooff 297c11 -
+sony.autooff 27040101c0 30/1
+sony.autooff 2a0401 -
+sony.autooff cb9d040404 -
+sony.autooff 27080101 -
+sony.autooff 29481103 -
+sony.autooff 27895e01 -
+sony.autooff 6f93 -
+sony.autooff 7f040704 -
+sony.autooff 278004 -
+sony.autooff ab041680 -
+sony.title d1d10102436f6e6e65637420746f20322064657669636573 true
+sony.title d1d2546f7563682070616e656c false
+sony.title d1d10102436f6e6e656374ff746f2032208065760f636573 false
+sony.title d1d10102006f6e6e65637420746f203288646576697f6573 false
+sony.title d1d254c77563682070dd6e656c false
+sony.title 73d1d2546f75638768207061a3656c false
+sony.title 0fd2ff6f7563682070616e896c false
+sony.title d1d10102436f6e6e65637420746f73322064657669246573 false
+sony.title d1d2546f756368682070616e656c false
+sony.title d1d10102436f6eff65637420746f2032206465cb69636573 false
+sony.title d1d22b6f75df63682070616e656c false
+sony.title d1d1016b436f6e6e65637420746f20322064657669 true
+sony.title d1d2546f756368201c616e65 false
+sony.title d1d101da02436f6e6e65637420746f20322064657669206573 true
+sony.title d1d10102436f846e65637420746f20322064657669636573 true
+sony.title d1d2546f7563ad2070616e false
+sony.title d1d2546f7563682008616e656c false
+sony.title d1d254f6756380452070616e656c false
+sony.title d1d10102436f6e6e65637420746520322064657669 false
+sony.title d1d10102436f6e6e65637420746f203220aa657669636573 true
+sony.title d1d2546f7563682070616e1d6c false
+sony.title d1d2546f756368207061ff false
+sony.title d1d2546f756368d370616e6501 false
+sony.title d1d10102436fdd6e65637420740020322064657669636573 true
+sony.title d1d2546f750163682070616e false
+sony.title d1d101de438f6e6e65637420746f20322064657669636573 true
+sony.title d1d254017563682070616e656c false
+sony.title d1d10102436f6e6e65637420746f20322064650169636573 true
+sony.title d1d254dd7563eb2070616e656c false
+sony.title d1d10102436f6e6e65637420746f80322064657669 false
+sony.devices 37020231313a32323a33333a34343a35353a303101240404034d616331313a32323a33333a34343a35353a3031000000000000 [11:22:33:44:55:01'Mac'true/true,11:22:33:44:55:01'Bluetooth Device'false/false]
+sony.devices 39000131313a32323a33333a34343a35353a303102025456ff [11:22:33:44:55:01'TV'true/false]
+sony.devices 37020231313a32323a33333a34343a35353a303101240404224d616331313a32323a330f3a34343a35353a30310000000000 -
+sony.devices 39000131313a32323a33333a34343a35357f303102025456 -
+sony.devices 39000131313a6a983a33333a34343a35353afc3102025456ff [11:J{fffd}:33:44:55:{fffd}1'TV'true/false]
+sony.devices 39000131313a32643a33333a34003af6353a303102025456ff [11:2D:33:4{0}:{fffd}5:01'TV'true/false]
+sony.devices 37020231313a32323a3333ff34343a93353a30310124690404034d616331313a32323a33333a34343a35353a3031000000000000 [11:22:33{fffd}44:{fffd}5:01'{3}Mac'true/true,11:22:33:44:55:01'Bluetooth Device'false/false]
+sony.devices 37020231803a32323a33333a34343a35353a303101240404034d616331313a32323a339d333a34343a35353a3031000000000000 [1{fffd}:22:33:44:55:01'Mac'true/true,11:22:3{fffd}3:44:55:0'Bluetooth Device'true/false]
+sony.devices 39000131313a32323a33333a34003a0e353a303102029f5456ff [11:22:33:4{0}:{e}5:01'{fffd}T'true/false]
+sony.devices 37020231313a32323a33333a34343a35353a30310124047704034d616331313a32323a33333a34343a35353a3031000000000000 [11:22:33:44:55:01'{3}Mac'true/true,11:22:33:44:55:01'Bluetooth Device'false/false]
+sony.devices 39000131313a32323a33339834343a35353a303102025456ff [11:22:33{fffd}44:55:01'TV'true/false]
+sony.devices 39000131313a32323a33333a34341535353a303102025456ff [11:22:33:44{15}55:01'TV'true/false]
+sony.devices 37020231eb3a32323a33333a34343a35353a303101240404034d616331313a32323a33333a34343a35353a3031000000 -
+sony.devices 390001310b883a32323a33333a34343a35353a3031020254 -
+sony.devices 39000131313a32323a33333a34343a35353a30310202 -
+sony.devices 39000131313a32323a33333a34343a35353a30310202 -
+sony.devices 3702020231313a32323a33333a34343a35353a303101240404034d616331313a32323a33333a34343a35353a30f2000000000000 [{2}11:22:33:44:55:0'{3}Mac'true/true,11:22:33:44:55:0{fffd}'Bluetooth Device'false/false]
+sony.devices 39000131313a32323a33333a34344e3a35358030310202 -
+sony.devices 39000131313a32323a33333a34343a35353a30310202b856ff [11:22:33:44:55:01'{fffd}V'true/false]
+sony.devices 39000131313a32323a33333a34343a35353a303102025456 -
+sony.devices 3702027f313a32323a33333a3434af3a35353a303101240404034d616331313a32323a33933a34343a35353a3031000000000000 [{7f}1:22:33:44{fffd}:55:0'{3}Mac'true/true,11:22:3{fffd}:44:55:01'Bluetooth Device'false/false]
+sony.devices 39000131313a32323a33333a34348035353a303102025456ff [11:22:33:44{fffd}55:01'TV'true/false]
+sony.devices 3702e231313a32323a33333a34343a35353a303101240404034d9c616331313a32323a97333a34343a35353a3031000000000000 -
+sony.devices 39000131313a32323a33333a34343a353a1c303102025456 -
+sony.devices 39000131313a32323a33339434343a35353a303102 -
+sony.devices 3702e531313a32323a33333a34343a35353a3031012404047f4d616331313a32323a33333a34343a35353a3031000000000000 -
+sony.devices 3900020131313a32323a33333a34467f35353a303102025456ff -
+sony.devices 37020231313a32323a33333a34343a7fdd3a30310124950404034d616331313a32323a33333a34343a35353a3031000000000000 [11:22:33:44:{7f}{fffd}:01'{3}Mac'true/true,11:22:33:44:55:01'Bluetooth Device'false/false]
+sony.devices 37020231313a32323a33333a34343a35353a303101240404034d616331568032323a33333a34343a35353a3031000000000000 [11:22:33:44:55:01'Mac'true/true,1V{fffd}22:33:44:55:01'Bluetooth Device'false/false]
+sony.devices 37020231313a32323a33333a34343a35353a303101240404034d6163ff313a32323a33333a34343a35353a3031b5000000000000 [11:22:33:44:55:01'Mac'true/true,{fffd}1:22:33:44:55:01'Bluetooth Device'true/false]
+sony.keys f103020000000200010000017100020020032021991001030001300101200220020000200121ff0000 [left_side left/touchSurface [hold,singleTap] [custom:sony_fn_0x99'Function 0x99',nextTrack'Next track',noiseControlCycle'Cycle noise control',none'No action',playPause'Play / Pause',voiceAssistant'Voice assistant'] [ambient_sound_control'Ambient Sound Control'[singleTap:noiseControlCycle'Cycle noise control'][],custom1'Custom 1'[][singleTap=playPause'Play / Pause'[playPause'Play / Pause',nextTrack'Next track',custom:sony_fn_0x99'Function 0x99'],hold=noiseControlCycle'Cycle noise control'[none'No action',noiseControlCycle'Cycle noise control',voiceAssistant'Voice assistant']]] ambient_sound_control,right_side right/button [doubleTap,singleTap] [] [playback_control'Playback Control'[doubleTap:nextTrack'Next track',singleTap:playPause'Play / Pause'][],no_function'Not Assigned'[][]] playback_control]
+sony.keys f103020000000200010000017100020020032021991001030001300101200220020000b4200121ff00 -
+sony.keys f103020000000200010000017100020020032021991001030001300101200220020000201d21ff0000 [left_side left/touchSurface [hold,singleTap] [custom:sony_fn_0x99'Function 0x99',nextTrack'Next track',noiseControlCycle'Cycle noise control',none'No action',playPause'Play / Pause',voiceAssistant'Voice assistant'] [ambient_sound_control'Ambient Sound Control'[singleTap:noiseControlCycle'Cycle noise control'][],custom1'Custom 1'[][singleTap=playPause'Play / Pause'[playPause'Play / Pause',nextTrack'Next track',custom:sony_fn_0x99'Function 0x99'],hold=noiseControlCycle'Cycle noise control'[none'No action',noiseControlCycle'Cycle noise control',voiceAssistant'Voice assistant']]] ambient_sound_control,right_side right/button [singleTap] [] [playback_control'Playback Control'[singleTap:nextTrack'Next track'][],no_function'Not Assigned'[][]] playback_control]
+sony.keys f1030200000002000100000171000200200320218e100103000130010120022002f200200121ff0000 -
+sony.keys f103020000000200010000017100020009032021991001030001300101200220020000 -
+sony.keys f103020000000200010000017100020020032021991001030001250101180220020000200121ff0000 [left_side left/touchSurface [hold,singleTap] [custom:sony_fn_0x25'Function 0x25',custom:sony_fn_0x99'Function 0x99',nextTrack'Next track',noiseControlCycle'Cycle noise control',none'No action',playPause'Play / Pause'] [ambient_sound_control'Ambient Sound Control'[singleTap:noiseControlCycle'Cycle noise control'][],custom1'Custom 1'[][singleTap=playPause'Play / Pause'[playPause'Play / Pause',nextTrack'Next track',custom:sony_fn_0x99'Function 0x99'],hold=noiseControlCycle'Cycle noise control'[none'No action',noiseControlCycle'Cycle noise control',custom:sony_fn_0x25'Function 0x25']]] ambient_sound_control,right_side right/button [doubleTap,singleTap] [] [playback_control'Playback Control'[doubleTap:nextTrack'Next track',singleTap:playPause'Play / Pause'][],no_function'Not Assigned'[][]] 0x18]
+sony.keys f1030200000002000100009b7100020020032021991001030001300101200220020000200121ff0000 [left_side left/touchSurface [hold,singleTap] [custom:sony_fn_0x99'Function 0x99',nextTrack'Next track',noiseControlCycle'Cycle noise control',none'No action',playPause'Play / Pause',voiceAssistant'Voice assistant'] [ambient_sound_control'Ambient Sound Control'[singleTap:custom:sony_fn_0x9b'Function 0x9B'][],custom1'Custom 1'[][singleTap=playPause'Play / Pause'[playPause'Play / Pause',nextTrack'Next track',custom:sony_fn_0x99'Function 0x99'],hold=noiseControlCycle'Cycle noise control'[none'No action',noiseControlCycle'Cycle noise control',voiceAssistant'Voice assistant']]] ambient_sound_control,right_side right/button [doubleTap,singleTap] [] [playback_control'Playback Control'[doubleTap:nextTrack'Next track',singleTap:playPause'Play / Pause'][],no_function'Not Assigned'[][]] playback_control]
+sony.keys f10302000000020001000001712f00020020032021991001030001300101200220020000200121ff0000 -
+sony.keys f103020000000200010000017100020020032021991001030001300101200220020000200121ff -
+sony.keys f1030200000002000100003d7100020020032021991001030001300101200220020000200121 -
+sony.keys f103020000000200010000017100020020032021991001000001300101200220020000200121ff0000 -
+sony.keys f10302000000020001000001710002002003ff21991001030001300101200220020000200121ff0000 [left_side left/touchSurface [hold,singleTap] [custom:sony_fn_0x99'Function 0x99',custom:sony_fn_0xff'Function 0xFF',nextTrack'Next track',noiseControlCycle'Cycle noise control',none'No action',voiceAssistant'Voice assistant'] [ambient_sound_control'Ambient Sound Control'[singleTap:noiseControlCycle'Cycle noise control'][],custom1'Custom 1'[][singleTap=playPause'Play / Pause'[custom:sony_fn_0xff'Function 0xFF',nextTrack'Next track',custom:sony_fn_0x99'Function 0x99'],hold=noiseControlCycle'Cycle noise control'[none'No action',noiseControlCycle'Cycle noise control',voiceAssistant'Voice assistant']]] ambient_sound_control,right_side right/button [doubleTap,singleTap] [] [playback_control'Playback Control'[doubleTap:nextTrack'Next track',singleTap:playPause'Play / Pause'][],no_function'Not Assigned'[][]] playback_control]
+sony.keys f103020000000200010000017100020020032021991001030001300101200220020000200121ff00 -
+sony.keys f10302000000020001000001710002002003202199100103000130010120022002f70000200121ff0000 -
+sony.keys f10302000000020001ca000171000200200320219910010300013001012002bc020000200121ff0000 -
+sony.keys f103020000000200010000017100020020032021991001030001300101200220020000200121ff000400 -
+sony.keys f10302000000020001000001710002002003202199100103000d01300101200220020000200121ff0000 -
+sony.keys f1030200000002cc01010000017100020020032021991001030001300101200220020000200121ff0000 -
+sony.keys f166020000000200f20000017100020020032021991001030001300101200220020000200121ff0000 -
+sony.keys f103020000000200010000017100020020032021991001030001300101200220020000200121 -
+sony.keys f13b03020000000200010000017100020020032021991001030001300101200220020000200121ff0000 -
+sony.keys f10302000000020001000001710002002003202199100103000130010120b420029800200121ff00 -
+sony.keys f10302000000020001000001710002002003202199100103000130017d01200220020000200121ff0000 -
+sony.keys f103020000000200010000017100020075032021991001ae030001300101200220020000200121ff0000 -
+sony.keys f10302000000020001000001ae7100020020032021991001030001300101200220020000200121ff0000 -
+sony.keys f103020000000200010000017100020020032021991001030001300101200220020000200121ff0000 [left_side left/touchSurface [hold,singleTap] [custom:sony_fn_0x99'Function 0x99',nextTrack'Next track',noiseControlCycle'Cycle noise control',none'No action',playPause'Play / Pause',voiceAssistant'Voice assistant'] [ambient_sound_control'Ambient Sound Control'[singleTap:noiseControlCycle'Cycle noise control'][],custom1'Custom 1'[][singleTap=playPause'Play / Pause'[playPause'Play / Pause',nextTrack'Next track',custom:sony_fn_0x99'Function 0x99'],hold=noiseControlCycle'Cycle noise control'[none'No action',noiseControlCycle'Cycle noise control',voiceAssistant'Voice assistant']]] ambient_sound_control,right_side right/button [doubleTap,singleTap] [] [playback_control'Playback Control'[doubleTap:nextTrack'Next track',singleTap:playPause'Play / Pause'][],no_function'Not Assigned'[][]] playback_control]
+sony.keys f10302000000020001000001710002002003202199100103000130010120022002580000200121ff00 -
+sony.keys f10302000047000200010000017100020020e8032021ff1001030001300101200220020000200121ff0000 [left_side left/touchSurface [] [] [] ambient_listening_mode,custom_key headset/touchSurface [] [] [] 0x01]
+sony.keys f10302250000bb00010000017100020020032021991001030001300101200220020000200121ff0000 -
+sony.keys f1030200000002000100000100000200200320219910011b0001300101200220020000200121ff -
+sony.assigned f703027120 [113, 32]
+sony.assigned ac0302715c -
+sony.assigned f70302712d20 [113, 45]
+sony.assigned f703025d20 [93, 32]
+sony.assigned ef0302f60020 -
+sony.assigned 24f7030271d4 -
+sony.assigned ea03a07120 -
+sony.assigned f7030271 -
+sony.assigned f7030271c3 [113, 195]
+sony.assigned 6903027120 -
+sony.assigned f703 -
+sony.assigned d403027120 -
+sony.assigned f70344 -
+sony.assigned f7033a71 -
+sony.assigned f70302 -
+sony.assigned f71a007f20 -
+sony.assigned f7037f7120 -
+sony.assigned 9af703ed027120 -
+sony.assigned bf030271b6 -
+sony.assigned 94030271 -
+sony.assigned 6203 -
+sony.assigned bff703027120 -
+sony.assigned f795238703027120 -
+sony.assigned f7d302 -
+sony.assigned 800302 -
+sony.assigned 2903407120 -
+sony.assigned f79385027120 -
+sony.assigned 010302 -
+sony.assigned f7ba987120 -
+sony.assigned f703027101 [113, 1]
+sony.overrides fb03027102002010012000 fc03027102002010012000
+sony.overrides fb036d027102002010012000 -
+sony.overrides fb00027102002010ff2000 -
+sony.overrides 6cfb03027161008010012000 -
+sony.overrides fb0302710200208c01 -
+sony.overrides fb0302fc02002010012000 fc0302fc02002010012000
+sony.overrides fbbd407102002010012000 -
+sony.overrides fb0302712d002010012000 -
+sony.overrides fb030271880020f9012000 -
+sony.overrides fb0302710200201001b5 -
+sony.overrides fb03027102062010012000 fc03027102062010012000
+sony.overrides fb030271e1002010012000 -
+sony.overrides fb03020c710200208a1001 -
+sony.overrides fb03027102002001012000 fc03027102002001012000
+sony.overrides fb03707102392010012000 -
+sony.overrides fb0302b37102002010012000 -
+sony.overrides fb03b8027102002010 -
+sony.overrides fb03027102002010012001 -
+sony.overrides fb0302710200741001c200 fc0302710200741001c200
+sony.overrides fb03027102122010 -
+sony.overrides fb03927102002010012000 -
+sony.overrides fb03027102002010702000 fc03027102002010702000
+sony.overrides fbff02710200be10012000 -
+sony.overrides fb030271020020aa012000 fc030271020020aa012000
+sony.overrides fb0302690200201001f600 fc0302690200201001f600
+sony.overrides 0103027102002075012000 -
+sony.overrides fb030271d5002010 -
+sony.overrides fb03027178020020301001 -
+sony.overrides fb03027102002010ff2000 fc03027102002010ff2000
+sony.overrides fb0002713b0200201001be00 -
+name 'WH-ULT900N' sony overEar
+name 'realme Buds Air 5 Pro' realme earbuds
+name 'Buds Air5 Pro' unknown earbuds
+name 'AirPods Max' apple overEar
+name 'CMF Buds' cmf earbuds
+name 'CMF Buds Pro' cmf earbuds
+name 'Nothing Ear (2)' nothing earbuds
+name 'Ear (2)' nothing earbuds
+name 'Ear (a)' nothing earbuds
+name 'JBL Flip 5' jbl speaker
+name 'Beats Fit Pro' beats earbuds
+name 'Galaxy Buds3' samsung earbuds
+name 'MOMENTUM True Wireless 4' sennheiser overEar
+name 'Bose QC45' bose overEar
+name 'Pro' unknown overEar
+name 'Élan' unknown overEar
+name 'Living Room Speaker' unknown speaker
+name 'OpenRun' shokz overEar
+name 'soundcore Liberty 4' soundcore overEar
+name 'X' unknown overEar
+same 'WH-ULT900N' [WH-ULT900N]
+same 'realme Buds Air 5 Pro' [realme Buds Air 5 Pro,Buds Air5 Pro]
+same 'Buds Air5 Pro' [realme Buds Air 5 Pro,Buds Air5 Pro]
+same 'AirPods Max' [AirPods Max]
+same 'CMF Buds' [CMF Buds]
+same 'CMF Buds Pro' [CMF Buds Pro]
+same 'Nothing Ear (2)' [Nothing Ear (2),Ear (2)]
+same 'Ear (2)' [Nothing Ear (2),Ear (2)]
+same 'Ear (a)' [Ear (a)]
+same 'JBL Flip 5' [JBL Flip 5]
+same 'Beats Fit Pro' [Beats Fit Pro]
+same 'Galaxy Buds3' [Galaxy Buds3]
+same 'MOMENTUM True Wireless 4' [MOMENTUM True Wireless 4]
+same 'Bose QC45' [Bose QC45]
+same 'Pro' [Pro]
+same 'Élan' [Élan]
+same 'Living Room Speaker' [Living Room Speaker]
+same 'OpenRun' [OpenRun]
+same 'soundcore Liberty 4' [soundcore Liberty 4]
+same 'X' [X]
+sound flat [62, 250, 1000, 4000, 8000, 16000] 3 [0, 0, 0, 0, 0, 0]
+sound flat [62, 250, 1000, 4000, 8000, 16000] 6 [0, 0, 0, 0, 0, 0]
+sound flat [62, 250, 1000, 4000, 8000, 16000] 10 [0, 0, 0, 0, 0, 0]
+sound flat [100, 400, 1000, 2500, 6300, 16000] 3 [0, 0, 0, 0, 0, 0]
+sound flat [100, 400, 1000, 2500, 6300, 16000] 6 [0, 0, 0, 0, 0, 0]
+sound flat [100, 400, 1000, 2500, 6300, 16000] 10 [0, 0, 0, 0, 0, 0]
+sound bass [62, 250, 1000, 4000, 8000, 16000] 3 [3, 0, 0, 0, 0, 0]
+sound bass [62, 250, 1000, 4000, 8000, 16000] 6 [5, 0, 0, 0, 0, 0]
+sound bass [62, 250, 1000, 4000, 8000, 16000] 10 [5, 0, 0, 0, 0, 0]
+sound bass [100, 400, 1000, 2500, 6300, 16000] 3 [3, 0, 0, 0, 0, 0]
+sound bass [100, 400, 1000, 2500, 6300, 16000] 6 [3, 0, 0, 0, 0, 0]
+sound bass [100, 400, 1000, 2500, 6300, 16000] 10 [3, 0, 0, 0, 0, 0]
+sound warm [62, 250, 1000, 4000, 8000, 16000] 3 [3, 1, 0, 0, -2, -2]
+sound warm [62, 250, 1000, 4000, 8000, 16000] 6 [3, 1, 0, 0, -2, -2]
+sound warm [62, 250, 1000, 4000, 8000, 16000] 10 [3, 1, 0, 0, -2, -2]
+sound warm [100, 400, 1000, 2500, 6300, 16000] 3 [3, 0, 0, 0, -1, -2]
+sound warm [100, 400, 1000, 2500, 6300, 16000] 6 [3, 0, 0, 0, -1, -2]
+sound warm [100, 400, 1000, 2500, 6300, 16000] 10 [3, 0, 0, 0, -1, -2]
+sound vocal [62, 250, 1000, 4000, 8000, 16000] 3 [-2, 0, 1, 2, 0, 0]
+sound vocal [62, 250, 1000, 4000, 8000, 16000] 6 [-2, 0, 1, 2, 0, 0]
+sound vocal [62, 250, 1000, 4000, 8000, 16000] 10 [-2, 0, 1, 2, 0, 0]
+sound vocal [100, 400, 1000, 2500, 6300, 16000] 3 [-2, 0, 1, 3, 1, 0]
+sound vocal [100, 400, 1000, 2500, 6300, 16000] 6 [-2, 0, 1, 3, 1, 0]
+sound vocal [100, 400, 1000, 2500, 6300, 16000] 10 [-2, 0, 1, 3, 1, 0]
+sound bright [62, 250, 1000, 4000, 8000, 16000] 3 [0, 0, 0, 1, 3, 3]
+sound bright [62, 250, 1000, 4000, 8000, 16000] 6 [0, 0, 0, 1, 3, 4]
+sound bright [62, 250, 1000, 4000, 8000, 16000] 10 [0, 0, 0, 1, 3, 4]
+sound bright [100, 400, 1000, 2500, 6300, 16000] 3 [0, 0, 0, 0, 2, 3]
+sound bright [100, 400, 1000, 2500, 6300, 16000] 6 [0, 0, 0, 0, 3, 4]
+sound bright [100, 400, 1000, 2500, 6300, 16000] 10 [0, 0, 0, 0, 3, 4]
+close -80 false false false false false false
+close -76 false false false false false false
+close -72 false false false false false false
+close -68 false false false false false false
+close -64 false false false false false false
+close -60 true false true false false false
+close -56 true false true false false false
+close -52 true false true false false false
+close -48 true true true true false false
+close -44 true true true true false false
+close -40 true true true true true false
+close -36 true true true true true false
+close -32 true true true true true true
+close -28 true true true true true true
+close -24 true true true true true true
+close -20 true true true true true true
+close -16 true true true true true true
+close -12 true true true true true true
+close -8 true true true true true true
+close -4 true true true true true true
+close 0 false false false false false false
