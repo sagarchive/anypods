@@ -3,7 +3,7 @@ import Testing
 @testable import AnyPodsCore
 
 /// Full-featured fake realme Buds Air 5 Pro exercising Stage 3 EQ, gestures, switches, and multipoint.
-private actor FullFakeRealmeBuds: ByteTransport {
+actor FullFakeRealmeBuds: ByteTransport {
     nonisolated let incoming: AsyncStream<Data>
     private let out: AsyncStream<Data>.Continuation
     private var reassembler = RealmeTLReassembler()

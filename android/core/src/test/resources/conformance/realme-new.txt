@@ -1,0 +1,35 @@
+> connect realme Buds Air 5 Pro
+T aa0700000001010000
+R aa080000008101010000
+T aa0a00000401020300303031
+R aa080000048102010000
+T aa0700000601030000
+R aa0f000006810308000003015802db0346
+T aa0800000c0104010001
+R aa0b00000c8104040000010104
+T aa0700000f01050000
+R aa0900000f810502000001
+T aa0700002201060000
+R aa09000022810602000000
+T aa0700002401070000
+R aa0b0000248107040000fb0502
+T aa1600000801080f000e01030405060b0c080d111f1a1b00
+R aa1500000881080e000003010102010201020601010408
+T aa0e00000d01090700060811181a1b1d
+R aa1500000d81090e0000060800110118011a001b001d01
+T aa07000012010a0000
+R aa29000012810a22000002332211ccbbaa0a0201074d6163426f6f6b6050403020100800000550686f6e65
+! features=[bassBoost,battery,caseBattery,codecPriority,customEqualizer,equalizerPresets,gestureConfiguration,lowLatencyMode,multipoint,noiseControl,perEarbudBattery,spatialAudio,transparency]; modes=[off,noiseCancellation,adaptive,transparency]; ambient=-; anc=1...3; wind=true; presets=[serenade'Serenade',original'Original',deep_bass'Deep Bass',pure_bass'Pure Bass']; bands=[62 Hz,250 Hz,1 kHz,4 kHz,8 kHz,16 kHz]; range=-6...6; buttons=[left.touchSurface left/touchSurface [doubleTap,hold] [lowLatencyToggle'Low latency mode',nextTrack'Next track',noiseControlCycle'Cycle noise control',none'No action',playPause'Play / Pause',previousTrack'Previous track',voiceAssistant'Voice assistant',volumeDown'Volume down',volumeUp'Volume up'] - -,right.touchSurface right/touchSurface [doubleTap] [lowLatencyToggle'Low latency mode',nextTrack'Next track',noiseControlCycle'Cycle noise control',none'No action',playPause'Play / Pause',previousTrack'Previous track',voiceAssistant'Voice assistant',volumeDown'Volume down',volumeUp'Volume up'] - -]; hosts=true; bass=-5...5; autooff=[]
+= battery=L88/false R91/true C70/false D-/-; mode=noiseCancellation; noise=anc(3,-,false); game=false; eq=original[0,0,0,0,0,0]; ult=-; ultButton=-; bindings=[left.touchSurface.doubleTap:playPause'Play / Pause',right.touchSurface.doubleTap:nextTrack'Next track',left.touchSurface.hold:noiseControlCycle'Cycle noise control']; presets=-; multipoint=true/2[AA:BB:CC:11:22:33'MacBook'true/true,10:20:30:40:50:60'Phone'false/false]; wear=-; autooff=-; speak=-; limit=-; codec=LDAC/true; upscale=-; spatial=off; bass=2; firmware=-
+> bands 1,2,3,4,5,6
+T aa26000018040b1f0001fa060107416e79506f6473063e0001fa0002e80303a00f04401f05803e06
+R aa08000018840b010000
+T aa07000022010c0000
+R aa28000022810c2100000101fa060107416e79506f6473063e0001fa0002e80303a00f04401f05803e06
+= battery=L88/false R91/true C70/false D-/-; mode=noiseCancellation; noise=anc(3,-,false); game=false; eq=custom[1,2,3,4,5,6]; ult=-; ultButton=-; bindings=[left.touchSurface.doubleTap:playPause'Play / Pause',right.touchSurface.doubleTap:nextTrack'Next track',left.touchSurface.hold:noiseControlCycle'Cycle noise control']; presets=-; multipoint=true/2[AA:BB:CC:11:22:33'MacBook'true/true,10:20:30:40:50:60'Phone'false/false]; wear=-; autooff=-; speak=-; limit=-; codec=LDAC/true; upscale=-; spatial=off; bass=2; firmware=-
+> bands 0,0,0,0,0,0
+T aa26000018040d1f0002fa060107416e79506f6473063e0000fa0000e80300a00f00401f00803e00
+R aa08000018840d010000
+T aa07000022010e0000
+R aa28000022810e2100000101fa060107416e79506f6473063e0000fa0000e80300a00f00401f00803e00
+= battery=L88/false R91/true C70/false D-/-; mode=noiseCancellation; noise=anc(3,-,false); game=false; eq=custom[0,0,0,0,0,0]; ult=-; ultButton=-; bindings=[left.touchSurface.doubleTap:playPause'Play / Pause',right.touchSurface.doubleTap:nextTrack'Next track',left.touchSurface.hold:noiseControlCycle'Cycle noise control']; presets=-; multipoint=true/2[AA:BB:CC:11:22:33'MacBook'true/true,10:20:30:40:50:60'Phone'false/false]; wear=-; autooff=-; speak=-; limit=-; codec=LDAC/true; upscale=-; spatial=off; bass=2; firmware=-

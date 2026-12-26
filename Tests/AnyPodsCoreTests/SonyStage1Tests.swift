@@ -30,6 +30,7 @@ actor FakeULT900NHeadset: ByteTransport {
     private var pendingEq: (preset: UInt8, ult: UInt8, bands: [UInt8]?)?
     private var staleEqReads = 0
 
+    private(set) var noise: [UInt8] = [0x01, 0x01, 0x00, 0x00, 0x00]
     private(set) var buttonPresets: [UInt8]
     private(set) var buttonCustomOverrides: [SonyButtons.CustomGestureOverride]
     private(set) var multipointEnabled: UInt8 = 0x00 // SonyBool ON
@@ -124,7 +125,10 @@ actor FakeULT900NHeadset: ByteTransport {
         case (0x06, 0x00):
             return [0x07, 0x00, UInt8(t1Functions.count)] + t1Functions.flatMap { [$0, 0x00] }
         case (0x22, 0x00): return [0x23, 0x00, 78, 0x00]
-        case (0x66, 0x17): return [0x67, 0x17, 0x01, 0x01, 0x00, 0x00, 0x00]
+        case (0x66, 0x17): return [0x67, 0x17] + noise
+        case (0x68, 0x17):
+            if !ignoresSets { noise = Array(p.dropFirst(2)) }
+            return nil
         case (0x50, 0x03):
             var out: [UInt8] = [0x51, 0x03, UInt8(eqBandCount), UInt8(eqLevelSteps), 0x03, UInt8(eqPresets.count)]
             for (id, name) in eqPresets {
