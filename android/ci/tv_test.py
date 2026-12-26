@@ -52,7 +52,7 @@ if has_bluetooth and sh("settings get global bluetooth_on").strip() == "0":
     until("Android asks to turn it on", lambda: "com.android.tv.settings" in focus())
     shot("2b-turn-on")
     sh("am force-stop com.android.tv.settings")
-    sh("svc bluetooth enable")
+    sh("svc bluetooth enable", check=False)   # Android 12 does it and still reports a failure
     until("the app listens again", lambda: len(re.findall("AnyPods *: listening for headphones", log())) >= 2, 30)
     sh(f"am start -W -n {APP}/.MainActivity")
     until("and the line is gone", lambda: (t := texts()) and "Turn Bluetooth on" not in t)
