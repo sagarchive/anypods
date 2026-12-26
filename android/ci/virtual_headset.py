@@ -9,7 +9,7 @@ import threading
 from pathlib import Path
 
 from bumble import a2dp, avdtp, core, hci, rfcomm
-from bumble.device import Device, DeviceConfiguration
+from bumble.device import AdvertisingEventProperties, AdvertisingParameters, Device, DeviceConfiguration
 from bumble.pairing import PairingConfig, PairingDelegate
 from bumble.transport import open_transport
 
@@ -53,7 +53,7 @@ class VirtualHeadset:
         self.noise = NOISE_CANCELLING
         self.log = []
         self.link = None
-        self.stream = None
+        self.advert = None
         self.answers = recorded_answers()
         self.loop = asyncio.new_event_loop()
         threading.Thread(target=self.loop.run_forever, daemon=True).start()
@@ -157,11 +157,19 @@ class VirtualHeadset:
 
     def advertise(self, payload):
         """Fast Pair service data: the model ID while in pairing mode, account data and battery otherwise."""
+        self.stop_advertising()
         data = bytes(core.AdvertisingData([(core.AdvertisingData.SERVICE_DATA_16_BIT_UUID, FAST_PAIR.to_bytes(2, "little") + payload)]))
-        self.do(self.device.start_advertising(advertising_data=data, advertising_interval_min=100, advertising_interval_max=100, auto_restart=True))
+        # The virtual radio has no distance: signals arrive as strong as they were sent. This is a headset half a metre away.
+        parameters = AdvertisingParameters(
+            AdvertisingEventProperties(is_legacy=True, is_connectable=True, is_scannable=True), 100, 100, advertising_tx_power=-48,
+        )
+        self.advert = self.do(self.device.create_advertising_set(parameters, advertising_data=data))
 
     def stop_advertising(self):
-        self.do(self.device.stop_advertising())
+        if self.advert:
+            self.do(self.advert.stop())
+            self.do(self.advert.remove())
+            self.advert = None
 
     def pairing_mode(self, on):
         self.do(self.device.set_discoverable(on))

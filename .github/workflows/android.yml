@@ -47,8 +47,8 @@ jobs:
           - { api: 25, target: android-tv }   # Fire OS 6
           - { api: 28, target: android-tv }   # Android 9, Fire OS 7
           - { api: 30, target: android-tv }   # Android 11, Fire OS 8
-          - { api: 31, target: android-tv }   # Android 12: new Bluetooth permissions
-          - { api: 34, target: google-tv }    # Android 14, Fire OS 14
+          - { api: 31, target: android-tv, radio: true }   # Android 12: new Bluetooth permissions
+          - { api: 34, target: google-tv, radio: true }    # Android 14, Fire OS 14
     name: TV, API ${{ matrix.api }}
     steps:
       - uses: actions/checkout@v4
@@ -68,7 +68,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -packet-streamer-endpoint default
           script: |
             python3 android/ci/tv_test.py "$(find out -name 'tv-debug.apk')"
-            python3 android/ci/radio_test.py
+            if ${{ matrix.radio || false }}; then python3 android/ci/radio_test.py; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "shots-${{ matrix.api }}", path: shots }

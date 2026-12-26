@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 """The whole way over (virtual) air: a software headset in pairing mode next to an emulated TV, through Android's own
-Bluetooth stack. Run it after tv_test.py, on an emulator with Bluetooth (API 30 and later). Needs `pip install bumble[android]`.
+Bluetooth stack. Run it after tv_test.py, on an emulator whose Bluetooth goes through netsim (API 31 and later). Needs `pip install bumble[android]`.
 
     python3 android/ci/radio_test.py
 """
 import re
-import subprocess
 import sys
 import time
 
-from tv import APP, adb, api, card_is_up, focus, focused, heard, key, log, no_crash, sh, shot, texts, until, value
+from tv import APP, adb, api, card_is_up, focus, focused, heard, key, log, no_crash, sh, shot, texts, until, value, windows
 from virtual_headset import NAME, OFF, TRANSPARENCY, VirtualHeadset
 
-if "android.hardware.bluetooth" not in sh("pm list features"):
-    print(f"API {api}: this emulator has no Bluetooth, nothing to test")
-    sys.exit()
-
+google = "com.google.android.feature.FAST_PAIRING" in sh("pm list features")
+print(f"API {api}: Google's own pairing card on this TV: {google}")
+if google:
+    print("  (ours is off by default there)")
 adb("logcat", "-c")
 key("HOME")
 headset = VirtualHeadset(sys.argv[1] if len(sys.argv) > 1 else "android-netsim")
@@ -29,12 +28,12 @@ try:
     until("the card is up", card_is_up, 30)
 except SystemExit:
     print(sh("dumpsys bluetooth_manager | grep -iE 'enabled|state:|scan|anypods' | head -60", check=False))
-    subprocess.run("$ANDROID_HOME/emulator/netsim -v devices", shell=True)
     raise
 line = next(l for l in log().splitlines() if "card nearby" in l)
 print(f"  {float(line.split()[0]) - start:.2f} s from the first advert to the card")
 until("with its name and a button", lambda: {NAME, "Pair"} <= set(texts()))
 shot("20-radio-card")
+print("  windows:", [l.split()[-1].rstrip("}:") for l in windows().splitlines() if "Window #" in l])
 until("the search behind the card found it", lambda: any("connection from" in l for l in headset.log) or heard("searching")(), 20)
 
 print("one press on the remote")
