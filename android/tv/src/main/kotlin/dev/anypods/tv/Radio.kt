@@ -58,6 +58,8 @@ class AdvertRadio(private val adapter: BluetoothAdapter?, private val main: Hand
     private var wanted = false
     private var running: Int? = null
     private val review = Runnable(::adjust)
+    /** When each headset was last written to the diagnostics. */
+    private val mentioned = HashMap<String, Double>()
 
     private val callback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -83,6 +85,11 @@ class AdvertRadio(private val adapter: BluetoothAdapter?, private val main: Hand
 
     /** One advert. Separate from the callback so that tests can speak for the radio. */
     fun heard(data: ByteArray, id: String, rssi: Int, txPower: Int?, name: String?) {
+        if (now() - (mentioned[id] ?: -1e9) > 30) {
+            mentioned.values.removeIf { now() - it > 30 }
+            mentioned[id] = now()
+            Trace.add("headset …${id.takeLast(5)} at $rssi dBm, sent at ${txPower ?: "?"} dBm, ${data.size} bytes")
+        }
         val advert = FastPairAdvert.parse(data.unsigned()) ?: return
         val card = tracker.receive(advert, id, rssi, txPower, now())
         if (card != null) {

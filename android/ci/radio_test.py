@@ -5,6 +5,7 @@ Bluetooth stack. Run it after tv_test.py, on an emulator with Bluetooth (API 30 
     python3 android/ci/radio_test.py
 """
 import re
+import subprocess
 import sys
 import time
 
@@ -24,7 +25,12 @@ time.sleep(1)
 print("the headset goes into pairing mode")
 start = float(sh("date +%s.%N").strip()) if api >= 26 else time.time()
 headset.pairing_mode(True)
-until("the card is up", card_is_up, 30)
+try:
+    until("the card is up", card_is_up, 30)
+except SystemExit:
+    print(sh("dumpsys bluetooth_manager | grep -iE 'enabled|state:|scan|anypods' | head -60", check=False))
+    subprocess.run("$ANDROID_HOME/emulator/netsim -v devices", shell=True)
+    raise
 line = next(l for l in log().splitlines() if "card nearby" in l)
 print(f"  {float(line.split()[0]) - start:.2f} s from the first advert to the card")
 until("with its name and a button", lambda: {NAME, "Pair"} <= set(texts()))

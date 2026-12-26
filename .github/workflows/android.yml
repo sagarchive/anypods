@@ -65,7 +65,7 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86
           profile: tv_1080p
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -packet-streamer-endpoint default
           script: |
             python3 android/ci/tv_test.py "$(find out -name 'tv-debug.apk')"
             python3 android/ci/radio_test.py
