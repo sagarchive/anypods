@@ -11,6 +11,9 @@ shots = Path("shots")
 shots.mkdir(exist_ok=True)
 
 
+on_failure = []
+
+
 def adb(*args, check=True, binary=False):
     done = subprocess.run(["adb", *args], capture_output=True, timeout=180)
     if check and done.returncode:
@@ -44,6 +47,8 @@ def until(what, test, seconds=15.0):
             print(adb("logcat", "-d", "-s", "AnyPods:*", "AndroidRuntime:E"))
             print(sh("dumpsys window windows | grep -E 'Window #|mCurrentFocus|mFocusedApp'", check=False))
             print([(n.get("text"), n.get("focused")) for n in screen() if n.get("text")])
+            for explain in on_failure:
+                explain()
             sys.exit(f"FAILED on API {api}: {what}")
         time.sleep(0.2)
 

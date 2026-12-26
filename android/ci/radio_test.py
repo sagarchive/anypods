@@ -8,7 +8,7 @@ import re
 import sys
 import time
 
-from tv import APP, adb, allow_everything, api, card_is_up, focus, focused, heard, install, key, log, no_crash, screen, sh, shot, texts, until, value, windows
+from tv import APP, adb, allow_everything, api, card_is_up, focus, focused, heard, install, key, log, no_crash, on_failure, screen, sh, shot, texts, until, value, windows
 from virtual_headset import NAME, OFF, TRANSPARENCY, VirtualHeadset
 
 google = "com.google.android.feature.FAST_PAIRING" in sh("pm list features")
@@ -21,6 +21,16 @@ until("the app listens", heard("listening for headphones"))
 key("HOME")
 headset = VirtualHeadset("android-netsim")
 headset.power_on()
+
+
+def explain():
+    """On a failure: both sides of the conversation."""
+    wanted = "(?i)bond|pairing|ssp|btm_sec|btif_dm|btif_a2dp|a2dpservice|uuid"
+    print("\n".join(l[:220] for l in adb("logcat", "-d").splitlines() if re.search(wanted, l) and not re.search("dex2oat|app_process|get_cod|Heterodyne|GetConfig", l))[-7000:])
+    print("\n".join(headset.packets.lines[-80:]))
+
+
+on_failure.append(explain)
 time.sleep(1)
 
 print("the headset goes into pairing mode")
@@ -42,17 +52,6 @@ print("one press on the remote")
 key("DPAD_CENTER")
 
 
-ways = iter([
-    lambda n: key("DPAD_CENTER"), lambda n: key("ENTER"), lambda n: key("DPAD_UP", "DPAD_CENTER"), lambda n: sh("input tap %d %d" % middle(n)),
-    lambda n: sh("input keyevent --longpress KEYCODE_DPAD_CENTER"),
-] * 3)
-
-
-def middle(node):
-    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
-    return (x1 + x2) // 2, (y1 + y2) // 2
-
-
 def paired():
     """Some Android versions ask once more, in their own dialog."""
     if re.search("paired with", log()):
@@ -60,20 +59,17 @@ def paired():
     nodes = screen()
     button = next((n for n in nodes if n.get("text") in ("Pair", "PAIR", "OK", "Yes", "Allow")), None)
     if button is not None and "AnyPods card" not in focus():
-        print("  ", time.strftime("%H:%M:%S"), focus().strip()[-90:], [(n.get("class").split(".")[-1], n.get("text"), "F" if n.get("focused") == "true" else "", "C" if n.get("clickable") == "true" else "", n.get("bounds")) for n in nodes if n.get("text") or n.get("focused") == "true" or n.get("clickable") == "true"])
+        # Some focus the button, some the title next to it.
+        if button.get("text") not in focused():
+            key("DPAD_RIGHT")
+        print("  Android asks once more, in its own dialog")
         shot("21-system-question")
-        next(ways)(button)
+        key("DPAD_CENTER")
         time.sleep(1)
     return re.search("paired with", log())
 
 
-try:
-    until("the TV is paired with it", paired, 60)
-except SystemExit:
-    print(focus(), "stands on:", focused())
-    print("\n".join(l[:200] for l in adb("logcat", "-d").splitlines() if re.search("(?i)bond|pairing|ssp|btm_sec|btif_dm|IntentFirewall", l) and "dex2oat" not in l and "app_process" not in l)[-7000:])
-    print("\n".join(headset.packets.lines[-90:]))
-    raise
+until("the TV is paired with it", paired, 60)
 headset.pairing_mode(False)
 shot("22-paired")
 

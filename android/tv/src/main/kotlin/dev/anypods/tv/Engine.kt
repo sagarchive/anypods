@@ -84,7 +84,7 @@ class Engine(private val context: Context) : PairingRadio.Events, AudioLinks.Eve
             context.onBroadcast(Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, BluetoothAdapter.ACTION_STATE_CHANGED, BluetoothDevice.ACTION_UUID) { intent ->
                 when (intent.action) {
                     BluetoothAdapter.ACTION_STATE_CHANGED -> if (adapter?.isEnabled != true) bluetoothWentOff()
-                    BluetoothDevice.ACTION_UUID -> intent.device?.let { headsets[it.address]?.let { known -> if (known.session == null) openSession(known, it) } }
+                    BluetoothDevice.ACTION_UUID -> intent.device?.let(::servicesKnown)
                 }
                 start()
             }
@@ -204,7 +204,7 @@ class Engine(private val context: Context) : PairingRadio.Events, AudioLinks.Eve
     fun connect(device: BluetoothDevice) {
         connecting = device.address
         changed()
-        audio.connect(device)   // even when this is refused, freshly paired headphones often connect by themselves
+        audio.connect(device)   // tried again in servicesKnown; when it is refused, headphones often still connect by themselves
         main.postDelayed({
             if (connecting != device.address) return@postDelayed
             connecting = null
@@ -226,8 +226,24 @@ class Engine(private val context: Context) : PairingRadio.Events, AudioLinks.Eve
         val headset = ConnectedHeadset(device.address, device.name ?: "Headphones")
         headset.systemBattery = audio.systemBattery(device)
         attach(headset, announce = now)
+        findControls(headset, device, attempts = 4)
+    }
+
+    /** Android asks a headset for its services once, while pairing. When that went wrong, the control service is missing from its list. */
+    private fun findControls(headset: ConnectedHeadset, device: BluetoothDevice, attempts: Int) {
+        if (headsets[headset.address] !== headset || headset.session != null) return
         openSession(headset, device)
-        if (headset.session == null) device.fetchUuidsWithSdp()   // ACTION_UUID follows
+        if (headset.session != null || attempts == 0) return
+        Trace.add("asking ${device.label} for its services, ${device.uuids.orEmpty().size} known")
+        device.fetchUuidsWithSdp()   // servicesKnown follows
+        main.postDelayed({ findControls(headset, device, attempts - 1) }, 7000)
+    }
+
+    private fun servicesKnown(device: BluetoothDevice) {
+        val headset = headsets[device.address]
+        if (headset != null) { if (headset.session == null) openSession(headset, device) }
+        // Right after pairing Android refuses to connect the sound, because it does not know yet that these are headphones.
+        else if (connecting == device.address) audio.connect(device)
     }
 
     private fun openSession(headset: ConnectedHeadset, device: BluetoothDevice) {
