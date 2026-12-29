@@ -150,7 +150,15 @@ struct MenuBarPanel: View {
     private func controls(for active: PairedAudioDevice) -> some View {
         VStack(alignment: .leading, spacing: Space.md) {
             if store.phase == .ready, !store.noiseModes.isEmpty {
-                ModePicker(modes: store.noiseModes, selection: store.noiseMode, compact: true) { store.select($0) }
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    ModePicker(modes: store.noiseModes, selection: store.noiseMode, compact: true) { store.select($0) }
+                    if store.deviceControls.wearStatus == .inCase {
+                        Text("Take the earbuds out of the case to change noise control.")
+                            .font(.hhMicro)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)   // wraps at panel width, never truncates
+                    }
+                }
             }
 
             if store.phase == .ready, store.noiseMode == .noiseCancellation, let range = store.deviceControls.ancLevelRange {

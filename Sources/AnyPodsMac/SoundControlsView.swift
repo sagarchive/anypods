@@ -52,8 +52,16 @@ private struct GenericNoiseTile: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 TileTitle(text: "Noise control")
 
-                ModePicker(modes: store.noiseModes, selection: store.noiseMode) { store.select($0) }
-                    .help("Cycle modes from anywhere with ⌃⌥N")
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    ModePicker(modes: store.noiseModes, selection: store.noiseMode) { store.select($0) }
+                        .help("Cycle modes from anywhere with ⌃⌥N")
+                    if store.deviceControls.wearStatus == .inCase {
+                        Text("Take the earbuds out of the case to change noise control.")
+                            .font(.hhMicro)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)   // wraps at panel width, never truncates
+                    }
+                }
 
                 if store.noiseMode == .noiseCancellation, let range = store.deviceControls.ancLevelRange {
                     AncStrengthRow(range: range)

@@ -57,6 +57,8 @@ public actor RealmeTLDriver: HeadphoneDriver {
     var lastFullRead = Date.distantPast
 
     var cachedBattery: BatterySnapshot?
+    /// Where each bud is, from the `0x0204 02` events the earbuds push on connect and on every change (merged per bud).
+    var cachedWear: RealmeTLReassembler.WearEvent?
     var cachedNoiseMode: NoiseControlMode?
     var cachedNoiseState: NoiseControlState?
     var cachedWindNoise: Bool?
@@ -140,6 +142,7 @@ public actor RealmeTLDriver: HeadphoneDriver {
     private func dropLink() async {
         transport = nil
         capabilities = nil
+        cachedWear = nil   // the earbuds push the current state again when the next channel opens
         await bus.failAll(DriverError.notConnected)
     }
 
@@ -420,6 +423,7 @@ public actor RealmeTLDriver: HeadphoneDriver {
             equalizer: eqState,
             buttonBindings: cachedButtonBindings,
             multipoint: cachedMultipoint,
+            wearStatus: RealmeTLReassembler.wearStatus(left: cachedWear?.left, right: cachedWear?.right),
             codecInfo: cachedHighQualityAudio.map { CodecInfo(codecName: $0 ? "LDAC" : "AAC/SBC", prioritizeQuality: $0) },
             spatialAudio: cachedSpatialAudio,
             bassBoostLevel: cachedDynamicBass?.currentValue
@@ -471,9 +475,11 @@ public actor RealmeTLDriver: HeadphoneDriver {
             if let preset = RealmeTLProtocol.parseEqPreset(data) { cachedEqPreset = preset; changed = true }
         case RealmeTLProtocol.Cmd.getDynamicBass:   // sent after a preset change: a preset resets dynamic bass
             if let bass = RealmeTLProtocol.parseDynamicBass(packet.data) { cachedDynamicBass = bass; changed = true }
-        case 0x0204:   // device-initiated event; id 0x01 = battery parts that changed, 0x03 = noise mode now in use
+        case 0x0204:   // device-initiated event; id 0x01 = battery parts that changed, 0x02 = where each bud is, 0x03 = noise mode now in use
             if let update = RealmeTLReassembler.parseBatteryEvent(packet.data) {
                 cachedBattery = update.merged(over: cachedBattery); changed = true
+            } else if let wear = RealmeTLReassembler.parseWearEvent(packet.data) {
+                cachedWear = wear.merged(over: cachedWear); changed = true
             } else if let reply = RealmeTLReassembler.noiseEventAsReply(packet.data),
                       let mode = RealmeTLReassembler.parseNoiseMode(reply) {
                 cachedNoiseMode = mode; noteNoise(reply); changed = true

@@ -108,6 +108,40 @@ private actor FakeRealmeBuds: ByteTransport {
         #expect(RealmeTLReassembler.parseBatteryEvent([0x03, 0x01, 0x01, 0x01]) == nil)
     }
 
+    @Test(arguments: [
+        ([0x02, 0x03, 0x01, 0x00, 0x02, 0x00, 0x03, 0x04] as [UInt8], WearStatus.inCase),
+        ([0x02, 0x03, 0x01, 0x01, 0x02, 0x00, 0x03, 0x04] as [UInt8], WearStatus.notWorn),
+        ([0x02, 0x03, 0x01, 0x03, 0x02, 0x00, 0x03, 0x04] as [UInt8], WearStatus.leftOnly),
+        ([0x02, 0x03, 0x01, 0x03, 0x02, 0x03, 0x03, 0x04] as [UInt8], WearStatus.worn),
+        ([0x02, 0x03, 0x01, 0x01, 0x02, 0x01, 0x03, 0x04] as [UInt8], WearStatus.notWorn),
+    ])
+    func everyWearFrameFromRealEarbudsMapsToItsStatus(frame: [UInt8], expected: WearStatus) throws {
+        let event = try #require(RealmeTLReassembler.parseWearEvent(frame))
+        #expect(RealmeTLReassembler.wearStatus(left: event.left, right: event.right) == expected)
+    }
+
+    @Test func onlyTheRightBudInTheEarIsRightOnlyAndUnknownValuesCountForNothing() {
+        #expect(RealmeTLReassembler.wearStatus(left: 0x00, right: 0x03) == .rightOnly)
+        #expect(RealmeTLReassembler.wearStatus(left: nil, right: nil) == nil)
+        #expect(RealmeTLReassembler.wearStatus(left: 0x55, right: 0x7F) == nil)
+        #expect(RealmeTLReassembler.wearStatus(left: 0x03, right: 0x55) == .leftOnly)
+    }
+
+    @Test func aBatteryEventIsNotAWearEventAndATruncatedOneIsIgnored() {
+        #expect(RealmeTLReassembler.parseWearEvent([0x01, 0x03, 0x01, 0x64, 0x02, 0x64, 0x03, 0x5A]) == nil)
+        #expect(RealmeTLReassembler.parseWearEvent([0x02, 0x03, 0x01, 0x03, 0x02]) == nil)   // count says 3, only 1.5 entries
+        #expect(RealmeTLReassembler.parseWearEvent([0x02]) == nil)
+    }
+
+    @Test func aPartialWearEventKeepsTheOtherBudFromBefore() throws {
+        let before = try #require(RealmeTLReassembler.parseWearEvent([0x02, 0x03, 0x01, 0x03, 0x02, 0x03, 0x03, 0x04]))
+        let leftOut = try #require(RealmeTLReassembler.parseWearEvent([0x02, 0x01, 0x01, 0x01]))
+        #expect(leftOut.right == nil)
+        let merged = leftOut.merged(over: before)
+        #expect(RealmeTLReassembler.wearStatus(left: merged.left, right: merged.right) == .rightOnly)
+        #expect(RealmeTLReassembler.parseWearEvent([0x02, 0x01, 0x03, 0x04]) == nil)   // case entry alone says nothing about the buds
+    }
+
     @Test func acceptsTrailingBytesAfterTheDeclaredData() throws {
         // Captured from a real realme Buds Air 5 Pro (2026-12-21): the 0x0100 reply declares 5 data bytes and sends 2 more.
         // Rejecting it made every connect time out.

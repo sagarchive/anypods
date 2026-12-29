@@ -135,6 +135,59 @@ public struct RealmeTLReassembler: Sendable {
         return snapshot.isEmpty ? nil : snapshot
     }
 
+    /// Where each earbud is, as raw wire values (only the left and right entries of a wear event; the case entry is ignored).
+    public struct WearEvent: Equatable, Sendable {
+        public var left: UInt8?
+        public var right: UInt8?
+
+        public init(left: UInt8? = nil, right: UInt8? = nil) {
+            self.left = left
+            self.right = right
+        }
+
+        /// This event over an earlier reading: a bud the event did not mention keeps its earlier value.
+        public func merged(over previous: WearEvent?) -> WearEvent {
+            WearEvent(left: left ?? previous?.left, right: right ?? previous?.right)
+        }
+    }
+
+    /// Unsolicited `0x0204` event whose first byte is `0x02`: `02, count, (role, value)xcount`, role 1 = left, 2 = right, 3 = case.
+    /// Per bud: `0x00` = in the case, `0x01` = out of the case but not in the ear, `0x03` = in the ear. The case entry is ignored
+    /// (its `0x04` has no known meaning). Measured on a real realme Buds Air 5 Pro, which sends it right after the control channel
+    /// opens and on every change:
+    /// - `02 03 01 00 02 00 03 04`: both buds in the case
+    /// - `02 03 01 01 02 00 03 04`: left taken out, right in the case
+    /// - `02 03 01 03 02 00 03 04`: left in the ear, right in the case
+    /// - `02 03 01 03 02 03 03 04`: both in the ears
+    /// - `02 03 01 01 02 01 03 04`: both out, not worn
+    /// Returns `nil` for another event id, a truncated event, or one with no left or right entry. Merge over the previous reading.
+    public static func parseWearEvent(_ data: [UInt8]) -> WearEvent? {
+        guard data.count >= 2, data[0] == 0x02 else { return nil }
+        let count = Int(data[1])
+        guard data.count >= 2 + count * 2 else { return nil }
+        var event = WearEvent()
+        for i in 0..<count {
+            let role = data[2 + i * 2], value = data[3 + i * 2]
+            if role == 1 { event.left = value } else if role == 2 { event.right = value }
+        }
+        return event.left == nil && event.right == nil ? nil : event
+    }
+
+    /// The wear state for the two raw bud values (see `parseWearEvent` for the measured frames). A value other than `0x00`, `0x01`
+    /// or `0x03` counts as unknown for that bud. Both in the ear is `.worn`, one in the ear is `.leftOnly` / `.rightOnly`, both in
+    /// the case is `.inCase`, any other known combination is `.notWorn`, and nothing known is `nil`.
+    public static func wearStatus(left: UInt8?, right: UInt8?) -> WearStatus? {
+        func known(_ value: UInt8?) -> UInt8? { value.flatMap { [0x00, 0x01, 0x03].contains($0) ? $0 : nil } }
+        let l = known(left), r = known(right)
+        if l == nil && r == nil { return nil }
+        switch (l == 0x03, r == 0x03) {
+        case (true, true): return .worn
+        case (true, false): return .leftOnly
+        case (false, true): return .rightOnly
+        case (false, false): return l == 0x00 && r == 0x00 ? .inCase : .notWorn
+        }
+    }
+
     /// ANC strengths: 1 = Mild, 2 = Moderate, 3 = Max, on the wire 0x20 / 0x10 / 0x04. From the vendor app (`TLHeadsetConnectionImp.O5`
     /// maps its setting values 8 / 16 / 32 to wire 0x04 / 0x10 / 0x20 as one level list; its plain "noise cancelling" value 1 goes
     /// to 0x08, the value a long press also gives: adaptive). Owner heard 0x08 as weak in a quiet room. 0x04 = Max is unverified by ear.
