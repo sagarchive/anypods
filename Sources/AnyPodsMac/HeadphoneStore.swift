@@ -310,10 +310,11 @@ final class HeadphoneStore {
         if let data = try? JSONEncoder().encode(noiseMemory) { UserDefaults.standard.set(data, forKey: "hh.noiseMemory") }
     }
     /// The first reads after a connect (noise mode, ULT) are not changes the user made: they never get their own popup.
+    /// Stamped at the connect event and again when the driver attaches; a button press 3 s later gets its popup.
     @ObservationIgnored private var lastConnectAt: Date = .distantPast
     @ObservationIgnored private let launchedAt = Date()
     @ObservationIgnored private var secondEventPending = Set<String>()
-    private var connectIsSettling: Bool { Date().timeIntervalSince(lastConnectAt) < 12 }
+    private var connectIsSettling: Bool { Date().timeIntervalSince(lastConnectAt) < 3 }
 
     private func handleDeviceConnected(_ device: IOBluetoothDevice) async {
         guard Self.isAudioBluetoothDevice(device) else { return }
@@ -782,6 +783,7 @@ final class HeadphoneStore {
         activeTransportKind = attached.transportKind
         activeRFCOMMChannel = attached.rfcommChannel
         applyCapabilities(attached.capabilities)
+        lastConnectAt = Date()
         trace("driver attached via \(attached.transportKind.rawValue): \(attached.driver.displayName), modes=\(noiseModes.map(\.rawValue))")
     }
 
