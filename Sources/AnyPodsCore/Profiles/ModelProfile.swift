@@ -90,6 +90,17 @@ public struct ModelProfile: Codable, Hashable, Sendable, Identifiable {
     public let equalizer: ProfileEQConfig?
     public let gestures: [ProfileGestureRule]
     public let notes: String?
+    /// Wire protocol version used by this model: `"3"` for Protocol 3 (`0xAA`), `"4"` for Protocol 4 (`0xDD00`).
+    /// Defaults to `"4"` when absent. Source: jbl-control / FajkPes/JBL-Headphones-App facts; unverified on our side.
+    public let wireProtocol: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, formFactor, productIDs, fastPairIDs, rfcommChannelHint, equalizer, gestures, notes
+        case wireProtocol = "protocol"
+    }
+
+    /// Effective wire protocol: `"3"` for Protocol 3, `"4"` for Protocol 4 (default).
+    public var effectiveProtocol: String { wireProtocol ?? "4" }
 
     public init(
         id: String,
@@ -100,7 +111,8 @@ public struct ModelProfile: Codable, Hashable, Sendable, Identifiable {
         rfcommChannelHint: Int? = nil,
         equalizer: ProfileEQConfig? = nil,
         gestures: [ProfileGestureRule] = [],
-        notes: String? = nil
+        notes: String? = nil,
+        wireProtocol: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -111,6 +123,7 @@ public struct ModelProfile: Codable, Hashable, Sendable, Identifiable {
         self.equalizer = equalizer
         self.gestures = gestures
         self.notes = notes
+        self.wireProtocol = wireProtocol
     }
 }
 
@@ -156,76 +169,6 @@ public enum ModelProfileError: Error, LocalizedError, Equatable, Sendable {
         case .invalidModelField(let id, let reason): "Invalid model '\(id)': \(reason)"
         case .invalidEqualizer(let id, let reason): "Invalid equalizer config on '\(id)': \(reason)"
         case .invalidGestureRule(let id, let reason): "Invalid gesture rule on '\(id)': \(reason)"
-        }
-    }
-}
-
-/// Loads and validates declarative model profile JSON bundles packaged with `AnyPodsCore`.
-public enum ModelProfileLoader {
-
-    public static let bundledBrandFiles = [
-        "sony", "nothing", "realme", "bose", "sennheiser", "jbl", "samsung"
-    ]
-
-    public static func loadBundled(named name: String) throws -> BrandProfileBundle {
-        guard let url = Bundle.module.url(forResource: name, withExtension: "json") else {
-            throw ModelProfileError.resourceMissing("\(name).json")
-        }
-        let data = try Data(contentsOf: url)
-        return try decodeAndValidate(data)
-    }
-
-    public static func loadAllBundled() throws -> [BrandProfileBundle] {
-        try bundledBrandFiles.map { try loadBundled(named: $0) }
-    }
-
-    public static func decodeAndValidate(_ data: Data) throws -> BrandProfileBundle {
-        let bundle = try JSONDecoder().decode(BrandProfileBundle.self, from: data)
-        try validate(bundle)
-        return bundle
-    }
-
-    public static func validate(_ bundle: BrandProfileBundle) throws {
-        guard !bundle.source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw ModelProfileError.invalidSource(bundle.brand.rawValue)
-        }
-
-        var seenIDs: Set<String> = []
-        for model in bundle.models {
-            guard !model.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw ModelProfileError.invalidModelField(modelID: model.id, reason: "empty id")
-            }
-            guard !model.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw ModelProfileError.invalidModelField(modelID: model.id, reason: "empty name")
-            }
-            guard seenIDs.insert(model.id).inserted else {
-                throw ModelProfileError.duplicateModelID(model.id)
-            }
-            if let ch = model.rfcommChannelHint, !(1...30).contains(ch) {
-                throw ModelProfileError.invalidModelField(modelID: model.id, reason: "RFCOMM channel out of 1..30")
-            }
-            if let eq = model.equalizer {
-                guard eq.gainMin <= eq.gainMax else {
-                    throw ModelProfileError.invalidEqualizer(modelID: model.id, reason: "gainMin > gainMax")
-                }
-                guard eq.step > 0 else {
-                    throw ModelProfileError.invalidEqualizer(modelID: model.id, reason: "step must be > 0")
-                }
-                if eq.kind == .graphic && eq.bandLabels.isEmpty {
-                    throw ModelProfileError.invalidEqualizer(modelID: model.id, reason: "graphic EQ requires bandLabels")
-                }
-                if eq.kind == .parametric && (eq.parametricBandCount ?? 0) <= 0 {
-                    throw ModelProfileError.invalidEqualizer(modelID: model.id, reason: "parametric EQ requires parametricBandCount > 0")
-                }
-            }
-            for rule in model.gestures {
-                guard !rule.allowedActionIDs.isEmpty else {
-                    throw ModelProfileError.invalidGestureRule(modelID: model.id, reason: "allowedActionIDs must not be empty")
-                }
-                if let def = rule.defaultActionID, !rule.allowedActionIDs.contains(def) {
-                    throw ModelProfileError.invalidGestureRule(modelID: model.id, reason: "defaultActionID '\(def)' not in allowedActionIDs")
-                }
-            }
         }
     }
 }

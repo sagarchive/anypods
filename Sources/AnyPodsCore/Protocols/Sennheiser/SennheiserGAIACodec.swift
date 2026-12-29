@@ -11,6 +11,9 @@ public enum SennheiserSafetyGuard {
             if baseHeader == 0x0040 { return true } // Service_FactoryReset
             if baseHeader == 0x060F { return true } // Reboot
             if baseHeader == 0x080F { return true } // Debug_SmartPauseSensorCalibrationStart
+            if baseHeader == 0x0817 { return true } // LowLatencySet — momentum-control refuses to send it; unverified on our side
+            if baseHeader == 0x1403 { return true } // Multipoint_DisconnectDevice — momentum-control refuses to send it; unverified on our side
+            if baseHeader == 0x1405 { return true } // Multipoint_ForgetDevice — momentum-control refuses to send it; unverified on our side
             if baseHeader == 0x1406 { return true } // PairedDevicesDeleteList
             if baseHeader == 0x1C00 { return true } // EnforceRoleSwitch
             let featureID = (baseHeader >> 9) & 0x7F
@@ -321,15 +324,21 @@ public enum SennheiserGAIACodec {
         return MultipointDevice(id: "\(idx)", name: name, connected: conn, isCurrentSource: payload[2] == 2)
     }
 
-    /// Confirmed in `bundle.js`: `Config_SetTimer` (`0495 0600`) uses `timerNo = 0` for Auto Power-Off.
+    /// Encodes Auto Power-Off `minutes` as seconds (u16 BE) in `0495 0600` payload `[0x00, hi, lo]`.
+    /// momentum-control (tested on real MOMENTUM 4 fw 3.37.3 / 3.38.3): the timer counts SECONDS,
+    /// so 30 min is sent as 1800 s = `0x07 0x08`, 60 min as 3600 s = `0x0E 0x10`. Clamped to 0...65535.
+    /// Source: momentum-control captures on real headset; unverified on our side.
     public static func encodeAutoPowerOff(minutes: Int) -> [UInt8] {
-        let clamped = UInt16(min(65535, max(0, minutes)))
-        return [0x00, UInt8(clamped >> 8), UInt8(clamped & 0xFF)]
+        let seconds = UInt16(min(65535, max(0, minutes * 60)))
+        return [0x00, UInt8(seconds >> 8), UInt8(seconds & 0xFF)]
     }
 
+    /// Parses `0495 0601` reply seconds into minutes, rounded to the nearest minute.
+    /// Source: momentum-control captures on real headset; unverified on our side.
     public static func parseAutoPowerOff(_ payload: [UInt8]) -> Int? {
         guard payload.count >= 3, payload[0] == 0x00 else { return nil }
-        return Int((UInt16(payload[1]) << 8) | UInt16(payload[2]))
+        let seconds = Int((UInt16(payload[1]) << 8) | UInt16(payload[2]))
+        return (seconds + 30) / 60
     }
 }
 

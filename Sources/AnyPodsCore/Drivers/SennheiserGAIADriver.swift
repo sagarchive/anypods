@@ -112,8 +112,11 @@ public actor SennheiserGAIADriver: HeadphoneDriver {
         do {
             _ = try await exchange(.init(vendorID: SennheiserGAIACodec.vendorQualcomm, header: 0x0000))
             capabilities = await probeCapabilities()
-            // Register push notifications for battery(3), audio(4), EQ(8), MMI(11), transparency(12), ANC(13).
-            for featureID: UInt8 in [2, 3, 4, 8, 11, 12, 13] {
+            // Register push notifications for battery(3), audio(4), EQ(8), deviceManagement/multipoint(10),
+            // MMI(11), transparency(12), ANC(13). momentum-control also registers 10 on real hardware so
+            // multipoint state changes arrive as notifications.
+            // Source: momentum-control captures on real MOMENTUM 4; unverified on our side.
+            for featureID: UInt8 in [2, 3, 4, 8, 10, 11, 12, 13] {
                 _ = try? await exchange(.init(header: 0x0007, payload: [featureID]))
             }
         } catch {
@@ -172,6 +175,12 @@ public actor SennheiserGAIADriver: HeadphoneDriver {
                 _ = try? await exchange(.init(header: 0x1804, payload: [0x00]))
                 _ = try await exchange(.init(header: 0x1A04, payload: [0x01]))
             case .transparency:
+                // Transparent Hearing only works while ANC is on; switch ANC on first if needed,
+                // then enable Transparent Hearing. Source: momentum-control on real MOMENTUM 4;
+                // unverified on our side.
+                if cachedAncOn != true {
+                    _ = try? await exchange(.init(header: 0x1A04, payload: [0x01]))
+                }
                 _ = try await exchange(.init(header: 0x1804, payload: [0x01]))
             case .adaptive:
                 _ = try await exchange(.init(header: 0x1A04, payload: [0x01]))
@@ -263,21 +272,16 @@ public actor SennheiserGAIADriver: HeadphoneDriver {
             guard rb.payload.first == val else { throw DriverError.deviceRejected("sidetone did not apply") }
             cachedSidetone = Int(val)
 
-        case .setLowLatency(let enabled) where capabilities.support(for: .lowLatencyMode) != nil:
-            let val: UInt8 = enabled ? 0x01 : 0x00
-            _ = try await exchange(.init(header: 0x0817, payload: [val]))
-            let rb = try await exchange(.init(header: 0x0818))
-            guard rb.payload.first == val else { throw DriverError.deviceRejected("low latency did not apply") }
-            cachedLowLatency = enabled
-
         case .multipointAction(let action, let deviceID) where capabilities.supportsMultipointList:
             guard let slot = UInt8(deviceID) else { throw DriverError.malformedResponse("invalid slot \(deviceID)") }
-            let header: UInt16 = switch action {
-            case .connect, .switchSource: 0x1402
-            case .disconnect: 0x1403
-            case .forget: 0x1405
+            switch action {
+            case .connect, .switchSource:
+                // 0495 1402 (connect) is verified on real hardware; disconnect (1403) and forget (1405)
+                // are not sent — momentum-control refuses them; unverified on our side.
+                _ = try await exchange(.init(header: 0x1402, payload: [slot]))
+            case .disconnect, .forget:
+                throw DriverError.unsupportedCommand(String(describing: action))
             }
-            _ = try await exchange(.init(header: header, payload: [slot]))
             let refreshed = await readPairedDevices()
             cachedMultipoint = MultipointState(enabled: true, maxConnected: 2, devices: refreshed)
 
@@ -413,7 +417,8 @@ public actor SennheiserGAIADriver: HeadphoneDriver {
         }
         if let llRsp = try? await exchange(.init(header: 0x0818)), let raw = llRsp.payload.first {
             cachedLowLatency = (raw != 0)
-            features.append(FeatureSupport(.lowLatencyMode, confidence: .protocolKnown, notes: note))
+            // .lowLatencyMode feature is not advertised: 0495 0817 is blocked by the safety guard,
+            // so no UI toggle can safely be offered for it.
         }
         if let cRsp = try? await exchange(.init(header: 0x0800)), let cRaw = cRsp.payload.first {
             cachedCodecName = SennheiserGAIACodec.parseCodecName(cRaw)
@@ -439,6 +444,7 @@ public actor SennheiserGAIADriver: HeadphoneDriver {
             equalizerConfiguration: eqConfig,
             buttonCapabilities: buttonCaps,
             supportsMultipointList: supportsMultipointList,
+            multipointActions: [.connect, .switchSource], // 1403 / 1405 are blocked
             bassBoostRange: bassRange,
             sidetoneLevels: sidetoneLevels,
             autoPowerOffOptions: cachedAutoPowerOffMinutes != nil ? [0, 15, 30, 60] : []

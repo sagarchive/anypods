@@ -22,6 +22,8 @@ private actor FakeJBLP4Headset: ByteTransport {
         ([0xAA, 0xBB, 0xCC, 0x11, 0x22, 0x33], "MacBook Pro", 0xC0),
         ([0x11, 0x22, 0x33, 0x44, 0x55, 0x66], "Pixel 9", 0x00),
     ]
+    /// Frames received from the driver (for verifying no frames sent on blocked writes).
+    private(set) var sentFrames: [Data] = []
     var autoPause: UInt8 = 0x80
     var autoOff: [UInt8] = [0x1E, 0x80] // enabled, 30 min
     var smartTalk: UInt8 = 0x00
@@ -50,6 +52,7 @@ private actor FakeJBLP4Headset: ByteTransport {
     }
 
     func send(_ data: Data) async throws {
+        sentFrames.append(data)
         let bytes = [UInt8](data)
         guard bytes.count >= 8 else { return }
         let cmdID = UInt16(bytes[2]) | (UInt16(bytes[3]) << 8)
@@ -188,6 +191,15 @@ struct JBLHarmanTests {
         #expect(JBLSafetyGuard.isBlockedP3(commandID: 0x95))
         #expect(JBLSafetyGuard.isBlockedP3(commandID: 0x97))
         #expect(!JBLSafetyGuard.isBlockedP4(commandID: 0x0002, featureIDs: [0x0E02]))
+        // Newly blocked features (jbl-control refuses them; unverified on our side)
+        #expect(JBLSafetyGuard.isBlockedP4(commandID: 0x0002, featureIDs: [0x0007])) // HostNameCRC
+        #expect(JBLSafetyGuard.isBlockedP4(commandID: 0x0002, featureIDs: [0x0033])) // HostBleAddress
+        #expect(JBLSafetyGuard.isBlockedP4(commandID: 0x0002, featureIDs: [0x003E])) // AuthenticateDevice
+        #expect(JBLSafetyGuard.isBlockedP4(commandID: 0x0002, featureIDs: [0x004A])) // AdvancedAuthenticateDevice
+        #expect(JBLSafetyGuard.isBlockedP4(commandID: 0x0002, featureIDs: [0x004B])) // AuthenticateDevice
+        #expect(JBLSafetyGuard.isBlockedP4(commandID: 0x0002, featureIDs: [0x0032])) // TextMessageNotificationRemoveAll
+        #expect(JBLSafetyGuard.isBlockedP4(commandID: 0x0002, featureIDs: [0x0BA4])) // OperatePairedBTDevice
+        #expect(JBLSafetyGuard.isBlockedP4(commandID: 0x0002, featureIDs: [0x1E84])) // SafeListeningPinCode
     }
 
     @Test func p4AndP3ParametricEQHaveOppositeFreqGainOrderAndCustomCategoryMapping() throws {
@@ -226,7 +238,7 @@ struct JBLHarmanTests {
         #expect(msgs[0].tlvs.first?.value.count == 600)
     }
 
-    @Test func driverDiscoversP4FeaturesAndVerifiesEQGesturesAndMultipointWithReadBack() async throws {
+    @Test func driverDiscoversP4FeaturesAndVerifiesEQAndMultipointWithReadBack() async throws {
         let fake = FakeJBLP4Headset()
         let driver = JBLHarmanDriver(timeout: .seconds(2)) { _ in fake }
         try await driver.connect(to: identity)
@@ -234,38 +246,107 @@ struct JBLHarmanTests {
         let caps = try await driver.readCapabilities()
         #expect(Set(caps.userVisibleFeatures).isSuperset(of: [
             .battery, .perEarbudBattery, .caseBattery, .noiseControl, .transparency,
-            .parametricEqualizer, .gestureConfiguration, .wearDetection, .autoPause,
-            .automaticPowerOff, .speakToChat, .sidetone, .safeListening, .spatialAudio,
-            .codecPriority, .multipoint, .firmwareInformation,
+            .parametricEqualizer, .wearDetection, .autoPause,
+            .automaticPowerOff, .speakToChat, .sidetone, .multipoint, .firmwareInformation,
         ]))
+        // Removed writes: no gestureConfiguration, safeListening, spatialAudio, codecPriority, findEarbuds
+        #expect(!caps.userVisibleFeatures.contains(.gestureConfiguration))
+        #expect(!caps.userVisibleFeatures.contains(.safeListening))
+        #expect(!caps.userVisibleFeatures.contains(.spatialAudio))
+        #expect(!caps.userVisibleFeatures.contains(.codecPriority))
+        #expect(!caps.userVisibleFeatures.contains(.findEarbuds))
 
         try await driver.perform(.setNoiseMode(.transparency))
         try await driver.perform(.setParametricEqualizer([
             PEQBand(filterType: .lowShelf, frequencyHz: 80, gainDb: 3.0, qFactor: 0.9),
             PEQBand(filterType: .highShelf, frequencyHz: 10000, gainDb: 2.0, qFactor: 1.0),
         ]))
-        try await driver.perform(.setButtonBinding(ButtonBinding(
-            side: .left, input: .touchSurface, gesture: .singleTap, action: .volumeUp
-        )))
         try await driver.perform(.setSpeakToChat(true))
-        try await driver.perform(.setSafeListeningLimit(enabled: true, limitDb: 85))
         try await driver.perform(.setAutomaticPowerOff(minutes: 60))
-        try await driver.perform(.multipointAction(.connect, deviceID: "11:22:33:44:55:66"))
-        #expect(await fake.lastMultipointOp == [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x01])
-
-        try await driver.perform(.multipointAction(.forget, deviceID: "11:22:33:44:55:66"))
-        #expect(await fake.lastMultipointOp == [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x02])
 
         let snap = try await driver.readSnapshot()
         #expect(snap.firmwareVersion == "01.02.03")
         #expect(snap.noiseMode == .transparency)
         #expect(snap.equalizer?.parametricBands?.first?.frequencyHz == 80)
-        #expect(snap.buttonBindings?.contains(ButtonBinding(
-            side: .left, input: .touchSurface, gesture: .singleTap, action: .volumeUp
-        )) == true)
         #expect(snap.speakToChat == true)
-        #expect(snap.safeListening?.limitEnabled == true)
         #expect(snap.autoPowerOffMinutes == 60)
-        #expect(snap.multipoint?.devices.count == 1)
+        #expect(snap.multipoint?.devices.count == 2) // paired-device list still read
+    }
+
+    @Test func removedWritesThrowUnsupportedCommandAndSendNoFrame() async throws {
+        let fake = FakeJBLP4Headset()
+        let driver = JBLHarmanDriver(timeout: .seconds(2)) { _ in fake }
+        try await driver.connect(to: identity)
+        let before = await fake.sentFrames.count
+
+        // Each removed write must throw unsupportedCommand and send no frame.
+        let blockedCommands: [HeadphoneCommand] = [
+            .setButtonBinding(ButtonBinding(side: .left, input: .touchSurface, gesture: .singleTap, action: .volumeUp)),
+            .resetButtonBinding(side: .left, input: .touchSurface, gesture: .singleTap),
+            .multipointAction(.connect, deviceID: "11:22:33:44:55:66"),
+            .findEarbuds(side: .both),
+            .setSafeListeningLimit(enabled: true, limitDb: 85),
+            .setCodecPriority(prioritizeQuality: true),
+            .setSpatialAudio(.headTracking),
+        ]
+        for cmd in blockedCommands {
+            await #expect(throws: DriverError.self) {
+                try await driver.perform(cmd)
+            }
+        }
+        #expect(await fake.sentFrames.count == before) // no frames sent for blocked writes
+    }
+
+    @Test func eqGainClampedToPlusMinusSix() throws {
+        // jbl.json gain range is ±6 dB (verified by jbl-control on Wave Buds 2 fw 2.7.0).
+        // +9 dB must be clamped to +6 dB when encoded.
+        let band = PEQBand(filterType: .peaking, frequencyHz: 1000.0, gainDb: 9.0, qFactor: 1.0)
+        let info = JBLHarmanCodec.P4EQInfo(
+            category: JBLHarmanCodec.customEQAppCategory,
+            active: true,
+            calibration: 0,
+            sampleRate: 48000,
+            leftTotalGain: 0,
+            rightTotalGain: 0,
+            bands: [band],
+            name: "Test"
+        )
+        let encoded = try JBLHarmanCodec.encodeP4EQInfo(info)
+        let parsed = try #require(JBLHarmanCodec.parseP4EQInfo(encoded))
+        #expect(parsed.bands[0].gainDb == 6.0) // +9 clamped to +6
+
+        // -9 dB clamped to -6 dB
+        let bandNeg = PEQBand(filterType: .peaking, frequencyHz: 1000.0, gainDb: -9.0, qFactor: 1.0)
+        let infoNeg = JBLHarmanCodec.P4EQInfo(
+            category: JBLHarmanCodec.customEQAppCategory,
+            active: true,
+            calibration: 0,
+            sampleRate: 48000,
+            leftTotalGain: 0,
+            rightTotalGain: 0,
+            bands: [bandNeg],
+            name: "Test"
+        )
+        let encodedNeg = try JBLHarmanCodec.encodeP4EQInfo(infoNeg)
+        let parsedNeg = try #require(JBLHarmanCodec.parseP4EQInfo(encodedNeg))
+        #expect(parsedNeg.bands[0].gainDb == -6.0) // -9 clamped to -6
+    }
+
+    @Test func protocol3ModelDoesNotUseP4Path() async throws {
+        // JBL Tour Pro 2 and Tour One M2 are marked Protocol 3 in jbl.json.
+        // They should not get Protocol 4 controls.
+        // Verify the lookup works first:
+        let proto = ModelProfileLoader.protocolForJBLModel(named: "JBL Tour Pro 2")
+        #expect(proto == "3")
+        let protoM2 = ModelProfileLoader.protocolForJBLModel(named: "JBL Tour One M2")
+        #expect(protoM2 == "3")
+
+        let identityP3 = DeviceIdentity(displayName: "JBL Tour Pro 2", model: "JBL Tour Pro 2", brand: .jbl, formFactor: .earbuds)
+        let driver = JBLHarmanDriver(timeout: .seconds(2)) { _ in FakeJBLP4Headset() }
+        try await driver.connect(to: identityP3)
+        let caps = try await driver.readCapabilities()
+        #expect(caps.userVisibleFeatures.isEmpty) // no P4 features for P3 models
+        #expect(caps.noiseModes.isEmpty)
+        #expect(caps.equalizerBandCount == nil)
     }
 }

@@ -85,9 +85,15 @@ public enum SonySystemAndAudio {
 
     /// Parses single (`sub 00`), L/R earbuds (`sub 01`), or cradle (`sub 02`) battery replies (`0x23`) and pushes (`0x25`),
     /// merging into an existing `BatterySnapshot` so L/R and cradle updates preserve one another.
+    ///
+    /// Sony charging byte values (SonyHeadphonesClient protocol tables, captures from WF-C700N / WF-LC900;
+    /// unverified on our side):
+    ///   0 = not charging, 1 = charging, 2 = unknown, 3 = charged (full, still on the cable).
+    /// Only `1` counts as charging — a full battery on the cable (`3`) must not show a charging bolt.
     public static func parseBattery(_ p: [UInt8], merging existing: BatterySnapshot? = nil) -> BatterySnapshot? {
         guard p.count >= 4, (p[0] == 0x23 || p[0] == 0x25) else { return nil }
         func pct(_ byte: UInt8) -> Int? { byte <= 100 ? Int(byte) : nil }
+        func charging(_ byte: UInt8) -> Bool { byte == 1 }
         switch p[1] {
         case 0x00:
             return BatterySnapshot(
@@ -95,7 +101,7 @@ public enum SonySystemAndAudio {
                 right: existing?.right,
                 caseLevel: existing?.caseLevel,
                 device: pct(p[2]),
-                isCharging: p[3] != 0,
+                isCharging: charging(p[3]),
                 isLeftCharging: existing?.isLeftCharging,
                 isRightCharging: existing?.isRightCharging,
                 isCaseCharging: existing?.isCaseCharging
@@ -108,8 +114,8 @@ public enum SonySystemAndAudio {
                 caseLevel: existing?.caseLevel,
                 device: existing?.device,
                 isCharging: existing?.isCharging,
-                isLeftCharging: p[3] != 0,
-                isRightCharging: p[5] != 0,
+                isLeftCharging: charging(p[3]),
+                isRightCharging: charging(p[5]),
                 isCaseCharging: existing?.isCaseCharging
             )
         case 0x02:
@@ -121,7 +127,7 @@ public enum SonySystemAndAudio {
                 isCharging: existing?.isCharging,
                 isLeftCharging: existing?.isLeftCharging,
                 isRightCharging: existing?.isRightCharging,
-                isCaseCharging: p[3] != 0
+                isCaseCharging: charging(p[3])
             )
         default:
             return nil

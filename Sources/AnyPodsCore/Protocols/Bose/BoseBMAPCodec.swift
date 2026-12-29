@@ -32,6 +32,13 @@ public enum BoseSafetyGuard {
 /// Header: `[fblock:u8, function:u8, (dev<<6)|(port<<4)|op:u8, len:u8, payload...]`.
 public enum BoseBMAPCodec {
     public static let sppServiceUUID = "00001101-0000-1000-8000-00805F9B34FB"
+    /// Bose vendor service UUID: bosectl keys control-channel discovery on this service,
+    /// and bose-rfcomm reads the RFCOMM channel from its SDP record. Preferred over the
+    /// generic SPP UUID; `00001101` remains the fallback. Source: bosectl / bose-rfcomm
+    /// captures on real headsets; unverified on our side.
+    public static let vendorServiceUUID = "00000000-DECA-FADE-DECA-DEAFDECACAFF"
+    /// RFCOMM service UUIDs in preference order: Bose vendor UUID first, generic SPP last.
+    public static let serviceUUIDs = [vendorServiceUUID, sppServiceUUID]
     public static let bleEndpoint = BLEEndpointDescriptor(
         serviceUUID: "0000FEBE-0000-0000-0000-000000000000",
         writeCharacteristicUUID: "C65B8F2F-AEE2-4C89-B758-BC4892D6F2D8",
@@ -107,11 +114,21 @@ public enum BoseBMAPCodec {
     // MARK: - Bitmask helpers (`00 02` / `00 04`)
 
     /// Parses Bose BMAP capability bitmask bytes (`00 02` FBlocks, `00 04` Functions).
+    /// The headset sends the mask as one big-endian number: bit n (capability id n) is
+    /// counted from the least-significant bit of the LAST byte. For a payload of k bytes,
+    /// byte i covers ids (k-1-i)*8 ... (k-1-i)*8+7.
+    /// Real example from a QC35 (fw 3.0.3): payload `03 3F` means ids {0, 1, 2, 3, 4, 5, 8, 9}
+    /// — byte 0 `03` yields ids 8, 9; byte 1 `3F` yields ids 0-5.
+    /// Sources: bose-rfcomm and bosectl captures on real headsets; unverified on our side.
+    /// The `01 09` button-mapping parser reads its supported/unavailable masks through this
+    /// helper, so both use the same big-endian rule.
     public static func parseBitmaskIndices(_ payload: [UInt8]) -> Set<UInt8> {
         var result: Set<UInt8> = []
+        let count = payload.count
         for (byteIndex, byte) in payload.enumerated() {
+            let base = (count - 1 - byteIndex) * 8
             for bit in 0..<8 where (byte & (1 << bit)) != 0 {
-                let id = byteIndex * 8 + bit
+                let id = base + bit
                 if id <= 255 { result.insert(UInt8(id)) }
             }
         }
@@ -172,7 +189,9 @@ public enum BoseBMAPCodec {
 
     // MARK: - Noise Control: CNC (`01 05`), ANR (`01 06`), AudioModes (`1F 06`)
 
-    /// Two-source confirmed with `bosectl`: CNC wire value is **inverted** (`0 = max ANC`, `maxSteps = max ambient`).
+    /// Two-source confirmed with `bosectl`: CNC wire value is **inverted** (`0 = max ANC`,
+    /// `maxSteps - 1` = max ambient). Valid wire values are `0 ..< maxSteps`; `maxSteps`
+    /// itself is out of range. Source: bosectl captures on real headsets; unverified on our side.
     public struct CNCState: Equatable, Sendable {
         public let maxSteps: Int
         public let wireLevel: Int
@@ -184,6 +203,8 @@ public enum BoseBMAPCodec {
         }
     }
 
+    /// Parses the `01 05` GET reply `[count, current, flags]`. `count` is the number of
+    /// valid levels (maxSteps); the highest valid wire level is maxSteps - 1.
     public static func parseCNC(_ payload: [UInt8]) -> CNCState? {
         guard payload.count >= 3 else { return nil }
         let maxSteps = Int(payload[0])

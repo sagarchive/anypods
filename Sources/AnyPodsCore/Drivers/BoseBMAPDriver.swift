@@ -19,7 +19,7 @@ public actor BoseBMAPDriver: HeadphoneDriver {
         displayName: "Bose (BMAP)",
         brand: .bose,
         transportRequirements: [
-            .rfcomm(serviceUUIDs: [BoseBMAPCodec.sppServiceUUID]),
+            .rfcomm(serviceUUIDs: BoseBMAPCodec.serviceUUIDs),
             .bleGatt(BoseBMAPCodec.bleEndpoint),
         ]
     )
@@ -78,7 +78,10 @@ public actor BoseBMAPDriver: HeadphoneDriver {
     public nonisolated func canHandle(identity: DeviceIdentity, serviceUUIDs: Set<String>) -> Bool {
         let upper = Set(serviceUUIDs.map { $0.uppercased() })
         if upper.contains(BoseBMAPCodec.bleEndpoint.serviceUUID.uppercased()) { return true }
-        return identity.brand == .bose && upper.contains(BoseBMAPCodec.sppServiceUUID)
+        return identity.brand == .bose && (
+            upper.contains(BoseBMAPCodec.vendorServiceUUID.uppercased()) ||
+            upper.contains(BoseBMAPCodec.sppServiceUUID.uppercased())
+        )
     }
 
     public var isConnected: Bool { transport != nil }
@@ -98,6 +101,11 @@ public actor BoseBMAPDriver: HeadphoneDriver {
             await self?.linkDropped(session: mine)
         }
         do {
+            // Open the BMAP session (`00 01 01 00`: fblock 0x00, function 0x01, GET, no payload,
+            // answered with operator 3). Some devices answer nothing until it is sent; a device
+            // that ignores it still lets us connect. Source: bosectl; unverified on our side.
+            _ = try? await exchange(.init(fblock: 0x00, function: 0x01, op: .get))
+
             let fblocksPkt = try await exchange(.init(fblock: 0x00, function: 0x02, op: .get))
             supportedFBlocks = BoseBMAPCodec.parseBitmaskIndices(fblocksPkt.payload)
             for fb in [BoseBMAPCodec.FBlock.settings, BoseBMAPCodec.FBlock.status,
@@ -176,10 +184,11 @@ public actor BoseBMAPDriver: HeadphoneDriver {
                 cachedCurrentModeIndex = idx
                 cachedNoiseMode = mode
             } else if has(0x01, 0x05), let cnc = cachedCNC {
-                // CNC wire is inverted: 0 = max ANC, maxSteps = max ambient!
+                // CNC wire is inverted: 0 = max ANC, maxSteps - 1 = max ambient
+                // (maxSteps itself is out of range; valid levels are 0 ..< maxSteps).
                 let (wireLevel, en): (UInt8, UInt8) = switch mode {
                 case .noiseCancellation: (0, 1)
-                case .transparency: (UInt8(cnc.maxSteps), 1)
+                case .transparency: (UInt8(max(cnc.maxSteps - 1, 0)), 1)
                 case .off: (UInt8(cnc.wireLevel), 0)
                 default: (0, 1)
                 }
@@ -302,7 +311,9 @@ public actor BoseBMAPDriver: HeadphoneDriver {
         case .setDeviceName(let name) where capabilities.support(for: .deviceName) != nil:
             let bytes = Array(name.utf8.prefix(31))
             let reply = try await exchange(.init(fblock: 0x01, function: 0x02, op: .setGet, payload: bytes))
-            guard String(bytes: reply.payload, encoding: .utf8) == String(bytes: bytes, encoding: .utf8) else {
+            // The `01 02` reply is one flag byte followed by the UTF-8 name; drop the flag byte.
+            let nameBytes = reply.payload.count > 1 ? Array(reply.payload.dropFirst()) : reply.payload
+            guard String(bytes: nameBytes, encoding: .utf8) == String(bytes: bytes, encoding: .utf8) else {
                 throw DriverError.deviceRejected("device rename did not apply")
             }
             cachedDeviceName = name
@@ -352,7 +363,7 @@ public actor BoseBMAPDriver: HeadphoneDriver {
         if has(0x1F, 0x02), let cap = try? await exchange(.init(fblock: 0x1F, function: 0x02, op: .get)),
            cap.payload.count >= 2 {
             let totalModes = Int(cap.payload[0]) + Int(cap.payload[1])
-            for idx in 0..<min(totalModes, 8) {
+            for idx in 0..<min(totalModes, 16) {
                 if let mPkt = try? await exchange(.init(fblock: 0x1F, function: 0x06, op: .get, payload: [UInt8(idx)])),
                    let cfg = BoseBMAPCodec.parseAudioModeConfig(mPkt.payload) {
                     cachedAudioModes[cfg.index] = cfg
@@ -438,10 +449,14 @@ public actor BoseBMAPDriver: HeadphoneDriver {
             cachedMultipoint = MultipointState(enabled: (flags & 0x01) != 0, maxConnected: 2, devices: devices)
             features.append(FeatureSupport(.multipoint, confidence: .protocolKnown, notes: note))
         }
-        if has(0x01, 0x02), let pkt = try? await exchange(.init(fblock: 0x01, function: 0x02, op: .get)),
-           let name = String(bytes: pkt.payload, encoding: .utf8), !name.isEmpty {
-            cachedDeviceName = name
-            features.append(FeatureSupport(.deviceName, confidence: .protocolKnown, notes: note))
+        if has(0x01, 0x02), let pkt = try? await exchange(.init(fblock: 0x01, function: 0x02, op: .get)) {
+            // The `01 02` reply is one flag byte followed by the UTF-8 name; drop the flag byte
+            // when the payload has more than one byte.
+            let nameBytes = pkt.payload.count > 1 ? Array(pkt.payload.dropFirst()) : pkt.payload
+            if let name = String(bytes: nameBytes, encoding: .utf8), !name.isEmpty {
+                cachedDeviceName = name
+                features.append(FeatureSupport(.deviceName, confidence: .protocolKnown, notes: note))
+            }
         }
         if has(0x07, 0x02) {
             features.append(FeatureSupport(.findEarbuds, confidence: .protocolKnown, notes: note))

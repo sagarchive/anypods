@@ -7,10 +7,12 @@ import Foundation
 ///   Classic RFCOMM SPP fallback (`00001101-...`) when brand is JBL.
 /// - Runtime discovery via batched `GET_DEVICE_INFO` (`0x0001`) + `UnsupportedFeatureIDList` (`0x0000`).
 /// - Supports battery, noise control (ANC / Ambient Aware / TalkThru / Adaptive), 10-band parametric EQ
-///   (`0x0E02` with `0xC1 <-> 0xE6` custom category mapping), touch/button remapping (`0x0F00..0x0F0D`),
-///   multipoint list & connect/disconnect/delete (`0x0BA3`/`0x0BA4`), wear, auto-pause, auto-off,
-///   Smart Talk, Sidetone, Safe Listening, Spatial Audio, LDAC, and Find My Buds.
+///   (`0x0E02` with `0xC1 <-> 0xE6` custom category mapping), touch/button remapping read-only,
+///   wear, auto-pause, auto-off, Smart Talk, Sidetone. Multipoint list is read; connect/disconnect/delete
+///   writes are not offered. Safe Listening, Spatial Audio, Hi-Res LDAC, and Find My Buds writes are
+///   not offered (unverified / high-risk on real hardware; jbl-control refuses them).
 /// - Every write passes `JBLSafetyGuard` and is verified by read-back.
+/// - Models marked Protocol 3 in `jbl.json` (Tour Pro 2, Tour One M2) do not use the Protocol 4 path.
 public actor JBLHarmanDriver: HeadphoneDriver {
     public typealias TransportFactory = @Sendable (DeviceIdentity) async throws -> any ByteTransport
 
@@ -99,7 +101,24 @@ public actor JBLHarmanDriver: HeadphoneDriver {
             await self?.linkDropped(session: mine)
         }
         do {
-            capabilities = try await probeCapabilities()
+            // Models marked Protocol 3 in jbl.json (Tour Pro 2, Tour One M2) do not use the P4 path.
+            // Source: jbl-control / FajkPes/JBL-Headphones-App facts; unverified on our side.
+            let modelProto = ModelProfileLoader.protocolForJBLModel(named: identity.model ?? identity.displayName)
+            if modelProto != "4" {
+                capabilities = HeadphoneCapabilities(
+                    features: [],
+                    noiseModes: [],
+                    equalizerBandCount: nil,
+                    equalizerBandLabels: [],
+                    equalizerConfiguration: nil,
+                    buttonCapabilities: [],
+                    supportsMultipointList: false,
+                    sidetoneLevels: [],
+                    autoPowerOffOptions: []
+                )
+            } else {
+                capabilities = try await probeCapabilities()
+            }
         } catch {
             await disconnect()
             throw error
@@ -214,31 +233,16 @@ public actor JBLHarmanDriver: HeadphoneDriver {
                 }
             }
 
-        case .setButtonBinding(let binding) where capabilities.support(for: .gestureConfiguration) != nil:
-            guard let mapping = JBLHarmanCodec.p4GestureMap.first(where: {
-                $0.side == binding.side && $0.input == binding.input && $0.gesture == binding.gesture
-            }), let actByte = JBLHarmanCodec.wireGestureAction(binding.action) else {
-                throw DriverError.unsupportedCommand("gesture \(binding.id)")
-            }
-            try await setTLVs([.init(featureID: mapping.featureID, value: [actByte])])
-            let rb = try await getFeatures([mapping.featureID])
-            applyTLVs(rb.tlvs)
-            guard cachedButtonBindings?.contains(binding) == true else {
-                throw DriverError.deviceRejected("JBL gesture \(binding.id) did not apply")
-            }
+        case .setButtonBinding:
+            // Gesture writes (0x03/0x09) mix P3 and P4 meanings and are not in the P4 table.
+            // Blocked by jbl-control; unverified on our side. Decoding what buds report still works.
+            throw DriverError.unsupportedCommand("setButtonBinding")
 
-        case .multipointAction(let action, let deviceID) where capabilities.supportsMultipointList:
-            let op: JBLHarmanCodec.MultipointOp = switch action {
-            case .disconnect: .disconnect
-            case .connect, .switchSource: .connect
-            case .forget: .delete
-            }
-            guard let payload = JBLHarmanCodec.encodeOperatePairedDevice(mac: deviceID, op: op) else {
-                throw DriverError.malformedResponse("invalid MAC \(deviceID)")
-            }
-            try await setTLVs([.init(featureID: JBLHarmanCodec.Feature.operatePairedBTDevice, value: payload)])
-            let rb = try await getFeatures([JBLHarmanCodec.Feature.pairedBTDevices])
-            applyTLVs(rb.tlvs)
+        case .multipointAction(let action, _) where capabilities.supportsMultipointList:
+            // OperatePairedBTDevice (0x0BA4) is blocked by the safety guard and by jbl-control.
+            // Keep reading the paired-device list (0x0BA3); only connect/disconnect/delete writes are dropped.
+            // Source: jbl-control; unverified on our side.
+            throw DriverError.unsupportedCommand("multipointAction \(action)")
 
         case .setAutoPause(let enabled) where capabilities.support(for: .autoPause) != nil:
             try await setTLVs([.init(featureID: JBLHarmanCodec.Feature.autoPlayPause, value: JBLHarmanCodec.encodeStatusLevel1(enabled: enabled, level: 0))])
@@ -269,36 +273,29 @@ public actor JBLHarmanDriver: HeadphoneDriver {
             applyTLVs(rb.tlvs)
             guard cachedSidetone == level else { throw DriverError.deviceRejected("VoiceAware sidetone did not apply") }
 
-        case .setSafeListeningLimit(let enabled, _) where capabilities.support(for: .safeListening) != nil:
-            try await setTLVs([.init(featureID: JBLHarmanCodec.Feature.maxVolumeLimit, value: JBLHarmanCodec.encodeStatusLevel1(enabled: enabled, level: 85))])
-            let rb = try await getFeatures([JBLHarmanCodec.Feature.maxVolumeLimit])
-            applyTLVs(rb.tlvs)
-            guard cachedSafeListening?.limitEnabled == enabled else { throw DriverError.deviceRejected("volume limiter did not apply") }
+        case .setSafeListeningLimit:
+            // Hi-Res / volume limiter writes (0x0025, hard-coded 85 dB) are marked high-risk / hidden on 780NC.
+            // Source: jbl-control / FajkPes/JBL-Headphones-App facts; unverified on our side.
+            throw DriverError.unsupportedCommand("setSafeListeningLimit")
 
-        case .setSpatialAudio(let mode) where capabilities.support(for: .spatialAudio) != nil:
-            let byte: UInt8 = switch mode {
-            case .off: 0x00
-            case .fixed: 0x01
-            case .headTracking: 0x02
-            }
-            try await setTLVs([.init(featureID: JBLHarmanCodec.Feature.spatialSoundMode, value: [byte])])
-            let rb = try await getFeatures([JBLHarmanCodec.Feature.spatialSoundMode])
-            applyTLVs(rb.tlvs)
-            guard cachedSpatial == mode else { throw DriverError.deviceRejected("spatial sound did not apply") }
+        case .setSpatialAudio:
+            // Spatial sound writes (0x0021 as one raw byte) have three different layouts across sources.
+            // Source: jbl-control / FajkPes/JBL-Headphones-App facts; unverified on our side.
+            throw DriverError.unsupportedCommand("setSpatialAudio")
 
-        case .setCodecPriority(let prioritizeQuality) where capabilities.support(for: .codecPriority) != nil:
-            try await setTLVs([.init(featureID: JBLHarmanCodec.Feature.hiResLDAC, value: JBLHarmanCodec.encodeStatusLevel1(enabled: prioritizeQuality, level: 0))])
-            let rb = try await getFeatures([JBLHarmanCodec.Feature.hiResLDAC])
-            applyTLVs(rb.tlvs)
-            guard cachedHiResLDAC == prioritizeQuality else { throw DriverError.deviceRejected("Hi-Res LDAC did not apply") }
+        case .setCodecPriority:
+            // Hi-Res LDAC writes (0x0028) marked high-risk on 780NC, meaning unconfirmed.
+            // Source: jbl-control / FajkPes/JBL-Headphones-App facts; unverified on our side.
+            throw DriverError.unsupportedCommand("setCodecPriority")
 
-        case .findEarbuds(let side):
-            let bits: UInt8 = switch side {
-            case .left: 0xBF // bit7=1, bit6=0, trailing 1s
-            case .right: 0x7F // bit7=0, bit6=1, trailing 1s
-            case .both: 0xFF
-            }
-            try await setTLVs([.init(featureID: JBLHarmanCodec.Feature.findMyBuds, value: [bits])])
+        case .findEarbuds:
+            // Find My Buds writes (0x100A with no read-back; sources disagree on byte meaning).
+            // Source: jbl-control / FajkPes/JBL-Headphones-App facts; unverified on our side.
+            throw DriverError.unsupportedCommand("findEarbuds")
+
+        case .resetButtonBinding:
+            // Button binding reset writes are not offered for the same reason as setButtonBinding.
+            throw DriverError.unsupportedCommand("resetButtonBinding")
 
         default:
             throw DriverError.unsupportedCommand(String(describing: command))
@@ -337,7 +334,7 @@ public actor JBLHarmanDriver: HeadphoneDriver {
         var features: [FeatureSupport] = []
         var noiseModes: [NoiseControlMode] = []
         var eqConfig: EqualizerConfiguration?
-        var buttonCaps: [ButtonCapability] = []
+        let buttonCaps: [ButtonCapability] = []
 
         if cachedFirmware != nil { features.append(FeatureSupport(.firmwareInformation, confidence: .protocolKnown, notes: note)) }
         if let bat = cachedBattery {
@@ -366,34 +363,17 @@ public actor JBLHarmanDriver: HeadphoneDriver {
                 presets: []
             )
         }
-        if let bindings = cachedButtonBindings, !bindings.isEmpty {
-            features.append(FeatureSupport(.gestureConfiguration, confidence: .protocolKnown, notes: note))
-            for side in [ControlSide.left, ControlSide.right] {
-                let sideBindings = bindings.filter { $0.side == side }
-                if !sideBindings.isEmpty {
-                    buttonCaps.append(ButtonCapability(
-                        side: side,
-                        input: .touchSurface,
-                        gestures: sideBindings.map(\.gesture),
-                        allowedActions: [.none, .playPause, .nextTrack, .previousTrack, .volumeUp, .volumeDown, .noiseControlCycle, .ambientSoundControl, .voiceAssistant, .muteMicrophone],
-                        defaultActions: Dictionary(uniqueKeysWithValues: sideBindings.map { ($0.gesture, $0.action) }),
-                        isFromDevice: true
-                    ))
-                }
-            }
-        }
         if cachedWear != nil { features.append(FeatureSupport(.wearDetection, confidence: .protocolKnown, notes: note)) }
         if cachedAutoPause != nil { features.append(FeatureSupport(.autoPause, confidence: .protocolKnown, notes: note)) }
         if cachedAutoPowerOffMinutes != nil { features.append(FeatureSupport(.automaticPowerOff, confidence: .protocolKnown, notes: note)) }
         if cachedSmartTalk != nil { features.append(FeatureSupport(.speakToChat, confidence: .protocolKnown, notes: note)) }
         if cachedSidetone != nil { features.append(FeatureSupport(.sidetone, confidence: .protocolKnown, notes: note)) }
-        if cachedSafeListening != nil { features.append(FeatureSupport(.safeListening, confidence: .protocolKnown, notes: note)) }
-        if cachedSpatial != nil { features.append(FeatureSupport(.spatialAudio, confidence: .protocolKnown, notes: note)) }
-        if cachedHiResLDAC != nil { features.append(FeatureSupport(.codecPriority, confidence: .protocolKnown, notes: note)) }
         if cachedMultipoint != nil { features.append(FeatureSupport(.multipoint, confidence: .protocolKnown, notes: note)) }
-        if !unsupportedFeatures.contains(JBLHarmanCodec.Feature.findMyBuds) {
-            features.append(FeatureSupport(.findEarbuds, confidence: .protocolKnown, notes: note))
-        }
+        // Gesture bindings are still decoded from device reports (applyTLVs default case),
+        // but .gestureConfiguration is not advertised: writes are not offered.
+        // Safe Listening, Spatial Audio, Hi-Res LDAC reads still populate snapshot fields,
+        // but their features are not advertised: writes are not offered.
+        // Find My Buds is not advertised: writes are not offered.
 
         return HeadphoneCapabilities(
             features: features,
@@ -403,6 +383,7 @@ public actor JBLHarmanDriver: HeadphoneDriver {
             equalizerConfiguration: eqConfig,
             buttonCapabilities: buttonCaps,
             supportsMultipointList: cachedMultipoint != nil,
+            multipointActions: [], // 0x0BA4 is blocked: the list is read-only
             sidetoneLevels: cachedSidetone != nil ? ["Off", "Low", "Mid", "High"] : [],
             autoPowerOffOptions: cachedAutoPowerOffMinutes != nil ? [0, 30, 60, 120] : []
         )

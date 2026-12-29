@@ -6,15 +6,20 @@
   "transports": [
     {
       "kind": "rfcomm",
-      "serviceUUID": "00001101-0000-1000-8000-00805F9B34FB",
+      "serviceUUID": "00000000-DECA-FADE-DECA-DEAFDECACAFF",
       "priority": 1
+    },
+    {
+      "kind": "rfcomm",
+      "serviceUUID": "00001101-0000-1000-8000-00805F9B34FB",
+      "priority": 2
     },
     {
       "kind": "bleGatt",
       "serviceUUID": "0000FEBE-0000-0000-0000-000000000000",
       "writeCharacteristicUUID": "C65B8F2F-AEE2-4C89-B758-BC4892D6F2D8",
       "notifyCharacteristicUUID": "C65B8F2F-AEE2-4C89-B758-BC4892D6F2D8",
-      "priority": 2
+      "priority": 3
     }
   ],
   "models": [

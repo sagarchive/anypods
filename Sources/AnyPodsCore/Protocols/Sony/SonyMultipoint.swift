@@ -140,15 +140,29 @@ public enum SonyMultipoint {
         return DeviceListSnapshot(devices: devices, playbackIndex: playbackIdx)
     }
 
-    /// Parses `[T2] 3D <00|01|02> <result:u8> <macAscii17>` and returns whether the result code indicates success.
+    /// Parses `[T2] 3D <type> <action> <result> <macAscii17>` for connect/disconnect/unpair
+    /// (types `0x00`, `0x02`), and `[T2] 3D 01 <result> <macAscii17>` for source switch
+    /// (type `0x01`, unchanged layout). Returns whether the result code indicates success.
+    ///
+    /// SonyHeadphonesClient protocol tables, captures from WF-C700N / WF-LC900;
+    /// unverified on our side. Success codes: `0x00`, `0x10`, `0x20` for the action types;
+    /// `0x00` only for the source-switch type.
     public static func parseActionResult(_ p: [UInt8]) -> (type: UInt8, succeeded: Bool, resultCode: UInt8, mac: String)? {
-        guard p.count >= 20, p[0] == 0x3D else { return nil }
+        guard p.count >= 2, p[0] == 0x3D else { return nil }
         let type = p[1]
-        let result = p[2]
-        let mac = String(decoding: p[3..<20], as: UTF8.self).uppercased()
-        let succeeded: Bool = (type == typeSourceSwitch)
-            ? (result == 0x00)
-            : (result == 0x00 || result == 0x10 || result == 0x20)
+        if type == typeSourceSwitch {
+            guard p.count >= 20 else { return nil }
+            let result = p[2]
+            let mac = String(decoding: p[3..<20], as: UTF8.self).uppercased()
+            let succeeded = (result == 0x00)
+            return (type, succeeded, result, mac)
+        }
+        // Connect (0x00) / Disconnect (0x02): p[2] is the connectivity action, p[3] the result,
+        // p[4..<21] the 17-byte ASCII MAC.
+        guard p.count >= 21 else { return nil }
+        let result = p[3]
+        let mac = String(decoding: p[4..<21], as: UTF8.self).uppercased()
+        let succeeded = (result == 0x00 || result == 0x10 || result == 0x20)
         return (type, succeeded, result, mac)
     }
 

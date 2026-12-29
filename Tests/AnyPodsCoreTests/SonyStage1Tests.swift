@@ -542,10 +542,65 @@ struct SonyStage1Tests {
         let lr = SonySystemAndAudio.parseBattery([0x23, 0x01, 90, 0x01, 85, 0x00])
         let merged = SonySystemAndAudio.parseBattery([0x23, 0x02, 60, 0x01], merging: lr)
         #expect(merged?.left == 90)
-        #expect(merged?.isLeftCharging == true)
+        #expect(merged?.isLeftCharging == true)   // 0x01 = charging
         #expect(merged?.right == 85)
         #expect(merged?.caseLevel == 60)
-        #expect(merged?.isCaseCharging == true)
+        #expect(merged?.isCaseCharging == true)   // 0x01 = charging
+    }
+
+    @Test func batteryChargingByteValues() {
+        // 0 = not charging, 1 = charging, 2 = unknown, 3 = charged (full, still on cable)
+        let single = SonySystemAndAudio.parseBattery([0x23, 0x00, 100, 0x03])
+        #expect(single?.device == 100)
+        #expect(single?.isCharging == false)   // 0x03 charged -> not charging
+        let charging = SonySystemAndAudio.parseBattery([0x23, 0x00, 100, 0x01])
+        #expect(charging?.isCharging == true)  // 0x01 = charging
+        let unknown = SonySystemAndAudio.parseBattery([0x23, 0x00, 100, 0x02])
+        #expect(unknown?.isCharging == false)  // 0x02 unknown -> not charging
+        let notCharging = SonySystemAndAudio.parseBattery([0x23, 0x00, 100, 0x00])
+        #expect(notCharging?.isCharging == false) // 0x00 = not charging
+    }
+
+    @Test func parseActionResultRejectsShortFrames() {
+        #expect(SonyMultipoint.parseActionResult([]) == nil)
+        #expect(SonyMultipoint.parseActionResult([0x3D]) == nil)
+        #expect(SonyMultipoint.parseActionResult([0x3D, 0x00, 0x00]) == nil)
+    }
+
+    @Test func parseActionResultActionLayout() throws {
+        // Connect result: 3D <type=00> <action=0x01> <result=0x00> <MAC 17 bytes>
+        let mac = "AA:BB:CC:DD:EE:FF"
+        let pkt: [UInt8] = [0x3D, 0x00, 0x01, 0x00] + Array(mac.utf8)
+        let parsed = try #require(SonyMultipoint.parseActionResult(pkt))
+        #expect(parsed.type == 0x00)
+        #expect(parsed.resultCode == 0x00)
+        #expect(parsed.mac == mac.uppercased())
+        #expect(parsed.succeeded == true)
+
+        // Failure result code
+        let failPkt: [UInt8] = [0x3D, 0x02, 0x00, 0x01] + Array(mac.utf8)
+        let fail = try #require(SonyMultipoint.parseActionResult(failPkt))
+        #expect(fail.resultCode == 0x01)
+        #expect(fail.succeeded == false)
+
+        // Too short for the action layout (need 21 bytes)
+        #expect(SonyMultipoint.parseActionResult([0x3D, 0x00, 0x01]) == nil)
+    }
+
+    @Test func parseActionResultSourceSwitchLayout() throws {
+        // Source switch: 3D <type=01> <result=0x00> <MAC 17 bytes> (p[2] is result, no action byte)
+        let mac = "11:22:33:44:55:01"
+        let pkt: [UInt8] = [0x3D, 0x01, 0x00] + Array(mac.utf8)
+        let parsed = try #require(SonyMultipoint.parseActionResult(pkt))
+        #expect(parsed.type == 0x01)
+        #expect(parsed.resultCode == 0x00)
+        #expect(parsed.mac == mac.uppercased())
+        #expect(parsed.succeeded == true)
+
+        // Non-zero result still fails for source switch
+        let failPkt: [UInt8] = [0x3D, 0x01, 0x01] + Array(mac.utf8)
+        let fail = try #require(SonyMultipoint.parseActionResult(failPkt))
+        #expect(fail.succeeded == false)
     }
 
     @Test func ncAmbButtonCycle6630And6830GoldenVectors() {

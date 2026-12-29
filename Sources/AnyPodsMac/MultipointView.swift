@@ -51,6 +51,7 @@ struct MultipointView: View {
                                         if index > 0 { Divider().opacity(0.45) }
                                         MultipointHostRow(
                                             host: host,
+                                            actions: store.deviceControls.capabilities?.multipointActions ?? [],
                                             confirmingForget: forgetBox.pendingDeviceID == host.id,
                                             onRequestForget: { forgetBox.pendingDeviceID = host.id },
                                             onCancelForget: { forgetBox.pendingDeviceID = nil },
@@ -85,6 +86,7 @@ struct MultipointView: View {
 private struct MultipointHostRow: View {
     @Environment(HeadphoneStore.self) private var store
     let host: MultipointDevice
+    let actions: Set<MultipointAction>
     let confirmingForget: Bool
     let onRequestForget: () -> Void
     let onCancelForget: () -> Void
@@ -119,23 +121,27 @@ private struct MultipointHostRow: View {
             } else {
                 HStack(spacing: Space.xs) {
                     if host.connected {
-                        if !host.isCurrentSource {
+                        if !host.isCurrentSource, actions.contains(.switchSource) {
                             Button { store.performMultipoint(.switchSource, on: host) } label: { Text("Use").frame(minWidth: 40) }
                                 .buttonStyle(ProminentPillStyle(compact: true))
                         }
                         // One width for the row's main action, so Connect and Disconnect line up down the list.
-                        Button { store.performMultipoint(.disconnect, on: host) } label: { Text("Disconnect").frame(minWidth: 64) }
-                            .buttonStyle(NeutralPillStyle(compact: true))
-                    } else {
+                        if actions.contains(.disconnect) {
+                            Button { store.performMultipoint(.disconnect, on: host) } label: { Text("Disconnect").frame(minWidth: 64) }
+                                .buttonStyle(NeutralPillStyle(compact: true))
+                        }
+                    } else if actions.contains(.connect) {
                         Button { store.performMultipoint(.connect, on: host) } label: { Text("Connect").frame(minWidth: 64) }
                             .buttonStyle(NeutralPillStyle(compact: true))
                     }
 
-                    Button("Forget", action: onRequestForget)
-                        .buttonStyle(QuietButtonStyle())
-                        .font(.hhMicro)
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel("Forget \(host.name)")
+                    if actions.contains(.forget) {
+                        Button("Forget", action: onRequestForget)
+                            .buttonStyle(QuietButtonStyle())
+                            .font(.hhMicro)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Forget \(host.name)")
+                    }
                 }
             }
         }

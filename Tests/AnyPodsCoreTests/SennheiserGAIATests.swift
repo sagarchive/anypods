@@ -10,6 +10,8 @@ private actor FakeSennheiserHeadset: ByteTransport {
 
     var ancOn: UInt8 = 1
     var transparencyOn: UInt8 = 0
+    /// Order of noise-control write headers sent (0x1A04 ANC, 0x1804 Transparent Hearing).
+    private(set) var noiseWriteOrder: [UInt16] = []
     var eqCentibels: [Int8] = [0, 0, 0, 0, 0]
     var bassBoost: UInt8 = 0
     var mmi: [UInt16: UInt8] = [
@@ -53,6 +55,7 @@ private actor FakeSennheiserHeadset: ByteTransport {
             case (0x0495, 0x1A05):
                 reply(0x0495, rspHeader, [ancOn])
             case (0x0495, 0x1A04):
+                noiseWriteOrder.append(0x1A04)
                 ancOn = pdu.payload.first ?? 0
                 reply(0x0495, rspHeader, [])
             case (0x0495, 0x1A00):
@@ -60,6 +63,7 @@ private actor FakeSennheiserHeadset: ByteTransport {
             case (0x0495, 0x1805):
                 reply(0x0495, rspHeader, [transparencyOn])
             case (0x0495, 0x1804):
+                noiseWriteOrder.append(0x1804)
                 transparencyOn = pdu.payload.first ?? 0
                 reply(0x0495, rspHeader, [])
             case (0x0495, 0x1000):
@@ -147,6 +151,8 @@ private actor FakeSennheiserHeadset: ByteTransport {
         out.yield(SennheiserGAIACodec.encodeSPPFrame(.init(vendorID: vendor, header: header, payload: payload)))
     }
 
+    func setAncOn(_ value: UInt8) { ancOn = value }
+
     func close() async { out.finish() }
 }
 
@@ -158,8 +164,28 @@ struct SennheiserGAIATests {
         #expect(SennheiserSafetyGuard.isBlocked(vendorID: 0x0495, pduHeader: 0x1406))
         #expect(SennheiserSafetyGuard.isBlocked(vendorID: 0x0495, pduHeader: 0x080F))
         #expect(SennheiserSafetyGuard.isBlocked(vendorID: 0x0495, pduHeader: 0x0201))
+        #expect(SennheiserSafetyGuard.isBlocked(vendorID: 0x0495, pduHeader: 0x0817)) // low latency set
+        #expect(SennheiserSafetyGuard.isBlocked(vendorID: 0x0495, pduHeader: 0x1403)) // multipoint disconnect
+        #expect(SennheiserSafetyGuard.isBlocked(vendorID: 0x0495, pduHeader: 0x1405)) // multipoint forget
         #expect(SennheiserSafetyGuard.isBlocked(vendorID: 0x001D, pduHeader: 0x0804))
         #expect(!SennheiserSafetyGuard.isBlocked(vendorID: 0x0495, pduHeader: 0x1600))
+        #expect(!SennheiserSafetyGuard.isBlocked(vendorID: 0x0495, pduHeader: 0x1402)) // multipoint connect still allowed
+    }
+
+    @Test func autoPowerOffEncodesSecondsAndParsesMinutes() {
+        // 30 min -> 1800 s = 0x07 0x08; 15 min -> 900 s = 0x03 0x84
+        #expect(SennheiserGAIACodec.encodeAutoPowerOff(minutes: 30) == [0x00, 0x07, 0x08])
+        #expect(SennheiserGAIACodec.encodeAutoPowerOff(minutes: 15) == [0x00, 0x03, 0x84])
+        #expect(SennheiserGAIACodec.encodeAutoPowerOff(minutes: 60) == [0x00, 0x0E, 0x10])
+        #expect(SennheiserGAIACodec.encodeAutoPowerOff(minutes: 0) == [0x00, 0x00, 0x00])
+        // Clamped at u16 max: 65535 s -> 1092 min (rounded), payload [0x00, hi, lo]
+        #expect(SennheiserGAIACodec.encodeAutoPowerOff(minutes: 1000000) == [0x00, 0xFF, 0xFF])
+        // Parse seconds back to minutes, rounded to nearest ((s + 30) / 60)
+        #expect(SennheiserGAIACodec.parseAutoPowerOff([0x00, 0x03, 0x84]) == 15) // 900 s
+        #expect(SennheiserGAIACodec.parseAutoPowerOff([0x00, 0x07, 0x08]) == 30) // 1800 s
+        #expect(SennheiserGAIACodec.parseAutoPowerOff([0x00, 0x00, 0x1D]) == 0)   // 29 s rounds to 0
+        #expect(SennheiserGAIACodec.parseAutoPowerOff([0x00, 0x00, 0x1E]) == 1)   // 30 s rounds to 1
+        #expect(SennheiserGAIACodec.parseAutoPowerOff([0x00, 0x00, 0x25]) == 1)   // 37 s rounds to 1
     }
 
     @Test func sppFrameWithXORChecksumRoundTripsAndEnforcesVolumeLongPressConstraint() {
@@ -183,7 +209,7 @@ struct SennheiserGAIATests {
         #expect(Set(caps.userVisibleFeatures).isSuperset(of: [
             .battery, .perEarbudBattery, .caseBattery, .wearDetection, .noiseControl, .transparency,
             .customEqualizer, .bassBoost, .gestureConfiguration, .touchLock, .autoPause,
-            .automaticPowerOff, .sidetone, .lowLatencyMode, .multipoint, .firmwareInformation,
+            .automaticPowerOff, .sidetone, .multipoint, .firmwareInformation,
         ]))
 
         try await driver.perform(.setNoiseMode(.transparency))
@@ -194,7 +220,6 @@ struct SennheiserGAIATests {
         )))
         try await driver.perform(.setTouchLock(true))
         try await driver.perform(.setAutomaticPowerOff(minutes: 60))
-        try await driver.perform(.setLowLatency(true))
         try await driver.perform(.multipointAction(.connect, deviceID: "1"))
 
         let snap = try await driver.readSnapshot()
@@ -206,7 +231,18 @@ struct SennheiserGAIATests {
         #expect(snap.bassBoostLevel == 1)
         #expect(snap.touchLocked == true)
         #expect(snap.autoPowerOffMinutes == 60)
-        #expect(snap.lowLatency == true)
         #expect(snap.multipoint?.devices.first(where: { $0.id == "1" })?.connected == true)
+    }
+
+    @Test func transparencySwitchesAncOnFirst() async throws {
+        let fake = FakeSennheiserHeadset()
+        await fake.setAncOn(0) // ANC off initially
+        let driver = SennheiserGAIADriver(useSPPWrapper: true, timeout: .seconds(2)) { _ in fake }
+        try await driver.connect(to: identity)
+        try await driver.perform(.setNoiseMode(.transparency))
+        let order = await fake.noiseWriteOrder
+        #expect(order == [0x1A04, 0x1804]) // ANC on first, then Transparent Hearing
+        #expect(await fake.transparencyOn == 1)
+        #expect(await fake.ancOn == 1)
     }
 }

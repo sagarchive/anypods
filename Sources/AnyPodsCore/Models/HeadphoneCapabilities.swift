@@ -144,6 +144,8 @@ public struct HeadphoneCapabilities: Codable, Hashable, Sendable {
     public let equalizerConfiguration: EqualizerConfiguration?
     public let buttonCapabilities: [ButtonCapability]
     public let supportsMultipointList: Bool
+    /// Multipoint row actions the driver can perform; the UI shows only these buttons.
+    public let multipointActions: Set<MultipointAction>
     public let bassBoostRange: IntegerRange?
     public let sidetoneLevels: [String]
     public let autoPowerOffOptions: [Int]
@@ -163,6 +165,7 @@ public struct HeadphoneCapabilities: Codable, Hashable, Sendable {
         equalizerConfiguration: EqualizerConfiguration? = nil,
         buttonCapabilities: [ButtonCapability] = [],
         supportsMultipointList: Bool = false,
+        multipointActions: Set<MultipointAction> = [.connect, .disconnect, .forget, .switchSource],
         bassBoostRange: IntegerRange? = nil,
         sidetoneLevels: [String] = [],
         autoPowerOffOptions: [Int] = [],
@@ -181,6 +184,7 @@ public struct HeadphoneCapabilities: Codable, Hashable, Sendable {
         self.equalizerConfiguration = equalizerConfiguration
         self.buttonCapabilities = buttonCapabilities
         self.supportsMultipointList = supportsMultipointList
+        self.multipointActions = multipointActions
         self.bassBoostRange = bassBoostRange
         self.sidetoneLevels = sidetoneLevels
         self.autoPowerOffOptions = autoPowerOffOptions

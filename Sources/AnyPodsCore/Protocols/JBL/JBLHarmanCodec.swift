@@ -13,8 +13,16 @@ public enum JBLSafetyGuard {
     ]
 
     public static let blockedP4Features: Set<UInt16> = [
+        0x0007, // HostNameCRC — blocked by jbl-control; unverified on our side
         0x000F, // FactoryReset
         0x0011, // ManualPowerOff
+        0x0032, // TextMessageNotificationRemoveAll — blocked by jbl-control; unverified on our side
+        0x0033, // HostBleAddress — blocked by jbl-control; unverified on our side
+        0x003E, // AuthenticateDevice — blocked by jbl-control; unverified on our side
+        0x004A, // AdvancedAuthenticateDevice — blocked by jbl-control; unverified on our side
+        0x004B, // AuthenticateDevice — blocked by jbl-control; unverified on our side
+        0x0BA4, // OperatePairedBTDevice — blocked by jbl-control; unverified on our side
+        0x1E84, // SafeListeningPinCode — sets an undoable lock; blocked by jbl-control; unverified on our side
         0x1F00, // LaunchOTAMode
     ]
 
@@ -313,7 +321,9 @@ public enum JBLHarmanCodec {
             out.append(wireFilterType(band.filterType))
             // P4 order: [type, freq, gain, Q]
             appendF32LE(Float(min(20000.0, max(20.0, band.frequencyHz))), to: &out)
-            appendF32LE(Float(min(12.0, max(-12.0, band.gainDb))), to: &out)
+            // jbl.json gain range is ±6 dB (verified by jbl-control on Wave Buds 2 fw 2.7.0).
+            // Always clamped to ±6, the narrowest range in jbl.json. Unverified on our side.
+            appendF32LE(Float(min(6.0, max(-6.0, band.gainDb))), to: &out)
             appendF32LE(Float(min(20.0, max(0.1, band.qFactor))), to: &out)
         }
         if !info.name.isEmpty {
@@ -347,7 +357,9 @@ public enum JBLHarmanCodec {
             }
             out.append(wireFilterType(band.filterType))
             // P3 order: [type, gain, freq, Q:u8] — OPPOSITE of P4!
-            appendF32LE(Float(min(12.0, max(-12.0, band.gainDb))), to: &out)
+            // jbl.json gain range is ±6 dB (verified by jbl-control on Wave Buds 2 fw 2.7.0).
+            // Always clamped to ±6, the narrowest range in jbl.json. Unverified on our side.
+            appendF32LE(Float(min(6.0, max(-6.0, band.gainDb))), to: &out)
             appendF32LE(Float(min(20000.0, max(20.0, band.frequencyHz))), to: &out)
             let qScaled = scaleQBy10 ? (band.qFactor * 10.0) : band.qFactor
             out.append(UInt8(min(255, max(1, Int(qScaled)))))
