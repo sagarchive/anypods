@@ -62,11 +62,12 @@ Support is per protocol, and each row says how far it has been tested. If you ha
 | **Bose (QuietComfort and others on BMAP)** | Implemented from protocol analysis, untested on hardware | Battery, noise modes, EQ, button mapping, multipoint. Newer models make Bose require a cloud sign-in for some writes (name, multipoint toggle, auto-off); AnyPods reports those as needing sign-in and does not attempt it |
 | **Sennheiser (MOMENTUM, ACCENTUM and others on GAIA)** | Implemented from protocol analysis, untested on hardware | Battery, noise control, EQ, touch remapping, wear detection, auto power-off, multipoint |
 | **JBL (Harman protocols)** | Implemented from protocol analysis, untested on hardware | Battery, noise modes, EQ, touch gestures, multipoint |
-| **Samsung Galaxy Buds** | Discovery only | Control lives in per-model plugin apps we do not have, so Buds are listed but not controlled |
+| **Samsung Galaxy Buds2 and newer** | Implemented from protocol analysis, untested on hardware | Battery, wear detection, noise mode (Off, noise cancelling, ambient), EQ presets. Only what the earbuds report is shown |
+| **Older Samsung Galaxy Buds** (2019, Buds+, Live, Pro) | Discovery only | They use an older protocol, so they are listed but not controlled |
 | **Apple AirPods and Beats** | macOS controls them | Listed with battery. AnyPods links to System Settings for Spatial Audio and the rest |
 | **Everything else** | Universal controls only | Output switching, battery where macOS can read it, Stereo audio lock. Volume stays on the Mac's own keys, as macOS applies it only while audio plays |
 
-Where a row says untested, the driver was built from analysis of the vendors' own apps and checked against simulated headsets, never a real one. If you own one of these, running it with `ANYPODS_DEBUG=1` and sending the trace is the most useful thing you can do. Destructive commands (factory reset, firmware update, calibration) are blocked in every driver.
+Where a row says untested, the driver was built from analysis of the vendors' own apps or from open protocol notes by other projects, and checked against simulated headsets, never a real one. If you own one of these, running it with `ANYPODS_DEBUG=1` and sending the trace is the most useful thing you can do. Destructive commands (factory reset, firmware update, calibration) are blocked in every driver.
 
 ## Install
 

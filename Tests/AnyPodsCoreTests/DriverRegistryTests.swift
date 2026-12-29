@@ -5,7 +5,7 @@ import Testing
 struct DriverRegistryTests {
     private let registry = DriverRegistry.defaultRegistry()
 
-    @Test func defaultRegistryContainsAllSixImplementedDrivers() {
+    @Test func defaultRegistryContainsAllSevenImplementedDrivers() {
         #expect(Set(registry.registeredDriverIDs) == [
             "sony.mdr.v2",
             "nothing.ntlink",
@@ -13,6 +13,7 @@ struct DriverRegistryTests {
             "bose.bmap",
             "sennheiser.gaiav3",
             "jbl.harman",
+            "samsung.buds",
         ])
     }
 

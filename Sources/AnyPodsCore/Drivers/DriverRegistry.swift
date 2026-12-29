@@ -150,6 +150,7 @@ public struct DriverRegistry: Sendable {
             BoseBMAPDriver.registration(),
             SennheiserGAIADriver.registration(),
             JBLHarmanDriver.registration(),
+            SamsungBudsDriver.registration(),
         ])
     }
 }

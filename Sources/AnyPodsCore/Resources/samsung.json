@@ -1,18 +1,13 @@
 {
   "brand": "samsung",
   "source": "docs/re/samsung.md",
-  "protocolName": "Discovery-only (control commands reside in external *mgr plugin APKs)",
+  "protocolName": "Galaxy Buds SPP (0xFD + CRC-16/XMODEM), Buds2 and newer",
   "runtimeDiscovery": false,
   "transports": [
     {
       "kind": "rfcomm",
       "serviceUUID": "2E73A4AD-332D-41FC-90E2-16BEF06523F2",
       "priority": 1
-    },
-    {
-      "kind": "rfcomm",
-      "serviceUUID": "00001102-0000-1000-8000-00805F9B34FD",
-      "priority": 2
     }
   ],
   "models": [
