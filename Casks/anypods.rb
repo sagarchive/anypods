@@ -1,6 +1,6 @@
 cask "anypods" do
-  version "0.3.4"
-  sha256 "2fbbc9235415010a48946a024423b07faa458e4e220dc5557eaf8ab5e4c0e982"
+  version "0.3.5"
+  sha256 "e42100283d314a004a158e79f75c2ce15b9790de6ae0697f2a6b070d50aaad46"
 
   url "https://github.com/sagarchive/anypods/releases/download/v#{version}/AnyPods-#{version}-macOS.zip"
   name "AnyPods"
