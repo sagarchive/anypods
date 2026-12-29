@@ -69,7 +69,7 @@ actor FakeSonyHeadset: ByteTransport {
 
     private func respond(to p: [UInt8]) -> [UInt8]? {
         switch p.first {
-        case 0x00: return [0x01, 0x00, 0x02, 0x00, 0x01, 0x00]
+        case 0x00: return [0x01, 0x00, 0x03, 0x00, 0x20, 0x02, 0x00, 0x00] // WH-ULT900N capture
         case 0x02: return [0x03, 0x00, 0x00]
         case 0x04 where p.count > 1 && p[1] == 0x01:
             let bytes = Array("ULT WEAR".utf8)

@@ -59,7 +59,7 @@ public enum SonyTable2Function: UInt8, CaseIterable, Hashable, Sendable {
 
 /// Result of the read-only Sony MDR v2 connect handshake.
 public struct SonyDiscoveryResult: Equatable, Sendable {
-    public let protocolVersion: UInt16
+    public let protocolVersion: UInt32
     public let supportsTable1: Bool
     public let supportsTable2: Bool
     public let modelName: String?
@@ -68,7 +68,7 @@ public struct SonyDiscoveryResult: Equatable, Sendable {
     public let table2Functions: Set<UInt8>
 
     public init(
-        protocolVersion: UInt16 = 0x0200,
+        protocolVersion: UInt32 = 0,
         supportsTable1: Bool = true,
         supportsTable2: Bool = false,
         modelName: String? = nil,
@@ -113,20 +113,18 @@ public enum SonyDiscovery {
     public static let getTable2SupportFunctions = SonyCommand<SonyTable2>([0x06, 0x00])
 
     public struct ProtocolInfo: Equatable, Sendable {
-        public let version: UInt16
+        public let version: UInt32
         public let supportsTable1: Bool
         public let supportsTable2: Bool
     }
 
-    /// Parses `01 00 <version:u16 BE> [<t1Flag> <t2Flag>]`.
-    /// Accepts both real v2 replies and shorter test replies.
+    /// Parses `01 00 <version:u32 BE> <t1Flag> <t2Flag>`; a flag of `0x00` means the table is present.
+    /// Hardware-verified on WH-ULT900N (2026-12-29): `01 00 03 00 20 02 00 00` = version 0x03002002,
+    /// both tables present (it answers Table 2 requests). Layout per SonyHeadphonesClient's protocol tables.
     public static func parseProtocolInfo(_ p: [UInt8]) -> ProtocolInfo? {
-        guard p.count >= 4, p[0] == 0x01, p[1] == 0x00 else { return nil }
-        let version = (UInt16(p[2]) << 8) | UInt16(p[3])
-        // In v2, bytes [4] and [5] are support flags (0x01 = supported, or 0x00 when omitted in minimal mocks).
-        let t1 = p.count >= 5 ? (p[4] != 0 || p[4] == 0) : true
-        let t2 = p.count >= 6 ? (p[5] != 0) : false
-        return ProtocolInfo(version: version, supportsTable1: t1, supportsTable2: t2)
+        guard p.count >= 8, p[0] == 0x01, p[1] == 0x00 else { return nil }
+        let version = p[2..<6].reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+        return ProtocolInfo(version: version, supportsTable1: p[6] == 0x00, supportsTable2: p[7] == 0x00)
     }
 
     /// Parses `05 <type> <len:u8> <utf8...>` for `04 01` (MODEL_NAME) and `04 02` (FW_VERSION).

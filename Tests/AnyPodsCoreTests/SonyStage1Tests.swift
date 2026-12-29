@@ -113,7 +113,7 @@ actor FakeULT900NHeadset: ByteTransport {
         guard let op = p.first else { return nil }
         let sub = p.count > 1 ? p[1] : 0
         switch (op, sub) {
-        case (0x00, 0x00): return [0x01, 0x00, 0x02, 0x00, 0x01, 0x01]
+        case (0x00, 0x00): return [0x01, 0x00, 0x03, 0x00, 0x20, 0x02, 0x00, 0x00] // WH-ULT900N capture
         case (0x02, 0x00): return [0x03, 0x00, 0x00]
         case (0x04, 0x01):
             let s = Array(modelName.utf8)
@@ -559,6 +559,15 @@ struct SonyStage1Tests {
         #expect(unknown?.isCharging == false)  // 0x02 unknown -> not charging
         let notCharging = SonySystemAndAudio.parseBattery([0x23, 0x00, 100, 0x00])
         #expect(notCharging?.isCharging == false) // 0x00 = not charging
+    }
+
+    @Test func parseProtocolInfoULTCapture() throws {
+        let info = try #require(SonyDiscovery.parseProtocolInfo([0x01, 0x00, 0x03, 0x00, 0x20, 0x02, 0x00, 0x00]))
+        #expect(info.version == 0x0300_2002)
+        #expect(info.supportsTable1 && info.supportsTable2)
+        let noT2 = try #require(SonyDiscovery.parseProtocolInfo([0x01, 0x00, 0x03, 0x00, 0x00, 0x15, 0x00, 0x01]))
+        #expect(noT2.supportsTable1 && !noT2.supportsTable2)
+        #expect(SonyDiscovery.parseProtocolInfo([0x01, 0x00, 0x02, 0x00, 0x01, 0x01]) == nil)
     }
 
     @Test func parseActionResultRejectsShortFrames() {

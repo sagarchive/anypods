@@ -198,7 +198,7 @@ public actor SonyMDRDriver: HeadphoneDriver {
         }
 
         discovery = SonyDiscoveryResult(
-            protocolVersion: protoInfo?.version ?? 0x0200,
+            protocolVersion: protoInfo?.version ?? 0,
             supportsTable1: protoInfo?.supportsTable1 ?? true,
             supportsTable2: !t2Functions.isEmpty || (protoInfo?.supportsTable2 ?? false),
             modelName: nil,
